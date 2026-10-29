@@ -1,0 +1,31 @@
+Pruebas de integración en Play Mode: teclado virtual del Input System -> LocalPlayerMovement real -> Rigidbody/Physics. No equivale a recorrido manual. Cada caso recoloca temporalmente al jugador al inicio; las escenas no se guardan.
+PASS (-16.00, 0.00, -16.00) -> (0.00, 0.00, -16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (0.00, 0.00, -16.00) -> (-16.00, 0.00, -16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (-16.00, 0.00, -16.00) -> (-16.00, 0.00, 0.00): displacement=15,910 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (-16.00, 0.00, 0.00) -> (-16.00, 0.00, -16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (-16.00, 0.00, 0.00) -> (0.00, 0.00, 0.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (0.00, 0.00, 0.00) -> (-16.00, 0.00, 0.00): displacement=15,910 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (-16.00, 0.00, 0.00) -> (-16.00, 0.00, 16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (-16.00, 0.00, 16.00) -> (-16.00, 0.00, 0.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (-16.00, 0.00, 16.00) -> (0.00, 0.00, 16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (0.00, 0.00, 16.00) -> (-16.00, 0.00, 16.00): displacement=15,910 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (0.00, 0.00, -16.00) -> (16.00, 0.00, -16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (16.00, 0.00, -16.00) -> (0.00, 0.00, -16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (0.00, 0.00, -16.00) -> (0.00, 0.00, 0.00): displacement=15,910 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (0.00, 0.00, 0.00) -> (0.00, 0.00, -16.00): displacement=15,908 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (0.00, 0.00, 0.00) -> (16.00, 0.00, 0.00): displacement=15,910 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (16.00, 0.00, 0.00) -> (0.00, 0.00, 0.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (0.00, 0.00, 0.00) -> (0.00, 0.00, 16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (0.00, 0.00, 16.00) -> (0.00, 0.00, 0.00): displacement=15,910 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (0.00, 0.00, 16.00) -> (16.00, 0.00, 16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (16.00, 0.00, 16.00) -> (0.00, 0.00, 16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (16.00, 0.00, -16.00) -> (16.00, 0.00, 0.00): displacement=15,910 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (16.00, 0.00, 0.00) -> (16.00, 0.00, -16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (16.00, 0.00, 0.00) -> (16.00, 0.00, 16.00): displacement=15,911 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS (16.00, 0.00, 16.00) -> (16.00, 0.00, 0.00): displacement=15,910 m, y=1,000, max horizontal velocity=4,000 m/s.
+PASS West boundary: displacement=5,386 m, y=1,000, max horizontal velocity=3,882 m/s.
+PASS East boundary: displacement=4,440 m, y=1,000, max horizontal velocity=3,882 m/s.
+PASS South boundary: displacement=4,386 m, y=1,000, max horizontal velocity=3,882 m/s.
+PASS camera automatic pull-in at south wall: distance=0,157 m (nominal 3.5 m).
+PASS Closed exit: displacement=4,408 m, y=1,000, max horizontal velocity=3,882 m/s.
+Result: 29 passed, 0 failed. Manual keyboard/mouse orbit, diagonal corners, furniture contacts and visual inspection remain necessary.

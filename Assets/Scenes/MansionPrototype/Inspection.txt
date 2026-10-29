@@ -1,0 +1,176 @@
+MansionPrototypeScene: evaluación visual local, no diseño definitivo. Sin techo para inspeccionar el interior.
+URP COPY: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01.mat -> Assets/Scenes/MansionPrototype/dfk_floor_01_URP_58242cd8.mat
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Floors/dfk_floor_01.prefab | bounds=(4.00, 0.00, 4.00)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Floors/dfk_floor_01.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/dfk_floor.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_smmetao.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01.mat
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Floors/dfk_floor_01.prefab | bounds=(4.00, 0.00, 4.00)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Floors/dfk_floor_01.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/dfk_floor.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_smmetao.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01.mat
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Floors/dfk_floor_01.prefab | bounds=(4.00, 0.00, 4.00)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Floors/dfk_floor_01.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/dfk_floor.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_smmetao.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01.mat
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Floors/dfk_floor_01.prefab | bounds=(4.00, 0.00, 4.00)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Floors/dfk_floor_01.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/dfk_floor.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01_smmetao.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Steps, Floor, Ceiling/Materials/dfk_floor_01.mat
+URP COPY: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a.mat -> Assets/Scenes/MansionPrototype/dfk_wall_a_URP_84915c94.mat
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab | bounds=(4.02, 3.00, 0.10)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/dfk_wall_1.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_SmMetAO.png
+URP COPY: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/Materials/dfk_doorframe.mat -> Assets/Scenes/MansionPrototype/dfk_doorframe_URP_5bf37ad0.mat
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a_door.prefab | bounds=(4.02, 3.00, 0.33)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/dfk_wall_1_door.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/Materials/dfk_doorframe_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/Materials/dfk_doorframe_SmMetAO.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/dfk_doorframe.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/Materials/dfk_doorframe_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/Materials/dfk_doorframe.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a_door.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_SmMetAO.png
+  Dependency: Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab | bounds=(0.10, 3.00, 4.02)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/dfk_wall_1.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_SmMetAO.png
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab | bounds=(0.10, 3.00, 4.02)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/dfk_wall_1.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_SmMetAO.png
+URP COPY: Assets/Room02/DarkFantasyKit [Free]/Meshes/Windows/Materials/dfk_window.mat -> Assets/Scenes/MansionPrototype/dfk_window_URP_131d833b.mat
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a_window_01.prefab | bounds=(4.02, 3.00, 0.23)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Windows/Materials/dfk_window_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Windows/Materials/dfk_window_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Windows/Materials/dfk_window.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a_window_01.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Windows/Materials/dfk_window_SmMetAO.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/dfk_wall_window_01.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_SmMetAO.png
+  Dependency: Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab | bounds=(4.02, 3.00, 0.10)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/dfk_wall_1.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_SmMetAO.png
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab | bounds=(0.10, 3.00, 4.02)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/dfk_wall_1.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_SmMetAO.png
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab | bounds=(0.10, 3.00, 4.02)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/dfk_wall_1.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Walls/Materials/dfk_wall_a_SmMetAO.png
+URP COPY: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/Materials/dfk_door_01.mat -> Assets/Scenes/MansionPrototype/dfk_door_01_URP_08f42fbf.mat
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Doors and Gates/dfk_door_01.prefab | bounds=(2.40, 2.50, 0.18)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/dfk_door_01.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Doors and Gates/dfk_door_01.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/Materials/dfk_door_01.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/Materials/dfk_doors_01_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/Materials/dfk_doors_01_SmMetAO.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Doors and Gates/Materials/dfk_doors_01_normal.png
+  Dependency: Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader
+URP COPY: Assets/Room/textures/chiar/Materials/wood the tabel and chaer.002_Metallic.mat -> Assets/Scenes/MansionPrototype/wood the tabel and chaer.002_Metallic_URP_4999017c.mat
+Prefab: Assets/Room/prefabs/tabel.prefab | bounds=(1.80, 0.85, 1.00)
+  Dependency: Assets/Room/textures/chiar/wood the tabel and chaer.002_Base_Color.png
+  Dependency: Assets/Room/textures/chiar/Materials/wood the tabel and chaer.002_Metallic.mat
+  Dependency: Assets/Room/models/table 00.fbx .fbx
+  Dependency: Assets/Room/textures/table/wood the tabel and chaer_Normal_DirectX.png
+  Dependency: Assets/Room/prefabs/tabel.prefab
+  Dependency: Assets/Room/textures/table/wood the tabel and chaer_Height.png
+  Dependency: Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader
+URP COPY: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/Materials/dfk_chair_01.mat -> Assets/Scenes/MansionPrototype/dfk_chair_01_URP_98cd6d77.mat
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Furnitures/dfk_chair_01.prefab | bounds=(0.44, 0.95, 0.46)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/Materials/dfk_chair_01.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/Materials/dfk_chair_01_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Furnitures/dfk_chair_01.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/dfk_chairs.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/Materials/dfk_chair_01_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/Materials/dfk_chair_01_SmMetAO.png
+URP COPY: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/Materials/dfk_shelves_01.mat -> Assets/Scenes/MansionPrototype/dfk_shelves_01_URP_aad3eb49.mat
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Furnitures/dfk_shelf_01.prefab | bounds=(2.72, 2.10, 9.08)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/Materials/dfk_shelves_01.mat
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/Materials/dfk_shelves_01_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/Materials/dfk_shelves_01_SmMetAO.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/dfk_shelves_01.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Furniture/Materials/dfk_shelves_01_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Furnitures/dfk_shelf_01.prefab
+URP COPY: Assets/Room02/DarkFantasyKit [Free]/Meshes/Containers/Materials/dfk_small_containers_brown.mat -> Assets/Scenes/MansionPrototype/dfk_small_containers_brown_URP_53d4b721.mat
+Prefab: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Containers/Chests/dfk_chest_02_closed.prefab | bounds=(1.07, 0.60, 0.57)
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Prefabs/Containers/Chests/dfk_chest_02_closed.prefab
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Containers/dfk_chest_02_closed.fbx
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Containers/Materials/dfk_small_containers_normal.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Containers/Materials/dfk_small_containers_brown_basecolor.png
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Containers/Materials/dfk_small_containers_SmMetAO.png
+  Dependency: Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader
+  Dependency: Assets/Room02/DarkFantasyKit [Free]/Meshes/Containers/Materials/dfk_small_containers_brown.mat
+URP COPY: Assets/KeysLocks/key_lock/material/m_key_blue_01.mat -> Assets/Scenes/MansionPrototype/m_key_blue_01_URP_bb193f41.mat
+Prefab: Assets/KeysLocks/key_lock/prefab/prf_key_01.prefab | bounds=(0.28, 0.55, 0.07)
+  Dependency: Assets/KeysLocks/key_lock/mesh/sm_key_01.fbx
+  Dependency: Assets/KeysLocks/key_lock/textures/key/m_key_01_n.png
+  Dependency: Assets/KeysLocks/key_lock/textures/key/m_key_01_ao.png
+  Dependency: Assets/KeysLocks/key_lock/textures/key/m_key_01_blue_bc.png
+  Dependency: Assets/KeysLocks/key_lock/textures/key/m_key_01_m_s.png
+  Dependency: Assets/KeysLocks/key_lock/material/m_key_blue_01.mat
+  Dependency: Assets/KeysLocks/key_lock/prefab/prf_key_01.prefab
+URP COPY: Assets/KeysLocks/key_lock/material/m_lock_01.mat -> Assets/Scenes/MansionPrototype/m_lock_01_URP_60ff8b2b.mat
+Prefab: Assets/KeysLocks/key_lock/prefab/prf_lock_01.prefab | bounds=(0.18, 0.17, 0.18)
+  Dependency: Assets/KeysLocks/key_lock/mesh/sm_lock_01.fbx
+  Dependency: Assets/KeysLocks/key_lock/prefab/prf_lock_01.prefab
+  Dependency: Assets/KeysLocks/key_lock/material/m_lock_01.mat
+  Dependency: Assets/KeysLocks/key_lock/textures/lock/m_lock_01_n.png
+  Dependency: Assets/KeysLocks/key_lock/textures/lock/m_lock_01_ao.png
+  Dependency: Assets/KeysLocks/key_lock/textures/lock/m_lock_01_m_s.png
+  Dependency: Assets/KeysLocks/key_lock/textures/lock/m_lock_01_bc.png
+OMITTED: dfk_candle_03.prefab contains a missing renderer material reference. Original unchanged.
+Mesh references validated in Editor. Runtime movement/collisions require Play Mode verification.
+Puerta y ventana son visuales/cerradas. Llave y candado sin interacción. Movimiento/cámara reutilizados sin modificaciones. Sin combate.
+Pendiente manual: recorrer con WASD, contactos en perímetro/muebles, inspección cercana de marcos y iluminación, calidad del mapeado PBR.
+
+Final inspection: shelf fitted to 0.45 x 2.1 x 2 m, key height 0.25 m. Warm fill 6, cool fill 3, table fill 1.5. Only warm point light casts shadows. Original assets unchanged.
+
+Final inspection: shelf fitted to 0.45 x 2.1 x 2 m, key height 0.25 m. Warm fill 6, cool fill 3, table fill 1.5. Only warm point light casts shadows (256 px). Soft directional inspection fill 0.65. Original assets unchanged.
+
+Delivery verification: scene opened and executed in Unity 6000.5.6f1. Explorer settled at Y=1. No manual WASD traversal or lateral collision validation performed.
+Remaining warning: URP additional point-light shadow atlas may reduce shadow resolution. No global renderer settings changed.
+Original missing candle renderer material was left untouched; candle prefab omitted. dfk_candles_01_URP and dfk_floor_01_URP copies were generated during authoring but are not assigned in the final scene.
+Original Standard materials in other scenes remain unchanged and may still appear magenta. No custom-shader conversion performed.
+Hash comparison recovered 907 pre-existing files without changes, including GameplayTestScene, SampleScene and movement/camera scripts. The original hash-output capture was partly truncated; exhaustive hash comparison of every imported asset could not be completed.
+GUID 474bcb49853aa07438625e644c072ee6 belongs to installed URP UniversalAdditionalLightData; it is a package reference, not a missing project asset. Unity generated SceneTemplateSettings.json while authoring; the new file was removed to retain the original ProjectSettings state.

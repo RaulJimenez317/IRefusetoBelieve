@@ -1,0 +1,168 @@
+# I REFUSE TO BELIEVE
+## Roadmap de desarrollo
+
+**Versión:** 1.0  
+**Documento de referencia:** `GDD.md`  
+**Motor:** Unity `6000.5.6f1`  
+**Plataforma objetivo:** PC Windows  
+**Estado general:** Preparación inicial
+
+## Reglas de trabajo
+
+- [ ] Leer `GDD.md` antes de implementar cualquier mecánica.
+- [ ] Trabajar en una etapa a la vez.
+- [ ] No marcar tareas como completadas sin verificar su resultado.
+- [ ] No modificar decisiones del GDD sin explicar el motivo y solicitar aprobación.
+- [ ] No instalar dependencias sin justificar su necesidad y verificar su compatibilidad.
+- [ ] No sobrescribir trabajo existente ni ejecutar comandos destructivos de Git sin autorización.
+- [ ] Registrar los cambios realizados, las pruebas ejecutadas y los problemas pendientes.
+- [ ] Priorizar el prototipo funcional antes de crear todo el contenido del juego.
+
+## Etapa 0 — Preparación del proyecto
+
+- [x] Confirmar la estructura existente del proyecto Unity.
+- [x] Confirmar la versión del editor y los paquetes instalados.
+- [x] Verificar el estado de Git y conservar los cambios existentes.
+- [x] Incorporar este GDD al proyecto.
+- [x] Revisar y completar esta checklist.
+- [x] Documentar la arquitectura técnica propuesta.
+- [x] Documentar la dirección artística.
+- [x] Preparar `AGENTS.md`.
+- [x] Preparar las skills necesarias para las tareas del proyecto.
+- [ ] Evaluar Photon Fusion 2 y verificar compatibilidad antes de instalarlo.
+- [x] Revisar las dependencias necesarias y posponer las que no se requieran todavía.
+
+**Criterio de aceptación:** la documentación está organizada, las decisiones pendientes están identificadas y no se han introducido cambios innecesarios en el proyecto.
+
+## Etapa 1 — Prototipo local
+
+- [ ] Preparar una escena de pruebas.
+- [ ] Configurar el movimiento básico del personaje.
+- [ ] Configurar la cámara.
+- [ ] Configurar los controles.
+- [ ] Crear un escenario temporal con suelo y obstáculos.
+- [ ] Probar colisiones y movimiento.
+- [ ] Verificar que el personaje puede desplazarse sin atravesar obstáculos.
+
+**Criterio de aceptación:** el personaje puede moverse y mirar alrededor de forma consistente dentro de un escenario de pruebas.
+
+## Etapa 2 — Conexión multijugador
+
+- [ ] Configurar la solución de red seleccionada.
+- [ ] Crear o unirse a una sala para dos jugadores.
+- [ ] Sincronizar el movimiento de ambos jugadores.
+- [ ] Asignar los roles de superviviente y monstruo.
+- [ ] Definir qué lógica controla la autoridad de red.
+- [ ] Probar la conexión desde dos clientes.
+- [ ] Registrar los errores de conexión y sincronización.
+
+**Criterio de aceptación:** dos clientes pueden compartir una sesión y observar los movimientos y roles correctos.
+
+## Etapa 3 — Combate y habilidades iniciales
+
+- [ ] Implementar el ataque básico del Hereje.
+- [ ] Implementar el primer impacto y la herida leve.
+- [ ] Implementar el segundo impacto y la captura del día.
+- [ ] Implementar la recuperación después de atacar.
+- [ ] Implementar el parry de La Duelista.
+- [ ] Implementar el aturdimiento tras un parry exitoso.
+- [ ] Implementar los fallos y el enfriamiento del parry.
+- [ ] Implementar la habilidad de portales del Hereje.
+- [ ] Sincronizar impactos, habilidades, heridas y capturas.
+- [ ] Probar ataques y defensas con dos clientes.
+
+**Criterio de aceptación:** los impactos, el parry y la captura producen resultados coherentes para ambos jugadores.
+
+## Etapa 4 — Días y flujo de partida
+
+- [ ] Crear el contador de capturas.
+- [ ] Terminar el día después de una captura.
+- [ ] Permitir continuar después de la primera y segunda captura.
+- [ ] Declarar la victoria del monstruo tras tres capturas.
+- [ ] Definir el estado del superviviente al comenzar un nuevo día.
+- [ ] Conservar el progreso que deba persistir entre días.
+- [ ] Reiniciar correctamente el estado de una nueva partida.
+- [ ] Registrar el ganador de cada partida.
+- [ ] Intercambiar los roles en la segunda partida.
+- [ ] Iniciar una tercera partida si cada jugador gana una de las dos primeras.
+- [ ] Asignar aleatoriamente los roles de la partida decisiva.
+- [ ] Mostrar el resultado de la serie.
+
+**Criterio de aceptación:** se respetan las condiciones de victoria y el progreso de una partida no contamina la siguiente.
+
+## Etapa 5 — Exploración e interacción
+
+- [ ] Crear una sección jugable de la mansión.
+- [ ] Implementar la interacción con objetos.
+- [ ] Crear un inventario básico.
+- [ ] Implementar la generación aleatoria de objetos al iniciar cada partida.
+- [ ] Validar las ubicaciones posibles de los objetos esenciales.
+- [ ] Implementar puertas y mecanismos.
+- [ ] Crear un primer acertijo.
+- [ ] Conservar los acertijos resueltos y los accesos desbloqueados durante los días.
+- [ ] Implementar una llave y una salida funcional.
+- [ ] Permitir escapar cuando se cumplan los requisitos.
+- [ ] Probar que la captura no elimina el progreso persistente.
+
+**Criterio de aceptación:** el superviviente puede explorar, conseguir los objetos necesarios, progresar y escapar.
+
+## Etapa 6 — Recursos y sistemas adicionales
+
+- [ ] Implementar las heridas persistentes.
+- [ ] Definir el límite de penalización por heridas.
+- [ ] Implementar un recurso médico de prueba.
+- [ ] Consumir correctamente los objetos utilizados.
+- [ ] Evitar que los consumibles reaparezcan al comenzar un nuevo día.
+- [ ] Añadir sonidos básicos de pasos, puertas e interacciones.
+- [ ] Añadir señales reconocibles para las habilidades.
+- [ ] Probar las interacciones entre recursos y progreso.
+
+**Criterio de aceptación:** las heridas y los recursos respetan las reglas de persistencia del GDD.
+
+## Etapa 7 — Interfaz y atmósfera
+
+- [ ] Diseñar un menú inicial.
+- [ ] Diseñar la interfaz de conexión o sala.
+- [ ] Mostrar la habilidad activa y su enfriamiento.
+- [ ] Mostrar el inventario y las heridas.
+- [ ] Mostrar el día y el contador de capturas.
+- [ ] Mostrar las interacciones disponibles.
+- [ ] Mostrar el resultado de cada partida.
+- [ ] Mostrar el marcador de la serie.
+- [ ] Incorporar iluminación y materiales de estilo gótico.
+- [ ] Añadir sonido ambiental y efectos de tensión.
+- [ ] Verificar la legibilidad de la interfaz en diferentes resoluciones.
+
+**Criterio de aceptación:** el jugador entiende el estado de la partida sin que la interfaz perjudique la atmósfera.
+
+## Etapa 8 — Pruebas y estabilización
+
+- [ ] Probar el flujo completo con dos clientes.
+- [ ] Probar las condiciones de victoria del monstruo y del superviviente.
+- [ ] Probar el intercambio de roles.
+- [ ] Probar la partida decisiva.
+- [ ] Probar el reinicio entre partidas.
+- [ ] Probar la persistencia entre días.
+- [ ] Probar ubicaciones aleatorias de objetos.
+- [ ] Probar desconexiones y documentar el comportamiento actual.
+- [ ] Revisar errores de consola.
+- [ ] Medir el rendimiento del prototipo.
+- [ ] Registrar defectos y repetir las pruebas después de corregirlos.
+
+**Criterio de aceptación:** el prototipo completa el ciclo de juego previsto y los errores conocidos están documentados.
+
+## Registro de progreso
+
+Para cada sesión de trabajo, registrar:
+
+- **Etapa actual:**
+- **Tareas completadas:**
+- **Archivos modificados:**
+- **Pruebas ejecutadas:**
+- **Resultado de las pruebas:**
+- **Problemas pendientes:**
+- **Siguiente tarea:**
+
+## Reglas para marcar tareas
+
+Una tarea solo se marcará como completada cuando se haya revisado el resultado y se hayan ejecutado las pruebas aplicables. Si no se pudo verificar, debe permanecer pendiente o identificarse como bloqueada.

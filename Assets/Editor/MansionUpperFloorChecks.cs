@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+
+// Opt-in integration checks through the real local input/controller and Physics.
+public static class MansionUpperFloorChecks
+{
+    public struct Edge { public string name; public Vector3 start, end; }
+    private struct Route { public Edge edge; public bool crouch, blocked; }
+    private static readonly List<Route> Routes = new();
+    private static readonly StringBuilder Report = new();
+    private static Keyboard keyboard;
+    private static Rigidbody body;
+    private static Vector3 original;
+    private static int index, passed, failed;
+    private static float started, reached;
+
+    public static IEnumerable<Edge> UpperEdges()
+    {
+        float y = MansionSceneBuilder.UpperFloorY;
+        Vector3[] corners = { new Vector3(-7, y, -7), new Vector3(7, y, -7), new Vector3(7, y, 7), new Vector3(-7, y, 7) };
+        for (int i = 0; i < 4; i++) yield return new Edge { name = "Gallery loop " + i, start = corners[i], end = corners[(i + 1) % 4] };
+        foreach (int z in new[] { -1, 1 })
+        {
+            foreach (int x in new[] { -1, 0, 1 })
+                yield return new Edge { name = "Room to gallery " + x + "," + z, start = new Vector3(x * 15, y, z * 15), end = new Vector3(x * 15, y, z * 7) };
+            foreach (int x in new[] { -1, 0 })
+                yield return new Edge { name = "Side room link " + x + "," + z, start = new Vector3(x * 15, y, z * 15), end = new Vector3((x + 1) * 15, y, z * 15) };
+        }
+    }
+
+    [MenuItem("Tools/I Refuse to Believe/Run Upper Floor Play Checks")]
+    public static void Start()
+    {
+        if (!EditorApplication.isPlaying || SceneManager.GetActiveScene().path != MansionSceneBuilder.ScenePath || keyboard != null)
+            throw new InvalidOperationException("Open MansionScene in Play Mode, no other checks running.");
+        body = GameObject.Find("Mansion Explorer").GetComponent<Rigidbody>();
+        if (Mathf.Abs(Mathf.DeltaAngle(Camera.main.transform.eulerAngles.y, 0)) > 0.1f)
+            throw new InvalidOperationException("Restart Play Mode for initial camera yaw zero.");
+        float y = MansionSceneBuilder.UpperFloorY;
+        Routes.Clear(); Report.Clear(); index = passed = failed = 0; original = body.position;
+        foreach (var edge in UpperEdges()) AddPair(edge.name, edge.start, edge.end);
+        AddPair("Main stair", new Vector3(0, 0, -20), new Vector3(0, y, -38));
+        AddPair("West service stair", new Vector3(-21, 0, 16), new Vector3(-39, y, 16));
+        AddPair("Main turning landing", new Vector3(0, y, -38.8f), new Vector3(4, y, -38.8f));
+        AddPair("Main upper return", new Vector3(4, y, -38.8f), new Vector3(4, y, -15));
+        AddPair("West turning landing", new Vector3(-39.8f, y, 16), new Vector3(-39.8f, y, 11.6f));
+        AddPair("West upper return", new Vector3(-39.8f, y, 11.6f), new Vector3(-15, y, 11.6f));
+        foreach (float x in new[] { -3.5f, 3.5f })
+            AddPair("Lower low entrance " + x, new Vector3(x, 0, -19.5f), new Vector3(x, 0, -23), true);
+        AddPair("Lower covered path", new Vector3(3.5f, 0, -23), new Vector3(3.5f, 0, -38.5f));
+        AddPair("Lower rear link", new Vector3(3.5f, 0, -38.5f), new Vector3(-3.5f, 0, -38.5f));
+        AddPair("Lower west return", new Vector3(-3.5f, 0, -38.5f), new Vector3(-3.5f, 0, -23));
+        Routes.Add(new Route { edge = new Edge { name = "Atrium west railing", start = new Vector3(-7, y, 0), end = new Vector3(-3, y, 0) }, blocked = true });
+        Routes.Add(new Route { edge = new Edge { name = "Atrium east railing", start = new Vector3(7, y, 0), end = new Vector3(3, y, 0) }, blocked = true });
+        Routes.Add(new Route { edge = new Edge { name = "Atrium north railing", start = new Vector3(0, y, 7), end = new Vector3(0, y, 3) }, blocked = true });
+        Routes.Add(new Route { edge = new Edge { name = "Atrium south railing", start = new Vector3(0, y, -7), end = new Vector3(0, y, -3) }, blocked = true });
+        foreach (float x in new[] { -13f, 13f })
+        foreach (float sign in new[] { -1f, 1f })
+            Routes.Add(new Route { edge = new Edge { name = "Extended gallery railing " + x + "," + sign,
+                start = new Vector3(x, y, sign * 7), end = new Vector3(x, y, sign * 3) }, blocked = true });
+        foreach (float sign in new[] { -1f, 1f })
+            Routes.Add(new Route { edge = new Edge { name = "Outer side railing " + sign,
+                start = new Vector3(sign * 7, y, 0), end = new Vector3(sign * 11, y, 0) }, blocked = true });
+        keyboard = InputSystem.AddDevice<Keyboard>("UpperFloorValidationKeyboard");
+        Report.AppendLine("Play Mode integration: virtual keyboard -> existing movement/crouch -> Rigidbody/Physics. No manual playtest. Each segment repositions the player at its beginning; the scene is never saved by checks.");
+        EditorApplication.update += Tick; EditorApplication.playModeStateChanged += OnMode; AssemblyReloadEvents.beforeAssemblyReload += Cleanup;
+        Begin(); Debug.Log("UPPER CHECKS started: " + Routes.Count + " cases. Do not provide input or run other checks.");
+    }
+
+    private static void AddPair(string name, Vector3 start, Vector3 end, bool crouch = false)
+    {
+        Routes.Add(new Route { edge = new Edge { name = name + " outbound", start = start, end = end }, crouch = crouch });
+        Routes.Add(new Route { edge = new Edge { name = name + " inbound", start = end, end = start }, crouch = crouch });
+    }
+
+    private static void Begin()
+    {
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        body.position = Routes[index].edge.start + Vector3.up; body.linearVelocity = Vector3.zero; body.angularVelocity = Vector3.zero;
+        started = Time.time; reached = -1;
+    }
+
+    private static void Tick()
+    {
+        if (!EditorApplication.isPlaying || body == null) { Cleanup(); return; }
+        try
+        {
+            var route = Routes[index]; Vector3 delta = route.edge.end - route.edge.start; delta.y = 0;
+            Vector3 direction = delta.normalized; float length = delta.magnitude, elapsed = Time.time - started;
+            if (elapsed < 0.35f) return;
+            float progress = Vector3.Dot(body.position - route.edge.start, direction);
+            if (reached >= 0)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                if (Time.time - reached < 0.6f) return;
+                bool onFloor = Mathf.Abs(body.position.y - (route.edge.end.y + 1)) < 0.18f;
+                bool ok = onFloor && (route.blocked ? progress > 1 && progress < 1.8f : progress >= length - 0.2f);
+                if (route.crouch) ok &= !body.GetComponent<LocalCrouch>().IsCrouched;
+                if (ok) passed++; else failed++;
+                string line = $"{(ok ? "PASS" : "FAIL")} {route.edge.name}: progress={progress:F3}/{length:F3}, y={body.position.y:F3}, expected y={route.edge.end.y + 1:F3}.";
+                Report.AppendLine(line); Debug.Log("UPPER CASE: " + line);
+                if (!ok) BlockingProbe(direction);
+                index++; if (index == Routes.Count) Finish(); else Begin(); return;
+            }
+            Key key = direction.x > 0.5f ? Key.D : direction.x < -0.5f ? Key.A : direction.z > 0 ? Key.W : Key.S;
+            InputSystem.QueueStateEvent(keyboard, route.crouch ? new KeyboardState(key, Key.C) : new KeyboardState(key));
+            float timeout = route.crouch ? length / 1.5f + 4 : length / 2.5f + 4;
+            if (route.blocked ? elapsed > 2.5f : progress >= length - 0.13f || elapsed > timeout) reached = Time.time;
+        }
+        catch (Exception e) { failed++; Report.AppendLine("ERROR: " + e); Finish(); }
+    }
+
+    private static void BlockingProbe(Vector3 direction)
+    {
+        var capsule = body.GetComponent<CapsuleCollider>(); Vector3 center = body.transform.TransformPoint(capsule.center);
+        float half = capsule.height / 2 - capsule.radius;
+        foreach (var hit in Physics.CapsuleCastAll(center - Vector3.up * half, center + Vector3.up * half, capsule.radius * 0.99f,
+                     direction, 1, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.transform.IsChildOf(body.transform)) continue;
+            string path = hit.collider.name;
+            for (var p = hit.collider.transform.parent; p != null; p = p.parent) path = p.name + "/" + path;
+            Report.AppendLine("Blocking probe: " + path + ", point=" + hit.point + ", normal=" + hit.normal);
+        }
+    }
+
+    private static void Finish()
+    {
+        Report.AppendLine($"Result: {passed} passed, {failed} failed. Manual camera handling, visual refinement and chase balance with two players remain pending.");
+        string text = Report.ToString(); Cleanup(); File.WriteAllText(MansionSceneBuilder.Output + "/UpperFloorPlayChecks.txt", text);
+        AssetDatabase.Refresh(); if (failed > 0) Debug.LogError("UPPER CHECKS: " + text); else Debug.Log("UPPER CHECKS: " + text);
+    }
+
+    private static void OnMode(PlayModeStateChange state) { if (state == PlayModeStateChange.ExitingPlayMode) Cleanup(); }
+    private static void Cleanup()
+    {
+        EditorApplication.update -= Tick; EditorApplication.playModeStateChanged -= OnMode; AssemblyReloadEvents.beforeAssemblyReload -= Cleanup;
+        if (keyboard != null) { InputSystem.RemoveDevice(keyboard); keyboard = null; }
+        if (body != null && EditorApplication.isPlaying) { body.position = original; body.linearVelocity = Vector3.zero; body.angularVelocity = Vector3.zero; }
+    }
+}

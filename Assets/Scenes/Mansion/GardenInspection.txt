@@ -1,0 +1,6 @@
+Extensión incremental. Objetos manuales conservados; copia de la escena abierta en Library/MansionSceneBackups.
+Casa aproximadamente 43 x 43 m; vestíbulo 16 x 16 m. Jardín 28 x 46 m. Conjunto principal aproximadamente 72 x 46 m, excluyendo añadidos manuales fuera del mapa.
+Se conservan 12 pasos principales y 4 bucles interiores. Jardín conectado por comedor y dos pasos bajos (salón/invernadero); paso bajo adicional biblioteca-capilla.
+Pasos bajos: ancho 1.8 m, altura libre 1.3 m. C sostenida: cápsula de 1.1 m, velocidad 60 %, valores provisionales. Se evita levantarse bajo techo.
+Sin exclusión automática de monstruos, invisibilidad, IA, red ni escape funcional. Los accesos discretos solo aportan geometría/ocultación visual.
+Missing/unsupported references=0; floor probes=9/9; passage capsule sweeps=12/12; blocking hits=0. Static geometry checks, not a manual traversal.

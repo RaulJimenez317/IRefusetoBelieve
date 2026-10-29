@@ -1,0 +1,46 @@
+Distribución provisional: filas de sur a norte: Estudio / Cocina / Salón; Biblioteca / Vestíbulo central / Comedor; Capilla / Vestíbulo trasero / Invernadero.
+9 habitaciones: Biblioteca, Capilla, Vestíbulo central y Comedor 12 x 12 m; las otras cinco 10 x 10 m. Centros separados 16 m. Pasillos 3.8 m de ancho y 4-6 m de largo; altura 3.6 m. Huella aproximada 43 x 43 m. 12 conexiones bidireccionales, 4 bucles independientes.
+Ruta sugerida: Vestíbulo central -> Biblioteca -> Capilla -> Vestíbulo trasero -> Invernadero -> Comedor -> Salón -> Cocina -> Estudio -> Biblioteca. Conexiones adicionales vía centro.
+Sin sótano: no se localizaron prefabs de escaleras. Invernadero: ventanas y bancos de cultivo provisionales sin plantas. Estudio: novena habitación provisional.
+Puerta exterior cerrada; vanos interiores abiertos sin mecánica. Llave y candado solo visuales. Sin combate, acertijos ni multijugador.
+Techos agrupados para ocultarlos en inspección. Colisiones independientes de suelos; vanos con jambas/dintel y sin colisión en el umbral decorativo; muebles con cajas. Materiales originales intactos; copias URP existentes y nuevas copias de materiales Standard opacos seleccionados.
+Cámara opcional: distancia 3.5 m, FOV 65, pivote 0.65 m sobre centro del jugador, pitch inicial 15°, límites -15° a 55°, esfera 0.3 m. RMB + ratón para girar, stick derecho disponible.
+Missing/unsupported references=0; floor probes=9/9; passage capsule sweeps=12/12; blocking hits=0. Static geometry checks, not a manual traversal.
+Recursos usados:
+Assets/InputSystem_Actions.inputactions
+Assets/KeysLocks/key_lock/prefab/prf_key_01.prefab
+Assets/KeysLocks/key_lock/prefab/prf_lock_01.prefab
+Assets/Room/prefabs/book.prefab
+Assets/Room/prefabs/pillers.prefab
+Assets/Room/prefabs/tabel.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Ceiling/dfk_ceiling_wood.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Containers/Chests/dfk_chest_02_closed.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Decoration/Textiles/dfk_carpet_black_small.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Doors and Gates/dfk_door_01.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Floors/dfk_floor_01.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Furnitures/dfk_chair_01.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Furnitures/dfk_desk_02.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Furnitures/dfk_shelf_01.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Furnitures/dfk_wardrobe_01.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a_door.prefab
+Assets/Room02/DarkFantasyKit [Free]/Prefabs/Walls/dfk_wall_01a_window_01.prefab
+Assets/Scenes/GameplayTestFloor.mat
+Assets/Scenes/Mansion/book-case-9_URP_d14ab620.mat
+Assets/Scenes/Mansion/dfk_carpet_URP_2f3716c3.mat
+Assets/Scenes/Mansion/dfk_desks_01_URP_6a9647e4.mat
+Assets/Scenes/Mansion/dfk_wardrobe_01_URP_b9885eb7.mat
+Assets/Scenes/Mansion/pilers_Base_Color_URP_20e57543.mat
+Assets/Scenes/Mansion/StoneWall.mat
+Assets/Scenes/Mansion/the book texture_URP_34d6d6e0.mat
+Assets/Scenes/MansionPrototype/dfk_chair_01_URP_98cd6d77.mat
+Assets/Scenes/MansionPrototype/dfk_door_01_URP_08f42fbf.mat
+Assets/Scenes/MansionPrototype/dfk_doorframe_URP_5bf37ad0.mat
+Assets/Scenes/MansionPrototype/dfk_shelves_01_URP_aad3eb49.mat
+Assets/Scenes/MansionPrototype/dfk_small_containers_brown_URP_53d4b721.mat
+Assets/Scenes/MansionPrototype/dfk_wall_a_URP_84915c94.mat
+Assets/Scenes/MansionPrototype/dfk_window_URP_131d833b.mat
+Assets/Scenes/MansionPrototype/m_key_blue_01_URP_bb193f41.mat
+Assets/Scenes/MansionPrototype/m_lock_01_URP_60ff8b2b.mat
+Assets/Scenes/MansionPrototype/wood the tabel and chaer.002_Metallic_URP_4999017c.mat
+Pendiente: recorrido manual, calidad de encuadre en esquinas, materiales y marcos vistos de cerca, rendimiento e iluminación.

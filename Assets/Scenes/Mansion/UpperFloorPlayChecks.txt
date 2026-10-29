@@ -1,0 +1,62 @@
+Play Mode integration: virtual keyboard -> existing movement/crouch -> Rigidbody/Physics. No manual playtest. Each segment repositions the player at its beginning; the scene is never saved by checks.
+PASS Gallery loop 0 outbound: progress=13,976/14,000, y=6,600, expected y=6,600.
+PASS Gallery loop 0 inbound: progress=13,976/14,000, y=6,600, expected y=6,600.
+PASS Gallery loop 1 outbound: progress=13,969/14,000, y=6,600, expected y=6,600.
+PASS Gallery loop 1 inbound: progress=13,969/14,000, y=6,600, expected y=6,600.
+PASS Gallery loop 2 outbound: progress=13,976/14,000, y=6,600, expected y=6,600.
+PASS Gallery loop 2 inbound: progress=13,976/14,000, y=6,600, expected y=6,600.
+PASS Gallery loop 3 outbound: progress=13,969/14,000, y=6,600, expected y=6,600.
+PASS Gallery loop 3 inbound: progress=13,969/14,000, y=6,600, expected y=6,600.
+PASS Room to gallery -1,-1 outbound: progress=7,995/8,000, y=6,600, expected y=6,600.
+PASS Room to gallery -1,-1 inbound: progress=7,993/8,000, y=6,600, expected y=6,600.
+PASS Room to gallery 0,-1 outbound: progress=7,995/8,000, y=6,600, expected y=6,600.
+PASS Room to gallery 0,-1 inbound: progress=7,993/8,000, y=6,600, expected y=6,600.
+PASS Room to gallery 1,-1 outbound: progress=7,995/8,000, y=6,600, expected y=6,600.
+PASS Room to gallery 1,-1 inbound: progress=7,993/8,000, y=6,600, expected y=6,600.
+PASS Side room link -1,-1 outbound: progress=14,981/15,000, y=6,600, expected y=6,600.
+PASS Side room link -1,-1 inbound: progress=14,981/15,000, y=6,600, expected y=6,600.
+PASS Side room link 0,-1 outbound: progress=14,981/15,000, y=6,600, expected y=6,600.
+PASS Side room link 0,-1 inbound: progress=14,981/15,000, y=6,600, expected y=6,600.
+PASS Room to gallery -1,1 outbound: progress=7,995/8,000, y=6,600, expected y=6,600.
+PASS Room to gallery -1,1 inbound: progress=7,993/8,000, y=6,600, expected y=6,600.
+PASS Room to gallery 0,1 outbound: progress=7,995/8,000, y=6,600, expected y=6,600.
+PASS Room to gallery 0,1 inbound: progress=7,993/8,000, y=6,600, expected y=6,600.
+PASS Room to gallery 1,1 outbound: progress=7,995/8,000, y=6,600, expected y=6,600.
+PASS Room to gallery 1,1 inbound: progress=7,993/8,000, y=6,600, expected y=6,600.
+PASS Side room link -1,1 outbound: progress=14,981/15,000, y=6,600, expected y=6,600.
+PASS Side room link -1,1 inbound: progress=14,903/15,000, y=6,600, expected y=6,600.
+PASS Side room link 0,1 outbound: progress=14,903/15,000, y=6,600, expected y=6,600.
+PASS Side room link 0,1 inbound: progress=14,903/15,000, y=6,600, expected y=6,600.
+PASS Main stair outbound: progress=17,955/18,000, y=6,600, expected y=6,600.
+PASS Main stair inbound: progress=18,001/18,000, y=1,000, expected y=1,000.
+PASS West service stair outbound: progress=17,883/18,000, y=6,600, expected y=6,600.
+PASS West service stair inbound: progress=17,923/18,000, y=1,000, expected y=1,000.
+PASS Main turning landing outbound: progress=3,958/4,000, y=6,600, expected y=6,600.
+PASS Main turning landing inbound: progress=3,960/4,000, y=6,600, expected y=6,600.
+PASS Main upper return outbound: progress=23,757/23,800, y=6,600, expected y=6,600.
+PASS Main upper return inbound: progress=23,754/23,800, y=6,600, expected y=6,600.
+PASS West turning landing outbound: progress=4,346/4,400, y=6,600, expected y=6,600.
+PASS West turning landing inbound: progress=4,270/4,400, y=6,600, expected y=6,600.
+PASS West upper return outbound: progress=24,766/24,800, y=6,600, expected y=6,600.
+PASS West upper return inbound: progress=24,686/24,800, y=6,600, expected y=6,600.
+PASS Lower low entrance -3,5 outbound: progress=3,422/3,500, y=1,000, expected y=1,000.
+PASS Lower low entrance -3,5 inbound: progress=3,422/3,500, y=1,000, expected y=1,000.
+PASS Lower low entrance 3,5 outbound: progress=3,422/3,500, y=1,000, expected y=1,000.
+PASS Lower low entrance 3,5 inbound: progress=3,422/3,500, y=1,000, expected y=1,000.
+PASS Lower covered path outbound: progress=15,451/15,500, y=1,000, expected y=1,000.
+PASS Lower covered path inbound: progress=15,451/15,500, y=1,000, expected y=1,000.
+PASS Lower rear link outbound: progress=6,988/7,000, y=1,000, expected y=1,000.
+PASS Lower rear link inbound: progress=6,988/7,000, y=1,000, expected y=1,000.
+PASS Lower west return outbound: progress=15,451/15,500, y=1,000, expected y=1,000.
+PASS Lower west return inbound: progress=15,451/15,500, y=1,000, expected y=1,000.
+PASS Atrium west railing: progress=1,420/4,000, y=6,600, expected y=6,600.
+PASS Atrium east railing: progress=1,420/4,000, y=6,600, expected y=6,600.
+PASS Atrium north railing: progress=1,420/4,000, y=6,600, expected y=6,600.
+PASS Atrium south railing: progress=1,420/4,000, y=6,600, expected y=6,600.
+PASS Extended gallery railing -13,-1: progress=1,420/4,000, y=6,600, expected y=6,600.
+PASS Extended gallery railing -13,1: progress=1,420/4,000, y=6,600, expected y=6,600.
+PASS Extended gallery railing 13,-1: progress=1,420/4,000, y=6,600, expected y=6,600.
+PASS Extended gallery railing 13,1: progress=1,420/4,000, y=6,600, expected y=6,600.
+PASS Outer side railing -1: progress=1,420/4,000, y=6,600, expected y=6,600.
+PASS Outer side railing 1: progress=1,420/4,000, y=6,600, expected y=6,600.
+Result: 60 passed, 0 failed. Manual camera handling, visual refinement and chase balance with two players remain pending.

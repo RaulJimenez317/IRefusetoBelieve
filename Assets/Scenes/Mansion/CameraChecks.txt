@@ -1,0 +1,3 @@
+Play Mode: giro mediante stick virtual y FollowCamera real. Se comprueba una esfera de 0.09 m en la cámara contra los colliders, excluyendo al jugador. No es una prueba manual ni cubre todas las posiciones del mapa.
+PASS central room: rotation=470,3 degrees, camera overlaps=0.
+PASS near south wall: rotation=501,8 degrees, camera overlaps=0.
