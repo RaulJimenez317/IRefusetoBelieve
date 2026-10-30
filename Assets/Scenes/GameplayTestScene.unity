@@ -225,6 +225,9 @@ GameObject:
   - component: {fileID: 4010}
   - component: {fileID: 4011}
   - component: {fileID: 4012}
+  - component: {fileID: 900000001}
+  - component: {fileID: 900000002}
+  - component: {fileID: 900000003}
   m_Layer: 0
   m_Name: Test Player
   m_TagString: Untagged
@@ -2089,3 +2092,41 @@ SceneRoots:
   - {fileID: 7301}
   - {fileID: 7401}
   - {fileID: 8001}
+--- !u!114 &900000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c97744f2c064a7c8835a734d4dda7c0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!114 &900000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b80db655545a4c70b5b9f80ce34f57dc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  visual: {fileID: 0}
+  turnSpeed: 540
+--- !u!114 &900000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f778387573ae4377918d8da070971184, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:

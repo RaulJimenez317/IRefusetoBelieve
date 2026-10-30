@@ -13,13 +13,14 @@ public sealed class LocalCrouch : MonoBehaviour
     [SerializeField, Range(0.1f, 1f)] private float speedFactor = 0.6f;
     private CapsuleCollider _capsule;
     private LocalPlayerMovement _movement;
-    private InputAction _action;
+    private SurvivorInput _input;
     private float _standingHeight;
     private Vector3 _standingCenter, _visualScale, _visualPosition, _pivotPosition;
     public bool IsCrouched { get; private set; }
 
     private void Awake()
     {
+        _input = GetComponent<SurvivorInput>();
         _capsule = GetComponent<CapsuleCollider>();
         _movement = GetComponent<LocalPlayerMovement>();
         _standingHeight = _capsule.height; _standingCenter = _capsule.center;
@@ -27,20 +28,14 @@ public sealed class LocalCrouch : MonoBehaviour
         if (cameraPivot != null) _pivotPosition = cameraPivot.localPosition;
     }
 
-    private void OnEnable()
-    {
-        _action = inputActions.FindAction("Player/Crouch", true).Clone(); _action.Enable();
-    }
-
     private void OnDisable()
     {
-        _action?.Dispose(); _action = null;
-        if (_capsule != null) Apply(false);
+        if (_capsule != null && CanStand()) Apply(false);
     }
 
     private void Update()
     {
-        bool requested = _action != null && _action.IsPressed();
+        bool requested = _input != null && _input.Crouch;
         if (!requested && IsCrouched && !CanStand()) requested = true;
         Apply(requested);
     }

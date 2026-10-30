@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// Minimal local movement controller for the gameplay test scene.
 /// </summary>
-[RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(Rigidbody), typeof(SurvivorInput))]
 public sealed class LocalPlayerMovement : MonoBehaviour
 {
     [SerializeField] private InputActionAsset inputActions;
@@ -12,7 +12,9 @@ public sealed class LocalPlayerMovement : MonoBehaviour
     [SerializeField] private float moveSpeed = 4f;
 
     private Rigidbody _body;
-    private InputAction _moveAction;
+    private SurvivorInput _input;
+    [SerializeField] private float runSpeed = 6f; // Provisional.
+    public Vector3 MoveDirection { get; private set; }
     private Vector2 _moveInput;
 
     public float SpeedMultiplier { get; set; } = 1f;
@@ -22,29 +24,12 @@ public sealed class LocalPlayerMovement : MonoBehaviour
     private void Awake()
     {
         _body = GetComponent<Rigidbody>();
-        _moveAction = inputActions.FindActionMap("Player", true).FindAction("Move", true);
+        if (movementCamera == null) movementCamera = Camera.main;
+        if (movementCamera == null) { Debug.LogError("Survivor motor requires a movement camera.", this); enabled = false; }
+        _input = GetComponent<SurvivorInput>();
     }
 
-    private void OnEnable()
-    {
-        if (_moveAction != null)
-        {
-            _moveAction.Enable();
-        }
-    }
-
-    private void OnDisable()
-    {
-        if (_moveAction != null)
-        {
-            _moveAction.Disable();
-        }
-    }
-
-    private void Update()
-    {
-        _moveInput = _moveAction.ReadValue<Vector2>();
-    }
+    private void Update() => _moveInput = _input.Move;
 
     private void FixedUpdate()
     {
@@ -59,8 +44,9 @@ public sealed class LocalPlayerMovement : MonoBehaviour
         Vector3 movement = right * _moveInput.x + forward * _moveInput.y;
         movement = Vector3.ClampMagnitude(movement, 1f);
 
+        MoveDirection = MovementLocked ? Vector3.zero : movement;
         Vector3 velocity = _body.linearVelocity;
-        float speed = MovementLocked ? 0f : moveSpeed * SpeedMultiplier * PostureSpeedMultiplier;
+        float speed = MovementLocked ? 0f : (_input.Sprint && PostureSpeedMultiplier >= 1f ? runSpeed : moveSpeed) * SpeedMultiplier * PostureSpeedMultiplier;
         velocity.x = movement.x * speed;
         velocity.z = movement.z * speed;
         _body.linearVelocity = velocity;

@@ -22,7 +22,7 @@ public sealed class FollowCamera : MonoBehaviour
     [SerializeField] private float collisionRadius = 0.3f;
     [SerializeField] private LayerMask obstructionMask = ~0;
 
-    private InputAction _lookAction;
+    private SurvivorInput _survivorInput;
     private float _yaw;
     private float _currentDistance;
     private Renderer[] _targetRenderers;
@@ -36,15 +36,13 @@ public sealed class FollowCamera : MonoBehaviour
         _targetRenderers = target != null ? target.GetComponentsInChildren<Renderer>() : new Renderer[0];
         _originalRenderingOff = new bool[_targetRenderers.Length];
         for (int i = 0; i < _targetRenderers.Length; i++) _originalRenderingOff[i] = _targetRenderers[i].forceRenderingOff;
-        // Own the action lifetime without disabling another component's shared input.
-        _lookAction = inputActions != null ? inputActions.FindAction("Player/Look", true).Clone() : null;
-        _lookAction?.Enable();
+        // The target owns its input; the camera only consumes look intent.
+        _survivorInput = target != null ? target.GetComponent<SurvivorInput>() : null;
     }
 
     private void OnDisable()
     {
-        _lookAction?.Dispose();
-        _lookAction = null;
+
         if (_targetRenderers != null)
             for (int i = 0; i < _targetRenderers.Length; i++)
                 if (_targetRenderers[i] != null) _targetRenderers[i].forceRenderingOff = _originalRenderingOff[i];
@@ -52,11 +50,11 @@ public sealed class FollowCamera : MonoBehaviour
 
     private void Update()
     {
-        if (!thirdPerson || _lookAction == null || !Application.isFocused) return;
-        Vector2 look = _lookAction.ReadValue<Vector2>();
-        bool stick = _lookAction.activeControl?.device is Gamepad;
-        // Hold RMB to orbit; releasing it leaves the pointer free for Editor inspection.
-        if (!stick && (Mouse.current == null || !Mouse.current.rightButton.isPressed)) return;
+        if (!thirdPerson || _survivorInput == null || !Application.isFocused) return;
+        Vector2 look = _survivorInput.Look;
+        bool stick = _survivorInput.LookingWithGamepad;
+        // Mouse look is free; scroll is reserved for inventory selection.
+
         float factor = stick ? stickDegreesPerSecond * Time.deltaTime : mouseSensitivity;
         _yaw = Mathf.Repeat(_yaw + look.x * factor, 360f);
         pitch = Mathf.Clamp(pitch - look.y * factor, -15f, 55f);

@@ -19,7 +19,7 @@ public sealed class ExplorationHUD : MonoBehaviour
         string objective = exploration.Completed ? "¡Recorrido completado! Has alcanzado la salida."
             : exploration.DoorOpened ? "Puerta desbloqueada. Cruza y busca la salida verde."
             : exploration.HasKey ? "Llave recogida. Busca la puerta azul al norte."
-            : "Acércate a la llave dorada. WASD: moverse · E: interactuar";
+            : "Acércate a la llave dorada. WASD: moverse · E: recoger � Clic izquierdo: interactuar";
         GUI.Box(new Rect((Screen.width - width) / 2f, 12f, width, 64f), objective, _style);
 
         string prompt = exploration.GetTarget() switch
