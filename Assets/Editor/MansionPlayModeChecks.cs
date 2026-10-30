@@ -49,7 +49,8 @@ public static class MansionPlayModeChecks
 
     private static void BeginOrbit()
     {
-        body.position = orbitStage == 0 ? new Vector3(0, 1, 0) : new Vector3(-16, 1, -20.3f);
+        bool frontWing = GameObject.Find("Completed structure - stair wings and lateral rooms") != null;
+        body.position = orbitStage == 0 ? new Vector3(0, 1, 0) : new Vector3(frontWing ? 16 : -16, 1, -20.3f);
         body.linearVelocity = Vector3.zero;
         orbitStarted = Time.time; orbitDegrees = 0; penetrations = 0; previousYaw = camera.eulerAngles.y;
     }
@@ -117,7 +118,9 @@ public static class MansionPlayModeChecks
         Routes.Add(new Route { name = "East boundary", start = MansionSceneBuilder.RoomCenter(2, 0), direction = Vector3.right, wall = true });
         // The user's front steps now occupy the kitchen-facing south entrance.
         // Test a real enclosure wall at the study instead of closing that preserved entrance.
-        Routes.Add(new Route { name = "South boundary", start = MansionSceneBuilder.RoomCenter(0, 0), direction = Vector3.back, wall = true });
+        // Study now connects to the front wing. Check the still-closed Lounge facade instead.
+        bool frontWing = GameObject.Find("Completed structure - stair wings and lateral rooms") != null;
+        Routes.Add(new Route { name = "South boundary", start = MansionSceneBuilder.RoomCenter(frontWing ? 2 : 0, 0), direction = Vector3.back, wall = true });
         Routes.Add(new Route { name = "Closed exit", start = MansionSceneBuilder.RoomCenter(1, 2), direction = Vector3.forward, wall = true });
         keyboard = InputSystem.AddDevice<Keyboard>("MansionValidationKeyboard");
         Results.AppendLine("Pruebas de integración en Play Mode: teclado virtual del Input System -> LocalPlayerMovement real -> Rigidbody/Physics. No equivale a recorrido manual. Cada caso recoloca temporalmente al jugador al inicio; las escenas no se guardan.");

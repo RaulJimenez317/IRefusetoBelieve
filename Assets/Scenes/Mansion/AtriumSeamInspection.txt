@@ -1,0 +1,2 @@
+Missing/unsupported references=0; floor probes=9/9; passage capsule sweeps=12/12; blocking hits=0. Static geometry checks, not a manual traversal.
+Outer band Y=3.6..5.6 at hall perimeter X/Z=8; underside returns between inner fascia and outer wall. Atrium 10 x 10 m remains open; original objects, railings and user edits retained. Runtime/visual follow-up required.

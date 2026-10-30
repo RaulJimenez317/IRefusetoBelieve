@@ -1,0 +1,28 @@
+Study: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Library: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Chapel: skipped Armchair because no free perimeter footprint was found; existing furniture preserved.
+Chapel: wall textiles, art and clock; 2 new free-standing furniture pieces.
+Kitchen: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Central hall: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Rear hall: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Lounge: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Dining room: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Greenhouse: skipped Sideboard because no free perimeter footprint was found; existing furniture preserved.
+Greenhouse: wall textiles, art and clock; 2 new free-standing furniture pieces.
+Guest bedroom: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Upper landing: skipped Armchair because no free perimeter footprint was found; existing furniture preserved.
+Upper landing: wall textiles, art and clock; 2 new free-standing furniture pieces.
+Private lounge: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Private study: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Archive: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Store room: wall textiles, art and clock; 3 new free-standing furniture pieces.
+West gallery room: wall textiles, art and clock; 3 new free-standing furniture pieces.
+East gallery room: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Front antechamber: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Front upper bedroom: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Basement west storage: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Basement east storage: wall textiles, art and clock; 3 new free-standing furniture pieces.
+Static ground routes: Missing/unsupported references=0; floor probes=9/9; passage capsule sweeps=12/12; blocking hits=0. Static geometry checks, not a manual traversal.
+Static upper routes: Upper static: 14 route sweeps, blocking hits=1, stair surface samples=34/34. Runtime ascent/descent still requires Play Mode.
+Placed compositions=256; collision-checked furniture=60.
+No new Maps model dependencies. Ornaments have no colliders; furniture uses one fitted box. No puzzle interactions or final lore text added. Runtime and visual inspection follow separately.

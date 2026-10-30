@@ -82,6 +82,71 @@ Para revisar manualmente: desde el vestíbulo central, ir al sur a cocina, tomar
 
 Después de la ampliación se repitieron las 29 comprobaciones de planta baja, 13 de jardín y 2 de giro/colisión de cámara: todas aprobadas. Junto con las 60 superiores suman **104 comprobaciones aprobadas** sobre la geometría final. Las dos pruebas de giro conservan sus posiciones originales en planta baja; no cubren la cámara en todas las esquinas superiores. No aparecieron errores C# ni nuevas aserciones `IsNormalized(dir, 0.0001f)` en el tramo del registro observado durante estas ejecuciones. Esto no demuestra la resolución definitiva del diagnóstico anterior. No se marcaron tareas del roadmap.
 
+## Reparación de estructura y ampliación sin muebles — 29 de octubre de 2026
+
+Se conserva la mansión anterior y se completa de forma incremental mediante `MansionStructureBuilder.cs`. Antes de intervenir se guardó otra copia íntegra de la escena abierta en `Library/MansionSceneBackups`. No se reconstruyó el mapa desde cero ni se eliminaron los añadidos previos.
+
+La inspección de bordes detectó 41 muestras expuestas en los laterales de cocina, paredes laterales de sus pasillos y cuatro separaciones entre habitaciones de la planta superior. No eran 41 agujeros independientes. Se añadieron cerramientos físicos y visibles. La repetición, incluyendo los laterales de ambas rampas, registró 0 muestras expuestas. Es una auditoría muestreada con cápsula de radio 0,5 m y altura 2 m, no una garantía sobre todas las esquinas, posturas y entradas posibles.
+
+Se incorporan cuatro estancias **vacías y provisionales**, sin asignarles acertijos ni objetivos:
+
+| Espacio | Dimensiones | Conexiones |
+|---|---|---|
+| Galería lateral oeste superior | 12 × 10 m | Galerías norte, sur y lateral del atrio |
+| Galería lateral este superior | 12 × 10 m | Galerías norte, sur y lateral del atrio |
+| Antesala frontal inferior | 12 × 15 m | Estudio y recorrido inferior de la escalera principal |
+| Cámara frontal superior | 12 × 15 m | Dormitorio de invitados y galería de retorno de la escalera principal |
+
+Los vanos nuevos tienen 3,2 m de ancho nominal y 3 m de altura; enlaces de 3,2 m. El puente superior cruza sobre el tramo inferior de la escalera y tiene colisión propia. Se completan las fachadas de los dos recintos de escaleras y la franja de pared entre plantas, manteniendo los huecos necesarios para subir y bajar. Las habitaciones laterales sustituyen seis grupos de barandillas exteriores por paredes con puertas; esas barandillas quedan inactivas. Las del atrio se conservan.
+
+Las nuevas conexiones permiten rodear el atrio por habitaciones, entrar al ala frontal desde el estudio y volver a cocina, o pasar del dormitorio al retorno superior por el puente. No se añadieron atajos exclusivos de un rol, salto, daño por caída ni reglas nuevas de escape. El balance de persecución sigue pendiente.
+
+Recursos nuevos realmente reutilizados: `Assets/Maps/Dnk_Dev/HospitalHorrorPack/Prefab/P_Floor_01.prefab` y `P_Wall_01.prefab`. Se emplean como módulos geométricos con los materiales de la mansión y una nueva variante `StructureAgedPlaster.mat`, que referencia `Concrete035_2K-JPG_Color.jpg`. No se importó el hospital completo ni el asilo. La variante de material usa rugosidad visual provisional mediante smoothness constante; no se convirtieron ni sobrescribieron los originales o las texturas. Los normal maps y mapas empaquetados de ese material no forman parte de esta intervención.
+
+No se agregaron muebles, puzzles, personajes ni vegetación. Tampoco se cambió LocalPlayerMovement, LocalCrouch o FollowCamera. Los techos superiores siguen como en la construcción anterior, abiertos durante esta fase; no es un acabado artístico final del edificio.
+
+`StructureInspection.txt` registra referencias, suelos y bordes. Las comprobaciones del límite sur y giro junto a pared se trasladan al salón: la pared sur del estudio ahora es una conexión autorizada y ya no debe bloquear el paso. Las pruebas superiores incorporan los nuevos pasos y límites; no se mantienen expectativas de barandilla cerrada donde ahora hay puertas.
+
+Recorrido manual recomendado: vestíbulo → estudio → antesala inferior → paso lateral → cocina → escalera principal → puente superior → cámara frontal → dormitorio → galerías laterales → escalera de servicio → capilla. Repetir al revés y con entradas diagonales; revisar encuadre de cámara y geometría de marcos. No se marcan tareas del roadmap ni se afirma validación multijugador.
+
+La primera ejecución ampliada (`UpperFloorPlayChecks.txt`) obtuvo **90/94 aprobados**. Sus cuatro fallos identificaron dos interferencias: las paredes del enlace inferior llegaban al eje del retorno bajo y una pared antigua desplazada de `Passage -8, -16` atravesaba la nueva antesala (centro aproximado -11,23; 1,80; -24,21). Se acortó el enlace hasta el límite del recinto, se conservó esa pared inactiva y se desactivó una base duplicada que solapaba el suelo ya existente. Tras el ajuste se repitieron **8 casos dirigidos, 8 aprobados y 0 fallidos**, incluidos los cuatro fallos anteriores, el acceso del estudio y la escalera principal en ambos sentidos. El resultado está en `StructureJunctionPlayChecks.txt`. No se repitió completa la suite de 94 después del ajuste y se conserva su informe inicial con los fallos para trazabilidad.
+
+Regresiones ejecutadas después del ajuste: **29/29 de planta baja, 13/13 de jardín/postura y 2/2 de cámara**, sin fallos. Las pruebas usan entrada virtual y física real; cada recorrido recoloca al jugador al inicio. Se observó el renderizado de Game durante las ejecuciones, pero no se realizó una persecución manual continua ni una prueba con dos clientes. Los casos de cámara cubren el vestíbulo y una pared del salón; quedan por revisar los giros en los nuevos recintos, las esquinas y aproximaciones diagonales. No se registraron nuevos errores C# ni aserciones `IsNormalized(dir, 0.0001f)` en el tramo observado de estas pruebas.
+
+La revisión por hashes de los archivos anteriores no detectó cambios en las escenas de referencia, código de gameplay/cámara, documentos de diseño, paquetes, configuración ni recursos importados. Se conserva también la corrección previa de ReadmeEditor. `git diff --check` de código y README no encontró errores de espacios; la escena YAML serializada por Unity contiene espacios finales en campos `value:` vacíos y no se hizo una limpieza masiva ajena al cambio estructural.
+
+## Envolvente y vidrio — 29 de octubre de 2026
+
+`MansionEnvelopeBuilder.cs` completa los techos de las habitaciones superiores, salas laterales, galerías, atrio, ala frontal, puentes y recintos de escaleras. Activa los techos opcionales anteriores y conserva el vacío del atrio a la altura del primer piso. Los techos nuevos están agrupados bajo `Finished envelope` y se pueden ocultar mediante la visibilidad de Scene durante la edición. Se añaden bandas de revestimiento entre plantas para reducir los huecos visuales de la fachada. No se añadieron muebles ni sistemas de gameplay.
+
+Se mantienen los materiales existentes de madera Planks025C, piedra PavingStones111 y el revestimiento Concrete035. Las texturas originales no se sobrescriben; no se añaden telas ni asfalto al interior por coherencia visual.
+
+Se inspeccionó el asset `Assets/Maps/Glass/Glass`: su shader `Anexas/URP/Glass` declara URP y requiere textura opaca para refracción. Se usa una copia del material de ejemplo, `MansionWindowGlass.mat`; la captura de color opaco se activa solo en Main Camera de MansionScene, sin cambiar el URP Asset global. Se añaden 41 paños centrales de 0,85 × 1,10 m con colliders desactivados, conservando los marcos y colisiones de pared existentes. Los paños son una integración provisional del vidrio, no ventanas destructibles ni nuevos pasos. Revisar manualmente el ajuste a los distintos modelos y el coste de transparencias; no se ha aprobado su calidad visual definitiva.
+
+`EnvelopeInspection.txt` recoge cero referencias ausentes/shaders no soportados y cero muestras de borde expuestas al construir. La revisión de medidas corrigió la primera estimación: el renderer de cada ventana abarca toda la pared, por lo que los paños se redujeron para no recubrir los marcos. No se afirma que exista una revisión visual exhaustiva de las 41 ventanas.
+
+En este cierre sí se repitió la suite completa con los techos y vidrio activos: **94/94 aprobados, 0 fallidos**, mediante entrada virtual, controlador y Rigidbody reales. `UpperFloorPlayChecks.txt` contiene ahora ese resultado más reciente; los fallos de la intervención anterior permanecen en Editor.log. Se observó el interior en Game, sin realizar una inspección manual exhaustiva ni una prueba entre dos jugadores. Las regresiones de jardín y los dos casos de giro de cámara descritos arriba son históricos y no se repitieron en esta intervención. Se conserva una copia anterior de la escena en Library/MansionSceneBackups. No se modificaron documentos de diseño, configuraciones globales, paquetes, movimiento, otras escenas ni materiales originales.
+
+## Atrio y sótano de dos accesos
+
+`MansionBasementBuilder.cs` añade un friso entre Y=3,6 y 5,6 alrededor del atrio, por debajo de los barandales. No elimina ni tapa los barandales a su altura y mantiene libre el recorrido inferior.
+
+El sótano vacío mide aproximadamente 44 × 16 m, a Y=-5,6. Tiene dos conexiones independientes con la casa: capilla e invernadero, mediante escaleras de 3,4 m de ancho con descenso de 5,6 m en 16 m. Se reutiliza la colisión suave con peldaños visuales. Paredes y techo inclinados delimitan los accesos. Una división central deja rutas por ambos extremos; no se agregan muebles ni reglas exclusivas de un rol.
+
+La segunda puerta exterior está al norte del sótano, centrada en X=0, Z=53. Es física y permanece cerrada. No hay interacción, condición de victoria ni ruta exterior de escape implementada detrás de ella; sus requisitos se deben diseñar antes de convertirla en una salida funcional. La puerta exterior anterior se conserva.
+
+La primera ejecución obtuvo 13/15: la mesa existente de capilla bloqueaba el nuevo acceso. Se desplazó 2,5 m al oeste y 2,4 m al sur, conservando el objeto. Los fallos permanecen en Editor.log. Las pruebas específicas se registran en `BasementPlayChecks.txt`; usan entrada virtual y Rigidbody real, no una persecución manual. Se conservó una copia completa anterior de la escena en Library/MansionSceneBackups. No se cambiaron documentos de diseño, paquetes, configuración global ni scripts de movimiento/cámara.
+
+La repetición completa terminó **15/15 aprobados, 0 fallidos**: ambos accesos en los dos sentidos, dos desvíos y sus enlaces laterales, bloqueo de la puerta nueva y tránsito del vestíbulo bajo el friso. No se repitieron las suites generales de las plantas anteriores en esta intervención. Quedan pendientes una revisión visual manual del friso y de la cámara en las escaleras, así como persecuciones con dos jugadores cuando exista multijugador. No se marcó el roadmap.
+
+Después de la ejecución apareció una advertencia de Unity `The referenced script (Unknown) on this Behaviour is missing!` durante una recarga. El mensaje no identifica el objeto y su origen queda sin determinar; no se eliminaron componentes para ocultarlo. La validación estática al construir había registrado cero referencias ausentes en la escena. Revisar esta advertencia por separado.
+
+## Cierre de la unión superior del vestíbulo
+
+`MansionAtriumSeamBuilder.cs` completa el cierre exterior entre Y=3,6 y 5,6 y añade el remate inferior de la galería. Se revisó visualmente desde la cámara de Scene colocada por el usuario. El centro del atrio y los barandales superiores se conservan. Antes de aplicar el cambio se guardó una copia de la escena abierta, incluidos los ajustes sin guardar del usuario, en Library/MansionSceneBackups. La comparación por identificadores serializados confirma que no se eliminaron ni cambiaron objetos o componentes previos; solo se añadió el grupo nuevo y su entrada en SceneRoots.
+
+Validación estática: 0 referencias ausentes/no compatibles, 9/9 apoyos y 12/12 pasos libres. Se repitió la suite de sótano y atrio en Play Mode: **15/15 aprobados**, con entrada virtual y física real; incluye el tránsito bajo el friso en ambos sentidos. No es una prueba manual con teclado y ratón ni una revisión visual desde todos los ángulos. No se repitieron las suites generales. La advertencia anterior de script desconocido sigue pendiente de diagnóstico independiente.
+
 ## Recursos adicionales propuestos, sin descargar
 
 Verificados en las fichas oficiales de Poly Haven el 27 de octubre de 2026. Todos indican CC0; la [licencia oficial](https://polyhaven.com/license) permite uso y modificación, incluido uso comercial. La integración y compatibilidad de materiales con URP todavía no se han probado.

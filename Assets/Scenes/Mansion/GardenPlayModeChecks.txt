@@ -1,12 +1,12 @@
 Play Mode integration using virtual Input System keyboard and actual local movement, crouch, camera and Physics. Not a manual playtest. Each case temporarily repositions the player; scene is not saved.
-PASS Dining - garden outbound: distance=13,973, y=1,000, standing after exit=True, stayed low on release=True.
-PASS Dining - garden inbound: distance=13,973, y=1,000, standing after exit=True, stayed low on release=True.
-PASS Lounge concealed return outbound: distance=7,952, y=1,000, standing after exit=True, stayed low on release=True.
+PASS Dining - garden outbound: distance=13,896, y=1,000, standing after exit=True, stayed low on release=True.
+PASS Dining - garden inbound: distance=13,895, y=1,000, standing after exit=True, stayed low on release=True.
+PASS Lounge concealed return outbound: distance=7,984, y=1,000, standing after exit=True, stayed low on release=True.
 PASS Lounge concealed return inbound: distance=7,939, y=1,000, standing after exit=True, stayed low on release=True.
 PASS Greenhouse concealed return outbound: distance=7,938, y=1,000, standing after exit=True, stayed low on release=True.
-PASS Greenhouse concealed return inbound: distance=7,939, y=1,000, standing after exit=True, stayed low on release=True.
-PASS Library - chapel service passage outbound: distance=6,340, y=1,000, standing after exit=True, stayed low on release=True.
-PASS Library - chapel service passage inbound: distance=6,340, y=1,000, standing after exit=True, stayed low on release=True.
+PASS Greenhouse concealed return inbound: distance=7,893, y=1,000, standing after exit=True, stayed low on release=True.
+PASS Library - chapel service passage outbound: distance=6,295, y=1,000, standing after exit=True, stayed low on release=True.
+PASS Library - chapel service passage inbound: distance=6,295, y=1,000, standing after exit=True, stayed low on release=True.
 PASS Lounge concealed return outbound standing blocked: distance=1,000, y=1,000, standing after exit=True, stayed low on release=True.
 PASS Greenhouse concealed return outbound standing blocked: distance=1,000, y=1,000, standing after exit=True, stayed low on release=True.
 PASS Library - chapel service passage outbound standing blocked: distance=0,350, y=1,000, standing after exit=True, stayed low on release=True.

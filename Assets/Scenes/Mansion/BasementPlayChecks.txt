@@ -1,0 +1,18 @@
+Play Mode integration: virtual keyboard -> existing movement/crouch -> Rigidbody/Physics. No manual playtest. Each segment repositions the player at its beginning; the scene is never saved by checks.
+Basement access, circulation, closed door and atrium regression suite.
+PASS Chapel basement stair outbound: progress=19,939/20,000, y=-4,600, expected y=-4,600.
+PASS Chapel basement stair inbound: progress=19,880/20,000, y=1,000, expected y=1,000.
+PASS Greenhouse basement stair outbound: progress=20,871/21,000, y=-4,600, expected y=-4,600.
+PASS Greenhouse basement stair inbound: progress=20,893/21,000, y=1,000, expected y=1,000.
+PASS Basement south detour outbound: progress=31,912/32,000, y=-4,600, expected y=-4,600.
+PASS Basement south detour inbound: progress=31,912/32,000, y=-4,600, expected y=-4,600.
+PASS Basement north detour outbound: progress=31,912/32,000, y=-4,600, expected y=-4,600.
+PASS Basement north detour inbound: progress=31,912/32,000, y=-4,600, expected y=-4,600.
+PASS Basement lateral route -16 outbound: progress=10,715/10,800, y=-4,600, expected y=-4,600.
+PASS Basement lateral route -16 inbound: progress=10,715/10,800, y=-4,600, expected y=-4,600.
+PASS Basement lateral route 16 outbound: progress=10,715/10,800, y=-4,600, expected y=-4,600.
+PASS Basement lateral route 16 inbound: progress=10,715/10,800, y=-4,600, expected y=-4,600.
+PASS Second exit closed: progress=1,140/4,000, y=-4,600, expected y=-4,600.
+PASS Atrium ground beneath fascia outbound: progress=11,880/12,000, y=1,000, expected y=1,000.
+PASS Atrium ground beneath fascia inbound: progress=11,952/12,000, y=1,000, expected y=1,000.
+Result: 15 passed, 0 failed. Manual camera handling, visual refinement and chase balance with two players remain pending.

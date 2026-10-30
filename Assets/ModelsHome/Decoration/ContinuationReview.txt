@@ -1,0 +1,11 @@
+Continuación: culto ficticio y patio.
+
+Escena: MansionScene. Recursos conservados en ModelsHome/Retained, con referencias internas y de escena remapeadas. GetDependencies de MansionScene: 0 dependencias de Maps excepto Glass, y 0 de Vegetation. Esto no cubre otras escenas ni herramientas de construcción que aún nombran las rutas originales. No se borraron carpetas.
+
+Quince emblemas nuevos del trono vacío, tres candelabros importados conservados y cuatro robles, seis arbustos, seis zonas de hojas y dos macetas en el patio. Se usó ScatteredLeaves008. Se revisaron capturas de interiores y del patio; los emblemas se alinearon después sobre los dinteles. Acabado estilizado provisional, sin reglas nuevas de acertijos.
+
+Unity compiló las herramientas después de corregir un conflicto entre System.IO.Path y el método Path del constructor. Comprobación estática: cero referencias ausentes, 9/9 apoyos y 12/12 pasos principales libres.
+
+Play Mode, controlador y física reales mediante teclado virtual: primera ejecución del jardín 10/13; la caja del invernadero bloqueaba el paso bajo. Caja y tarros desplazados 2 m al norte. Repetición completa: 13/13 aprobados, 0 fallidos. Ver Assets/Scenes/Mansion/GardenPlayModeChecks.txt. No se realizó persecución manual con teclado/ratón ni validación multijugador. No se repitieron las suites generales de la mansión ni las del sótano.
+
+Pendiente: revisión humana del aspecto y rendimiento del patio, recorrido de todas las habitaciones, bloqueo superior ya identificado antes de esta continuación y advertencia BoxCollider con escala negativa (origen sin determinar). No se ocultaron advertencias ni se marcó el roadmap.

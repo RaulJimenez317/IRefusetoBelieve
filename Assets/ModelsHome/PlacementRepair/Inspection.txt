@@ -1,0 +1,47 @@
+Rooms - provisional layout/Study/dfk_wall_01a_window_01 window submesh bounds=Center: (-21.00, 2.05, -18.50), Extents: (0.11, 0.95, 0.97) pane=1,4154 x 1,526496
+Rooms - provisional layout/Library/dfk_wall_01a_window_01 window submesh bounds=Center: (-22.00, 2.05, -3.00), Extents: (0.11, 0.95, 1.16) pane=1,697354 x 1,526496
+Rooms - provisional layout/Kitchen/dfk_wall_01a_window_01 window submesh bounds=Center: (8.67, 2.05, -32.96), Extents: (0.97, 0.95, 0.11) pane=1,415401 x 1,526496
+Rooms - provisional layout/Lounge/dfk_wall_01a_window_01 window submesh bounds=Center: (18.50, 2.05, -21.00), Extents: (0.97, 0.95, 0.11) pane=1,4154 x 1,526496
+Playable upper floor/Upper rooms/Guest Bedroom/dfk_wall_01a_window_01 window submesh bounds=Center: (-21.00, 7.65, -18.00), Extents: (0.11, 0.95, 1.16) pane=1,697354 x 1,526496
+Playable upper floor/Upper rooms/Private Lounge/dfk_wall_01a_window_01 window submesh bounds=Center: (21.00, 7.65, -12.00), Extents: (0.11, 0.95, 1.16) pane=1,697354 x 1,526496
+Playable upper floor/Upper rooms/Private Lounge/dfk_wall_01a_window_01 window submesh bounds=Center: (18.00, 7.65, -21.00), Extents: (1.16, 0.95, 0.11) pane=1,697354 x 1,526496
+Playable upper floor/Upper rooms/Private Study/dfk_wall_01a_window_01 window submesh bounds=Center: (-18.00, 7.65, 21.00), Extents: (1.16, 0.95, 0.11) pane=1,697354 x 1,526496
+Playable upper floor/Upper rooms/Archive/dfk_wall_01a_window_01 window submesh bounds=Center: (-3.00, 7.65, 21.00), Extents: (1.16, 0.95, 0.11) pane=1,697354 x 1,526496
+Playable upper floor/Upper rooms/Store Room/dfk_wall_01a_window_01 window submesh bounds=Center: (12.00, 7.65, 21.00), Extents: (1.16, 0.95, 0.11) pane=1,697354 x 1,526496
+Playable upper floor/Upper rooms/Store Room/dfk_wall_01a_window_01 window submesh bounds=Center: (21.00, 7.65, 18.00), Extents: (0.11, 0.95, 1.16) pane=1,697354 x 1,526496
+Playable upper floor/Upper galleries - continuous loop/dfk_wall_01a_window_01 window submesh bounds=Center: (-21.00, 7.65, -7.00), Extents: (0.11, 0.95, 0.78) pane=1,139088 x 1,526496
+Playable upper floor/Upper galleries - continuous loop/dfk_wall_01a_window_01 window submesh bounds=Center: (21.00, 7.65, -7.00), Extents: (0.11, 0.95, 0.78) pane=1,139088 x 1,526496
+Playable upper floor/Upper galleries - continuous loop/dfk_wall_01a_window_01 window submesh bounds=Center: (-21.00, 7.65, 7.00), Extents: (0.11, 0.95, 0.78) pane=1,139088 x 1,526496
+Playable upper floor/Upper galleries - continuous loop/dfk_wall_01a_window_01 window submesh bounds=Center: (21.00, 7.65, 7.00), Extents: (0.11, 0.95, 0.78) pane=1,139088 x 1,526496
+Completed structure - stair wings and lateral rooms/West upper gallery room - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (-21.00, 7.65, -2.50), Extents: (0.11, 0.95, 0.97) pane=1,421041 x 1,526496
+Completed structure - stair wings and lateral rooms/West upper gallery room - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (-21.00, 7.65, 2.50), Extents: (0.11, 0.95, 0.97) pane=1,421041 x 1,526496
+Completed structure - stair wings and lateral rooms/East upper gallery room - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (21.00, 7.65, -2.50), Extents: (0.11, 0.95, 0.97) pane=1,421041 x 1,526496
+Completed structure - stair wings and lateral rooms/East upper gallery room - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (21.00, 7.65, 2.50), Extents: (0.11, 0.95, 0.97) pane=1,421041 x 1,526496
+Completed structure - stair wings and lateral rooms/Front lower antechamber - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (-21.00, 2.05, -34.25), Extents: (0.11, 0.95, 1.46) pane=2,125918 x 1,526496
+Completed structure - stair wings and lateral rooms/Front lower antechamber - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (-21.00, 2.05, -26.75), Extents: (0.11, 0.95, 1.46) pane=2,125923 x 1,526496
+Completed structure - stair wings and lateral rooms/Front lower antechamber - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (-18.00, 2.05, -38.00), Extents: (1.17, 0.95, 0.11) pane=1,702996 x 1,526496
+Completed structure - stair wings and lateral rooms/Front lower antechamber - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (-12.00, 2.05, -38.00), Extents: (1.17, 0.95, 0.11) pane=1,702993 x 1,526496
+Completed structure - stair wings and lateral rooms/Front upper chamber - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (-21.00, 7.65, -34.25), Extents: (0.11, 0.95, 1.46) pane=2,125918 x 1,526496
+Completed structure - stair wings and lateral rooms/Front upper chamber - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (-21.00, 7.65, -26.75), Extents: (0.11, 0.95, 1.46) pane=2,125923 x 1,526496
+Completed structure - stair wings and lateral rooms/Front upper chamber - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (-18.00, 7.65, -38.00), Extents: (1.17, 0.95, 0.11) pane=1,702996 x 1,526496
+Completed structure - stair wings and lateral rooms/Front upper chamber - empty/dfk_wall_01a_window_01 window submesh bounds=Center: (-12.00, 7.65, -38.00), Extents: (1.17, 0.95, 0.11) pane=1,702993 x 1,526496
+Completed structure - stair wings and lateral rooms/Full stairwell envelopes/dfk_wall_01a_window_01 window submesh bounds=Center: (5.70, 7.65, -23.45), Extents: (0.11, 0.95, 0.95) pane=1,387207 x 1,526496
+Completed structure - stair wings and lateral rooms/Full stairwell envelopes/dfk_wall_01a_window_01 window submesh bounds=Center: (5.70, 7.65, -33.25), Extents: (0.11, 0.95, 0.95) pane=1,387207 x 1,526496
+Completed structure - stair wings and lateral rooms/Full stairwell envelopes/dfk_wall_01a_window_01 window submesh bounds=Center: (4.02, 7.65, -40.60), Extents: (0.65, 0.95, 0.11) pane=0,9548794 x 1,526496
+Completed structure - stair wings and lateral rooms/Full stairwell envelopes/dfk_wall_01a_window_01 window submesh bounds=Center: (-2.72, 7.65, -40.60), Extents: (0.65, 0.95, 0.11) pane=0,954879 x 1,526496
+Completed structure - stair wings and lateral rooms/Full stairwell envelopes/dfk_wall_01a_window_01 window submesh bounds=Center: (-41.80, 7.65, 11.40), Extents: (0.11, 0.95, 0.93) pane=1,359012 x 1,526496
+Completed structure - stair wings and lateral rooms/Full stairwell envelopes/dfk_wall_01a_window_01 window submesh bounds=Center: (-22.90, 7.65, 9.00), Extents: (0.81, 0.95, 0.11) pane=1,189837 x 1,526496
+Completed structure - stair wings and lateral rooms/Full stairwell envelopes/dfk_wall_01a_window_01 window submesh bounds=Center: (-31.30, 7.65, 9.00), Extents: (0.81, 0.95, 0.11) pane=1,18984 x 1,526496
+Completed structure - stair wings and lateral rooms/Full stairwell envelopes/dfk_wall_01a_window_01 window submesh bounds=Center: (-39.70, 7.65, 9.00), Extents: (0.81, 0.95, 0.11) pane=1,189837 x 1,526496
+Completed structure - stair wings and lateral rooms/Full stairwell envelopes/dfk_wall_01a_window_01 window submesh bounds=Center: (-39.70, 7.65, 18.60), Extents: (0.81, 0.95, 0.11) pane=1,189837 x 1,526496
+Completed structure - stair wings and lateral rooms/Full stairwell envelopes/dfk_wall_01a_window_01 window submesh bounds=Center: (-31.30, 7.65, 18.60), Extents: (0.81, 0.95, 0.11) pane=1,18984 x 1,526496
+Completed structure - stair wings and lateral rooms/Full stairwell envelopes/dfk_wall_01a_window_01 window submesh bounds=Center: (-22.90, 7.65, 18.60), Extents: (0.81, 0.95, 0.11) pane=1,189837 x 1,526496
+Basement and atrium fascia/Basement hall - empty circulation loop/dfk_wall_01a_window_01 window submesh bounds=Center: (-22.00, -3.55, 39.00), Extents: (0.11, 0.95, 0.78) pane=1,133452 x 1,526496
+Basement and atrium fascia/Basement hall - empty circulation loop/dfk_wall_01a_window_01 window submesh bounds=Center: (-22.00, -3.55, 47.00), Extents: (0.11, 0.95, 0.78) pane=1,133452 x 1,526496
+Basement and atrium fascia/Basement hall - empty circulation loop/dfk_wall_01a_window_01 window submesh bounds=Center: (22.00, -3.55, 51.00), Extents: (0.11, 0.95, 0.78) pane=1,133452 x 1,526496
+Basement and atrium fascia/Basement hall - empty circulation loop/dfk_wall_01a_window_01 window submesh bounds=Center: (22.00, -3.55, 43.00), Extents: (0.11, 0.95, 0.78) pane=1,133452 x 1,526496
+Basement and atrium fascia/Basement hall - empty circulation loop/dfk_wall_01a_window_01 window submesh bounds=Center: (0.00, -3.55, 47.00), Extents: (0.11, 0.95, 0.78) pane=1,133452 x 1,526496
+Chapel: four pews, devotional table and empty white throne; central axes x=-16 and z=16, basement approach and west stair retained clear. Original furniture retained inactive.
+Retained inactive duplicate/misaligned ornaments=83; fitted windows=43
+Missing/unsupported references=0; floor probes=9/9; passage capsule sweeps=12/12; blocking hits=0. Static geometry checks, not a manual traversal.
+Upper static: 14 route sweeps, blocking hits=1, stair surface samples=34/34. Runtime ascent/descent still requires Play Mode.

@@ -1,0 +1,2 @@
+Missing/unsupported references=0; floor probes=9/9; passage capsule sweeps=12/12; blocking hits=0. Static geometry checks, not a manual traversal.
+Basement 44 x 16 m at Y=-5.6; Chapel and Greenhouse access. Closed second door, no victory logic. Central partition permits north/south detours.

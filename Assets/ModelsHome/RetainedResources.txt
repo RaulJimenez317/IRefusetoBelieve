@@ -1,0 +1,40 @@
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile01_R.TGA -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile01_R.TGA
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Models/SM_Floor_01.obj -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Models/SM_Floor_01.obj
+Assets/Maps/Abandoned_Asylum/Prefabs/Chandelier.prefab -> Assets/ModelsHome/Retained/Maps/Abandoned_Asylum/Prefabs/Chandelier.prefab
+Assets/Maps/Abandoned_Asylum/Textures/Chandelier_Normal.png -> Assets/ModelsHome/Retained/Maps/Abandoned_Asylum/Textures/Chandelier_Normal.png
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/SHRUB/Shrub_Leaf_2.png -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/SHRUB/Shrub_Leaf_2.png
+Assets/Maps/Abandoned_Asylum/Materials/Chandelier.mat -> Assets/ModelsHome/Retained/Maps/Abandoned_Asylum/Materials/Chandelier.mat
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Shrub.prefab -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Shrub.prefab
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile01_N.tga -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile01_N.tga
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile02_N.tga -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile02_N.tga
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Models/Materials/Mat_Tile01.mat -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Models/Materials/Mat_Tile01.mat
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Oak_Tree.prefab -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Oak_Tree.prefab
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Models/SM_Wall_01.obj -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Models/SM_Wall_01.obj
+Assets/Maps/Abandoned_Asylum/Models/Chandelier.fbx -> Assets/ModelsHome/Retained/Maps/Abandoned_Asylum/Models/Chandelier.fbx
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Walllime01_C.TGA -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Walllime01_C.TGA
+Assets/Maps/Abandoned_Asylum/Textures/Chandelier_MetallicSmoothness.png -> Assets/ModelsHome/Retained/Maps/Abandoned_Asylum/Textures/Chandelier_MetallicSmoothness.png
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Prefab/P_Floor_01.prefab -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Prefab/P_Floor_01.prefab
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Walllime01_N.TGA -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Walllime01_N.TGA
+Assets/Maps/Abandoned_Asylum/Textures/Chandelier_Emission.png -> Assets/ModelsHome/Retained/Maps/Abandoned_Asylum/Textures/Chandelier_Emission.png
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MATERIALS/SHRUB/BRANCH.mat -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MATERIALS/SHRUB/BRANCH.mat
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/SHRUB/plane_Sbrub_Branch_Normal.png -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/SHRUB/plane_Sbrub_Branch_Normal.png
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Prefab/P_Wall_01.prefab -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Prefab/P_Wall_01.prefab
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile01_C.tga -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile01_C.tga
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MODELS/Oak_Tree.fbx -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MODELS/Oak_Tree.fbx
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Models/Materials/Mat_Walllime01_C.mat -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Models/Materials/Mat_Walllime01_C.mat
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile02_R.TGA -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile02_R.TGA
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Walllime01_R.TGA -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Walllime01_R.TGA
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MATERIALS/OAK_TREE/LEAF.mat -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MATERIALS/OAK_TREE/LEAF.mat
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Models/Materials/Mat_Tile02.mat -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Models/Materials/Mat_Tile02.mat
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MATERIALS/OAK_TREE/TRUNK.mat -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MATERIALS/OAK_TREE/TRUNK.mat
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/OAK_TREE/Plane_Oak_Tree_Bark_BaseColor.png -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/OAK_TREE/Plane_Oak_Tree_Bark_BaseColor.png
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/OAK_TREE/Plane_Oak_Tree_Bark_Normal.png -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/OAK_TREE/Plane_Oak_Tree_Bark_Normal.png
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/SHRUB/plane_Sbrub_Branch_BaseColor.png -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/SHRUB/plane_Sbrub_Branch_BaseColor.png
+Assets/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile02_C.TGA -> Assets/ModelsHome/Retained/Maps/Dnk_Dev/HospitalHorrorPack/Textures/T_Tile02_C.TGA
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MODELS/Shrub.fbx -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MODELS/Shrub.fbx
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MATERIALS/SHRUB/LEAF.mat -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/MATERIALS/SHRUB/LEAF.mat
+Assets/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/OAK_TREE/Oak_Tree_Leaf_2.png -> Assets/ModelsHome/Retained/Vegetation/ZNS3D/FREE_VEGETATION_PACK/TEXTURES/OAK_TREE/Oak_Tree_Leaf_2.png
+Assets/Maps/Abandoned_Asylum/Textures/Chandelier_Albedo.png -> Assets/ModelsHome/Retained/Maps/Abandoned_Asylum/Textures/Chandelier_Albedo.png
+Remaining Maps (except Glass) / Vegetation dependencies in MansionScene: 0
+Missing/unsupported references=0; floor probes=9/9; passage capsule sweeps=12/12; blocking hits=0. Static geometry checks, not a manual traversal.
+Four copied oak trees, six shrubs, leaf beds, two pots; paths and fountain retained. Other scenes/builders may still reference original folders. Runtime traversal and performance not yet validated.

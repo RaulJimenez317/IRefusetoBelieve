@@ -48,19 +48,18 @@ namespace Runemark.DarkFantasyKit
         static Readme SelectReadme()
         {
             var ids = AssetDatabase.FindAssets("Readme t:Readme");
-            if (ids.Length == 1)
+            foreach (var id in ids)
             {
-                var readmeObject = AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GUIDToAssetPath(ids[0]));
+                var readmeObject = AssetDatabase.LoadAssetAtPath<Readme>(AssetDatabase.GUIDToAssetPath(id));
+                if (readmeObject == null)
+                    continue;
 
                 Selection.objects = new UnityEngine.Object[] { readmeObject };
 
-                return (Readme)readmeObject;
+                return readmeObject;
             }
-            else
-            {
-                Debug.Log("Couldn't find a readme");
-                return null;
-            }
+            Debug.Log("Couldn't find a Dark Fantasy Kit readme");
+            return null;
         }
 
         protected override void OnHeaderGUI()

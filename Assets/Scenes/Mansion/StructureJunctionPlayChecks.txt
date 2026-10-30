@@ -1,0 +1,11 @@
+Play Mode integration: virtual keyboard -> existing movement/crouch -> Rigidbody/Physics. No manual playtest. Each segment repositions the player at its beginning; the scene is never saved by checks.
+Targeted rerun after structural junction repair; full earlier run is retained separately.
+PASS Main stair outbound: progress=17,955/18,000, y=6,600, expected y=6,600.
+PASS Main stair inbound: progress=17,923/18,000, y=1,000, expected y=1,000.
+PASS Lower west return outbound: progress=15,374/15,500, y=1,000, expected y=1,000.
+PASS Lower west return inbound: progress=15,451/15,500, y=1,000, expected y=1,000.
+PASS Ground front wing north link outbound: progress=14,437/14,500, y=1,000, expected y=1,000.
+PASS Ground front wing north link inbound: progress=14,435/14,500, y=1,000, expected y=1,000.
+PASS Ground front wing cross link outbound: progress=11,407/11,500, y=1,000, expected y=1,000.
+PASS Ground front wing cross link inbound: progress=11,406/11,500, y=1,000, expected y=1,000.
+Result: 8 passed, 0 failed. Manual camera handling, visual refinement and chase balance with two players remain pending.
