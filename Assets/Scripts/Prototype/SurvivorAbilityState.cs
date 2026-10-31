@@ -1,0 +1,35 @@
+using System;
+
+/// <summary>Local ability rules with an explicit clock; no input, physics, UI or network dependency.</summary>
+public sealed class SurvivorAbilityState
+{
+    public enum Kind { Parry, Dodge, Pistol }
+    public Kind Ability { get; }
+    public double Cooldown { get; }
+    public double Duration { get; }
+    public int Ammo { get; private set; }
+    public double ReadyAt { get; private set; }
+    public double ActiveUntil { get; private set; }
+    public bool ParrySucceeded { get; private set; }
+    public int Uses { get; private set; }
+
+    public SurvivorAbilityState(Kind ability, double cooldown, double duration, int ammo)
+    { Ability = ability; Cooldown = Math.Max(0, cooldown); Duration = Math.Max(0, duration); Ammo = Math.Max(0, ammo); }
+
+    public double Remaining(double now) => Math.Max(0, ReadyAt - now);
+    public bool Active(double now) => now < ActiveUntil;
+    public bool TryActivate(double now, bool allowed)
+    {
+        if (!allowed || now < ReadyAt || Active(now) || (Ability == Kind.Pistol && Ammo == 0)) return false;
+        if (Ability == Kind.Pistol) Ammo--;
+        Uses++; ParrySucceeded = false; ReadyAt = now + Cooldown; ActiveUntil = now + Duration;
+        return true;
+    }
+    public bool TryParry(double now, bool blockable)
+    {
+        if (Ability != Kind.Parry || !blockable || !Active(now) || ParrySucceeded) return false;
+        ParrySucceeded = true; ActiveUntil = now;
+        return true;
+    }
+    public void CancelActive() => ActiveUntil = double.NegativeInfinity;
+}

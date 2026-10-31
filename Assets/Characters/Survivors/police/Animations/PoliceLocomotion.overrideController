@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: PoliceLocomotion
+  m_Controller: {fileID: 9100000, guid: fe4707d9e1a6eb642ab3b496bc85e5e7, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: -203655887218126122, guid: dfa5fedd7934f364288bbbc4b2adad94, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 1a2949ca428c9e04e8d82b989bb7d702, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: a7631f66e80b9e542baf1cd53999950b, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 9cda47ef160e29141a2646c50b8248a5, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: b30b5ad7b13909a4791c88a68fe1abfb, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: bd257c077d7397f43a7a1099f05dce92, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: c5d57b83612c9384e84f364971e6c9e6, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 998523533fb448940a7cbffdcce0757e, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: fa71398fb04571a44b07426a0e6a5ab1, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 8c4ae0c69fa71a74a9f0376aa4f44b00, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: cafb67f0431e5bf458b21cc172894a58, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 1d56b6063e6764e438c39101a73a31b9, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: a2ceb155bab3af543a82c21e0ff03409, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: d960d46137f4987409831c8a2c990341, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: 0a3cf5dc8bbf64f46a559ce1155b52a9, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 1a545d905c687ab46938041d483fac65, type: 3}

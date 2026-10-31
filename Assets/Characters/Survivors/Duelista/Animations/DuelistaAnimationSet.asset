@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d800c65142c1bda4b92174d190c6eb32, type: 3}
+  m_Name: DuelistaAnimationSet
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivorAnimationSet
+  model: {fileID: 919132149155446097, guid: dfa5fedd7934f364288bbbc4b2adad94, type: 3}
+  locomotion: {fileID: 22100000, guid: 56953e9d9d9a5d143aeb3c5f3b68d6de, type: 2}
+  bodyMaterial: {fileID: 2100000, guid: 139cb3c483569ad4e8379bc3b64f4fc1, type: 2}
+  hit: {fileID: -203655887218126122, guid: 6e6d0f509f59bc24a80973e1e196882d, type: 3}
+  death: {fileID: -203655887218126122, guid: e95b207a63d294f4280fb001a5fdff24, type: 3}
+  special: {fileID: -203655887218126122, guid: 4e4ae680497efcd49a8152c63fb67bda, type: 3}
+  specialRun: {fileID: 0}

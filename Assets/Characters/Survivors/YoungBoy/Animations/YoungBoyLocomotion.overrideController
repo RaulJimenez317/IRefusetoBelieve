@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: YoungBoyLocomotion
+  m_Controller: {fileID: 9100000, guid: fe4707d9e1a6eb642ab3b496bc85e5e7, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: -203655887218126122, guid: dfa5fedd7934f364288bbbc4b2adad94, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: f9b83d0ace8ed494da11c540e6050e23, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: a7631f66e80b9e542baf1cd53999950b, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: ae910adba907b6b438e4b8b5637eb42c, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: b30b5ad7b13909a4791c88a68fe1abfb, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 80b6bdb9797117b43b1e97b50b94e63a, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: c5d57b83612c9384e84f364971e6c9e6, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 979510931eeb6bf47bd41a2a320429fe, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: fa71398fb04571a44b07426a0e6a5ab1, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 34259329928478e4b8773f4e6d77231a, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: cafb67f0431e5bf458b21cc172894a58, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: a03c015cabb85214f8f993368eb8bb3f, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: a2ceb155bab3af543a82c21e0ff03409, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 240b055082582d04b997e9fff9634fa4, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: 0a3cf5dc8bbf64f46a559ce1155b52a9, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 49e3c6ff8772b7948985d6457107052b, type: 3}

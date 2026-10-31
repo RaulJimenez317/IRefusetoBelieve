@@ -8,6 +8,7 @@ public sealed class LocalCrouch : MonoBehaviour
 {
     [SerializeField] private InputActionAsset inputActions;
     [SerializeField] private Transform visual;
+    [SerializeField] private bool scaleProvisionalVisual = true;
     [SerializeField] private Transform cameraPivot;
     [SerializeField] private float crouchedHeight = 1.1f;
     [SerializeField, Range(0.1f, 1f)] private float speedFactor = 0.6f;
@@ -58,7 +59,7 @@ public sealed class LocalCrouch : MonoBehaviour
         float drop = (_standingHeight - height) / 2;
         _capsule.height = height; _capsule.center = _standingCenter - Vector3.up * drop;
         _movement.PostureSpeedMultiplier = crouched ? speedFactor : 1f;
-        if (visual != null)
+        if (visual != null && scaleProvisionalVisual)
         {
             visual.localScale = Vector3.Scale(_visualScale, new Vector3(1, height / _standingHeight, 1));
             visual.localPosition = _visualPosition - Vector3.up * drop;

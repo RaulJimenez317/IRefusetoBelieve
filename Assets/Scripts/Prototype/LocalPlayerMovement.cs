@@ -15,6 +15,7 @@ public sealed class LocalPlayerMovement : MonoBehaviour
     private SurvivorInput _input;
     [SerializeField] private float runSpeed = 6f; // Provisional.
     public Vector3 MoveDirection { get; private set; }
+    public bool IsRunning { get; private set; }
     private Vector2 _moveInput;
 
     public float SpeedMultiplier { get; set; } = 1f;
@@ -46,7 +47,8 @@ public sealed class LocalPlayerMovement : MonoBehaviour
 
         MoveDirection = MovementLocked ? Vector3.zero : movement;
         Vector3 velocity = _body.linearVelocity;
-        float speed = MovementLocked ? 0f : (_input.Sprint && PostureSpeedMultiplier >= 1f ? runSpeed : moveSpeed) * SpeedMultiplier * PostureSpeedMultiplier;
+        IsRunning = !MovementLocked && _input.Sprint && PostureSpeedMultiplier >= 1f;
+        float speed = MovementLocked ? 0f : (IsRunning ? runSpeed : moveSpeed) * SpeedMultiplier * PostureSpeedMultiplier;
         velocity.x = movement.x * speed;
         velocity.z = movement.z * speed;
         _body.linearVelocity = velocity;

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: DuelistaLocomotion
+  m_Controller: {fileID: 9100000, guid: fe4707d9e1a6eb642ab3b496bc85e5e7, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: -203655887218126122, guid: dfa5fedd7934f364288bbbc4b2adad94, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: dfa5fedd7934f364288bbbc4b2adad94, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: a7631f66e80b9e542baf1cd53999950b, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: cce0f3897d085bd429b09c0391a0aa77, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: b30b5ad7b13909a4791c88a68fe1abfb, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: b30b5ad7b13909a4791c88a68fe1abfb, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: c5d57b83612c9384e84f364971e6c9e6, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: c5d57b83612c9384e84f364971e6c9e6, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: fa71398fb04571a44b07426a0e6a5ab1, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: fa71398fb04571a44b07426a0e6a5ab1, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: cafb67f0431e5bf458b21cc172894a58, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: cafb67f0431e5bf458b21cc172894a58, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: a2ceb155bab3af543a82c21e0ff03409, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: a2ceb155bab3af543a82c21e0ff03409, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: 0a3cf5dc8bbf64f46a559ce1155b52a9, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 0a3cf5dc8bbf64f46a559ce1155b52a9, type: 3}

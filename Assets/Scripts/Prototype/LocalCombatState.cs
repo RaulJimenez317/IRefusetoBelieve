@@ -15,11 +15,12 @@ public sealed class LocalCombatState
     private double _protectedUntil;
     private double _resumeAt;
 
-    public bool TryAttack(double now, bool targetReachable)
+    public bool CanAttack(double now) => CanAct && now >= _nextAttack;
+    public bool TryAttack(double now, bool targetReachable, bool defended = false)
     {
         if (!CanAct || now < _nextAttack) return false;
         _nextAttack = now + 1.0;
-        if (!targetReachable || now < _protectedUntil) return false;
+        if (!targetReachable || now < _protectedUntil || defended) return false;
         _protectedUntil = now + 1.25;
         Wounded = true;
         HitsToday++;

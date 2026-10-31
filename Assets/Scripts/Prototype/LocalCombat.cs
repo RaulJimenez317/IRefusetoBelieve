@@ -9,6 +9,7 @@ public sealed class LocalCombat : MonoBehaviour
     [SerializeField] private LocalExploration exploration;
     [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
     public LocalCombatState State { get; private set; }
+    public LocalMonsterStatus MonsterStatus => monster != null ? monster.GetComponent<LocalMonsterStatus>() : null;
     public bool CanSurvivorAct => enabled && State != null && State.CanAct;
     private Vector3 _spawnPosition;
     private Quaternion _spawnRotation;
@@ -39,9 +40,10 @@ public sealed class LocalCombat : MonoBehaviour
         ApplyMovementState();
     }
 
-    public void TryAttack()
+    public void TryAttack(bool blockable = true)
     {
         if (!enabled || State == null) return;
+        if (MonsterStatus != null && MonsterStatus.IsStunned) return;
         if (exploration.Completed) State.FinishEscape();
         Vector3 origin = monster.position;
         Vector3 destination = survivor.worldCenterOfMass;
@@ -49,7 +51,9 @@ public sealed class LocalCombat : MonoBehaviour
         if (reachable && Physics.Linecast(origin, destination, out RaycastHit hit,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             reachable = hit.rigidbody == survivor;
-        State.TryAttack(Time.timeAsDouble, reachable);
+        var ability = GetComponent<SurvivorAbilities>();
+        bool defended = reachable && State.CanAttack(Time.timeAsDouble) && ability != null && ability.TryDefend(blockable);
+        State.TryAttack(Time.timeAsDouble, reachable, defended);
         ApplyMovementState();
     }
 
