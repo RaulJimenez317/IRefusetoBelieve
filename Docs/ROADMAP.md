@@ -90,6 +90,15 @@ Esta integración es local y no completa el criterio multijugador de la etapa. L
 
 Evidencia automatizada local: `Logs/MonsterChecks.txt`, `Logs/MonsterPreparation.txt` y `Logs/MonsterPortalPlacement.txt`. Las pruebas usan objetos temporales y entrada virtual; no equivalen a un recorrido manual completo. Las tareas originales que requieren sincronización o dos clientes permanecen sin marcar.
 
+### Corrección local — reacción Hit de supervivientes
+
+- [x] Notificar solamente impactos válidos al sistema de presentación, sin retrasar heridas, protección ni capturas.
+- [x] Añadir Hit y su prioridad en la capa compartida, con el clip propio de cada superviviente y los ocho estados generales conservados.
+- [x] Comprobar reproducción real, movimiento de huesos, retorno a locomoción, captura y cambio de perfil: 36/36 comprobaciones de impacto, 67/67 de poses y 30/30 de habilidades.
+- [ ] Revisar manualmente en MansionEscapeScene el contacto del golpe y las transiciones de Hit con marcha, carrera, agachado y Q de los tres supervivientes.
+
+Informes: `Logs/SurvivorHitChecks.txt`, `Logs/SurvivorFinalPoseChecks.txt` y `Logs/SurvivorAbilityChecks.txt`. La primera regresión detectó una reacción heredada al cambiar de personaje; se corrigió y se repitió. No se cambiaron las reglas de daño ni se declara completada la validación multijugador.
+
 ## Etapa 4 — Días y flujo de partida
 
 - [ ] Crear el contador de capturas.
@@ -118,7 +127,7 @@ La interfaz llama «partida» a la serie y «ronda» a cada partida del GDD. Est
 - [x] Crear una escena independiente de pruebas y comprobar reinicio de ronda/serie conservando únicamente el marcador entre rondas.
 - [x] Comprobar compatibilidad de los tres supervivientes y el monstruo con la instancia de ronda.
 - [ ] Completar una partida manual con cada superviviente, revisar HUD, cambio de control y perfiles de prueba durante varias rondas.
-- [ ] Integrar el flujo con el escape completo de la mansión cuando estén implementados sus puzles y salidas funcionales.
+- [x] Integrar localmente el flujo con los puzles y las dos salidas funcionales de MansionEscapeScene, comprobados automáticamente; recorrido humano pendiente.
 - [ ] Sincronizar roles, resultados y reinicios y comprobarlos con dos clientes.
 
 Evidencia local: `Logs/LocalSeriesChecks.txt`. La preparación de ronda reutiliza componentes y posiciones iniciales fijas; no implementa la generación aleatoria de objetos de la Etapa 5 ni certifica el flujo competitivo en red.
@@ -146,6 +155,25 @@ Evidencia: `Logs/CharacterHeightInspection.txt`, `Logs/MonsterHeightAdjustment.t
 - [ ] Probar que la captura no elimina el progreso persistente.
 
 **Criterio de aceptación:** el superviviente puede explorar, conseguir los objetos necesarios, progresar y escapar.
+
+### Avance local — acertijos y dos salidas, 02/11/2026
+
+Escena independiente `MansionEscapeScene`: conserva las escenas anteriores y utiliza la misma autoridad de rondas. Las casillas generales de la etapa permanecen pendientes de su revisión jugable completa; este registro distingue las comprobaciones locales concretas del criterio final.
+
+- [x] Implementar reglas separadas de interfaz y controles para tres llaves, dos cajas fuertes, requisitos globales compartidos y progreso independiente de cada salida.
+- [x] Integrar inventario básico, recogida con E, uso con clic izquierdo, selección con rueda y consulta de la nota.
+- [x] Integrar fusible, generador, código coherente con la nota y cerradura final en ambas puertas.
+- [x] Utilizar el martillo existente para retirar las tablas físicas originales de cada salida, sin funciones alternativas.
+- [x] Crear una copia de la mansión con 46 soportes visibles, dos por cada una de 23 zonas, incluido patio y tres sectores del sótano.
+- [x] Comprobar distintas distribuciones por ronda, progreso conservado tras captura y reinicio de objetos/mecanismos entre rondas.
+- [x] Registrar escapes por las dos rutas en el combate y marcador existentes, con Duelista, YoungBoy y Police.
+- [x] Comprobar captura durante el panel de código, bloqueo por trampas/rol, barridos de tamaño físico y rechazo de una ronda con distribución inválida.
+- [x] Comprobar 100 planes aleatorios, restricciones por tipo, repetición de la única distribución válida y rechazo de asignaciones imposibles.
+- [x] Comprobar en ambos sentidos que cada teclado acepta el código por separado, ambas puertas pueden abrirse y sus estados se reinician en la ronda siguiente; el único generador alimenta ambos.
+- [ ] Completar un recorrido humano de búsqueda y escape por cada salida, revisar cámara, modelos y legibilidad de la interfaz en varias resoluciones.
+- [ ] Evaluar equilibrio de ubicaciones y duración de búsqueda con dos jugadores; sincronizar distribución e interacciones cuando se implemente la red.
+
+Evidencia local: `Logs/MansionEscapeAuthoring.txt`, `Logs/MansionEscapePointValidation.txt`, `Logs/MansionEscapeChecks.txt`: **169/169 comprobaciones** tras independizar los teclados; las **80/80** de regresión del flujo anterior corresponden al bloque previo. Las comprobaciones de integración recolocan al actor y utilizan física real, API y entrada virtual; no equivalen a una partida manual completa ni a una prueba con dos clientes. El rechazo deliberado de un punto inválido genera un diagnóstico esperado. El usuario confirmó manualmente el recorrido principal antes de esta corrección; quedan por repetir manualmente ambos teclados y rutas corregidos. No se declara terminada la Etapa 5.
 
 ## Etapa 6 — Recursos y sistemas adicionales
 

@@ -1,0 +1,206 @@
+using System;
+using System.Linq;
+using UnityEngine;
+
+/// <summary>Single local puzzle authority per round. Days do not recreate this component.</summary>
+public sealed class MansionPuzzleWorld : MonoBehaviour
+{
+    public LocalCombat combat;
+    public LocalPlayerMovement player;
+    public MansionPuzzleTarget pickupTemplate;
+    public GameObject[] itemVisuals;
+    public MansionSpawnPoint[] points;
+    public MansionPuzzleTarget[] mechanisms;
+    [Min(1)] public int expectedRoomCount = 23;
+    public Bounds navigationBounds = new(new Vector3(4.5f,2.5f,6),new Vector3(97,21,98));
+    public MansionPuzzleState State { get; private set; }
+    public string Layout { get; private set; } = "";
+    public string Notice { get; private set; } = "";
+    public bool Ready { get; private set; }
+    public MansionPuzzleTarget CodeTarget { get; private set; }
+    public bool Allowed => Ready && combat != null && combat.CanSurvivorAct && !player.IsRestrained
+        && !player.MovementLocked && !State.Escaped;
+    public bool IsObservedSurvivor => player != null && player.GetComponent<SurvivorInput>().enabled;
+    public MansionPuzzleState.Item Selected { get; private set; }
+    private SurvivorInteractor interactor;
+    private bool restoreInput;
+    private MansionPuzzleTarget[] pickups = Array.Empty<MansionPuzzleTarget>();
+    private void Awake()
+    {
+        if(player==null)return;
+        interactor = player.GetComponent<SurvivorInteractor>();
+        if(interactor==null)return;
+        interactor.PickupRequested += Pickup;
+        interactor.InteractionRequested += Interact;
+        interactor.SelectionRequested += Select;
+    }
+    private void OnDestroy()
+    {
+        if (interactor == null) return;
+        interactor.PickupRequested -= Pickup; interactor.InteractionRequested -= Interact; interactor.SelectionRequested -= Select;
+    }
+    public bool Initialize(string previousLayout, string previousCode = "")
+    {
+        if (Ready) return true;
+        Physics.SyncTransforms();
+        if (player == null || player.GetComponent<SurvivorInteractor>() == null || combat == null || pickupTemplate == null || itemVisuals == null || itemVisuals.Length != 6 || itemVisuals.Any(v=>v==null)
+            || mechanisms == null || mechanisms.Any(m=>m==null || m.approach==null)) return Fail("Configuración incompleta de objetos o mecanismos");
+        foreach(var kind in new[] { MansionPuzzleTarget.Kind.Safe, MansionPuzzleTarget.Kind.Boards, MansionPuzzleTarget.Kind.CodeLock, MansionPuzzleTarget.Kind.Door, MansionPuzzleTarget.Kind.Exit })
+            if(mechanisms.Count(m=>m.kind==kind)!=2 || !mechanisms.Any(m=>m.kind==kind && m.index==0) || !mechanisms.Any(m=>m.kind==kind && m.index==1))
+                return Fail("Faltan mecanismos independientes: "+kind);
+        if(mechanisms.Count(m=>m.kind==MansionPuzzleTarget.Kind.Generator)!=1
+            || mechanisms.Where(m=>m.kind==MansionPuzzleTarget.Kind.Safe).Any(m=>m.content==null || m.content.GetComponent<MansionPuzzleTarget>()==null))
+            return Fail("Falta generador o recompensa de caja fuerte");
+        foreach(var safe in mechanisms.Where(m=>m.kind==MansionPuzzleTarget.Kind.Safe))
+        {
+            if(!Physics.Raycast(safe.content.transform.position+Vector3.up*.02f,Vector3.down,out var support,.15f,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) || !support.transform.IsChildOf(safe.transform) || support.normal.y<.9f)
+                return Fail("La recompensa de caja fuerte necesita un soporte físico");
+        }
+        if (points == null || points.Length < 8 || points.Any(p => p == null || !p.IsValid()))
+            return Fail("Puntos sin soporte o espacio válido: revisa los Gizmos rojos");
+        if (points.GroupBy(p=>p.room).Count()<expectedRoomCount || points.GroupBy(p=>p.room).Any(g=>g.Count()<2)) return Fail("Cada habitación necesita dos puntos");
+        var walk = new MansionWalkability(player.GetComponent<Rigidbody>().position - Vector3.up, navigationBounds);
+        if (points.Any(p=>!walk.CanReach(p.approach.position)) || mechanisms.Any(m=>m.approach == null || !walk.CanReach(m.approach.position)))
+            return Fail("Acceso físico no comprobado: se cancela la preparación de ronda");
+        var loose = new[] { MansionPuzzleState.Item.Key1, MansionPuzzleState.Item.Hammer, MansionPuzzleState.Item.Fuse, MansionPuzzleState.Item.CodeNote };
+        var ids=points.Select(p=>p.room+"/"+p.name).ToArray();
+        if(ids.Distinct().Count()!=ids.Length)return Fail("Los puntos necesitan identificadores únicos por habitación");
+        var plan=MansionSpawnPlan.Create(points.Select(p=>p.allowedItems).ToArray(),ids,loose,previousLayout,
+            new System.Random(UnityEngine.Random.Range(0,int.MaxValue)));
+        if(plan==null)return Fail("No existe una asignación válida para todos los objetos esenciales");
+        var chosen=plan.Select(i=>points[i]).ToArray();
+        Layout=string.Join("|",plan.Select(i=>ids[i]));
+        string code=UnityEngine.Random.Range(0,10000).ToString("D4");
+        if(code==previousCode)code=((int.Parse(code)+1)%10000).ToString("D4");
+        State = new MansionPuzzleState(code);
+        var list = mechanisms.Where(m=>m.kind==MansionPuzzleTarget.Kind.Safe).Select(m=>m.content.GetComponent<MansionPuzzleTarget>()).ToList();
+        for(int i=0;i<loose.Length;i++)
+        {
+            var target=Instantiate(pickupTemplate,chosen[i].transform.position,chosen[i].transform.rotation,transform);
+            target.name=Name(loose[i]); target.item=loose[i]; target.label=target.name;
+            var visual=Instantiate(itemVisuals[(int)loose[i]],target.transform); visual.SetActive(true);
+            target.gameObject.SetActive(true); chosen[i].Occupant=target; list.Add(target);
+        }
+        pickups=list.ToArray(); Ready=true; Notice="Explora: busca la llave 1, el martillo, el fusible y la nota"; return true;
+    }
+    private bool Fail(string reason) { Notice=reason; Debug.LogError("Mansion escape: "+reason,this); return false; }
+    public static string Name(MansionPuzzleState.Item item) => item switch {
+        MansionPuzzleState.Item.Key1=>"Llave 1 · caja fuerte 1", MansionPuzzleState.Item.Key2=>"Llave 2 · caja fuerte 2",
+        MansionPuzzleState.Item.Key3=>"Llave 3 · salidas", MansionPuzzleState.Item.Hammer=>"Martillo", MansionPuzzleState.Item.Fuse=>"Fusible", _=>"Nota con código" };
+    public MansionPuzzleTarget Nearest(bool pickup)
+    {
+        if (!Allowed || !IsObservedSurvivor) return null;
+        return (pickup ? pickups : mechanisms).Where(t=>t!=null && t.gameObject.activeInHierarchy && Relevant(t) && Reach(t))
+            .OrderBy(t=>(t.Point-player.transform.position).sqrMagnitude).FirstOrDefault();
+    }
+    private bool Relevant(MansionPuzzleTarget t) => t.kind switch {
+        MansionPuzzleTarget.Kind.Boards=>!State.BoardBroken(t.index),
+        MansionPuzzleTarget.Kind.CodeLock=>!State.CodeAccepted(t.index),
+        MansionPuzzleTarget.Kind.Door=>State.BoardBroken(t.index) && State.CodeAccepted(t.index) && !State.DoorOpened(t.index),
+        MansionPuzzleTarget.Kind.Exit=>State.DoorOpened(t.index),
+        MansionPuzzleTarget.Kind.Safe=>!State.SafeOpened(t.index), _=>true };
+    public bool Reach(MansionPuzzleTarget target)
+    {
+        Vector3 origin=player.transform.position + Vector3.up*.25f;
+        if ((target.Point-origin).sqrMagnitude > 2.2f*2.2f) return false;
+        foreach(var hit in Physics.RaycastAll(origin,(target.Point-origin).normalized,(target.Point-origin).magnitude,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            if (!MansionWalkability.Actor(hit.collider) && !hit.transform.IsChildOf(target.transform)) return false;
+        return true;
+    }
+    private void Pickup() { var t=Nearest(true); if(t!=null) TryUse(t); }
+    private void Interact() { var t=Nearest(false); if(t!=null) TryUse(t); }
+    private void Select(float direction)
+    {
+        if (!Allowed) return;
+        var owned=Enum.GetValues(typeof(MansionPuzzleState.Item)).Cast<MansionPuzzleState.Item>().Where(State.Has).ToArray();
+        if(owned.Length==0)return; int index=Array.IndexOf(owned,Selected);
+        Selected=owned[(index+(direction>0?1:owned.Length-1)+owned.Length)%owned.Length];
+    }
+    public bool TryUse(MansionPuzzleTarget target)
+    {
+        if(!Allowed || !IsObservedSurvivor || CodeTarget!=null || target==null || !target.gameObject.activeInHierarchy || !Reach(target)
+            || (!mechanisms.Contains(target) && !pickups.Contains(target))) return false;
+        bool success=false;
+        switch(target.kind)
+        {
+            case MansionPuzzleTarget.Kind.Pickup:
+                success=State.Collect(target.item);
+                if(success) { target.gameObject.SetActive(false);foreach(var point in points)if(point.Occupant==target)point.Occupant=null;
+                    Selected=target.item; Notice="Recogido: "+Name(target.item); } break;
+            case MansionPuzzleTarget.Kind.Safe:
+                success=State.OpenSafe(target.index);
+                if(success) { target.content.SetActive(true); foreach(var b in target.blockers) b.transform.localRotation*=Quaternion.Euler(0,-65,0); }
+                Notice=success?"Caja abierta: recoge su llave con E":State.SafeOpened(target.index)?"Caja ya abierta":"Necesitas la llave "+(target.index+1); break;
+            case MansionPuzzleTarget.Kind.Generator:
+                success=State.InsertFuse();
+                if(success)
+                {
+                    var fuse=Instantiate(itemVisuals[(int)MansionPuzzleState.Item.Fuse],target.transform);
+                    fuse.name="Installed industrial fuse";fuse.transform.position=target.Point;fuse.SetActive(true);
+                }
+                Notice=success?"Fusible instalado: electricidad activada":State.Powered?"Generador activo":"Necesitas el fusible"; break;
+            case MansionPuzzleTarget.Kind.CodeLock:
+                if(!State.Powered) { Notice="Sin electricidad: instala el fusible en el generador"; break; }
+                OpenCode(target); success=true; break;
+            case MansionPuzzleTarget.Kind.Boards:
+                success=State.BreakBoards(target.index);
+                if(success) { StartCoroutine(BoardReaction(target.blockers)); foreach(var b in target.blockers) b.SetActive(false); }
+                Notice=success?"Tablas retiradas con el martillo":"Necesitas el martillo"; break;
+            case MansionPuzzleTarget.Kind.Door:
+                success=State.OpenDoor(target.index);
+                if(success) foreach(var b in target.blockers)b.SetActive(false);
+                Notice=success?"Salida abierta: avanza y confirma el escape":!State.BoardBroken(target.index)?"Retira las tablas con el martillo":"Faltan llaves, cajas fuertes, energía o código"; break;
+            case MansionPuzzleTarget.Kind.Exit:
+                success=State.Escape(target.index);
+                if(success) { combat.State.FinishEscape(); Notice="Has escapado de la mansión"; } else Notice="Primero desbloquea esta salida"; break;
+        }
+        return success;
+    }
+    private void OpenCode(MansionPuzzleTarget target)
+    {
+        CodeTarget=target; restoreInput=player.GetComponent<SurvivorInput>().enabled;
+        player.GetComponent<SurvivorInput>().enabled=false;
+    }
+    private System.Collections.IEnumerator BoardReaction(GameObject[] boards)
+    {
+        // Presentation only: original blockers are disabled immediately; these splinters have no colliders.
+        var pieces=new System.Collections.Generic.List<Transform>();
+        foreach(var board in boards)
+        {
+            var renderer=board.GetComponent<Renderer>();if(renderer==null)continue;
+            for(int i=0;i<3;i++)
+            {
+                var chip=GameObject.CreatePrimitive(PrimitiveType.Cube);chip.name="Temporary broken wood fragment";
+                chip.transform.SetParent(transform,true);chip.transform.position=renderer.bounds.center+Vector3.right*(i-1)*.35f;
+                chip.transform.localScale=new Vector3(.35f,.08f,.08f);chip.GetComponent<Renderer>().sharedMaterial=renderer.sharedMaterial;
+                var collider=chip.GetComponent<Collider>();collider.enabled=false;Destroy(collider);pieces.Add(chip.transform);
+            }
+        }
+        float end=Time.time+.35f;
+        while(Time.time<end) { foreach(var piece in pieces) { piece.position+=Vector3.down*Time.deltaTime;piece.Rotate(90*Time.deltaTime,0,60*Time.deltaTime); }yield return null; }
+        foreach(var piece in pieces)Destroy(piece.gameObject);
+    }
+    public bool SubmitCode(string digits)
+    {
+        if(CodeTarget==null || !Allowed || !Reach(CodeTarget)) { CloseCode(); return false; }
+        bool result=State.SubmitCode(CodeTarget.index, digits); Notice=result?"Código aceptado en esta salida":"Código incorrecto";
+        if(result)CloseCode(); return result;
+    }
+    public void CloseCode()
+    {
+        CodeTarget=null;
+        var session=GetComponentInParent<LocalSeriesSession>();
+        // Session authority is outside the round root; never re-enable an opponent or a finished-round input.
+        session=session!=null?session:FindAnyObjectByType<LocalSeriesSession>();
+        bool owns=session==null || session.State.Current==SeriesState.Phase.Playing && session.State.RoleOf(session.ObservedPlayer)==SeriesState.Role.Survivor;
+        if(restoreInput && owns && isActiveAndEnabled && combat.CanSurvivorAct) { player.GetComponent<SurvivorInput>().enabled=true;restoreInput=false; }
+        if(!owns)restoreInput=false;
+    }
+    private void Update()
+    {
+        if(CodeTarget!=null && (!Allowed || !Reach(CodeTarget)))CloseCode();
+        if(CodeTarget==null && restoreInput && combat.CanSurvivorAct)CloseCode();
+    }
+}

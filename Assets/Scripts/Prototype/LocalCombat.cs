@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>Connects local match rules to scene physics and exploration.</summary>
 public sealed class LocalCombat : MonoBehaviour
 {
+    public event System.Action HitReceived;
     [SerializeField] private Transform monster;
     [SerializeField] private Rigidbody survivor;
     [SerializeField] private LocalPlayerMovement movement;
@@ -54,8 +55,9 @@ public sealed class LocalCombat : MonoBehaviour
             reachable = hit.rigidbody == survivor;
         var ability = GetComponent<SurvivorAbilities>();
         bool defended = reachable && State.CanAttack(Time.timeAsDouble) && ability != null && ability.TryDefend(blockable);
-        State.TryAttack(Time.timeAsDouble, reachable, defended);
+        bool hitApplied = State.TryAttack(Time.timeAsDouble, reachable, defended);
         ApplyMovementState();
+        if (hitApplied) HitReceived?.Invoke();
     }
 
     private void ApplyMovementState()

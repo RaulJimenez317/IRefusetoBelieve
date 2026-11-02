@@ -10,6 +10,8 @@ public sealed class LocalSeriesSession : MonoBehaviour
     private LocalPlayerMovement survivor;
     private MonsterMotor monster;
     private FollowCamera follow;
+    private string previousPuzzleLayout = "";
+    private string previousPuzzleCode = "";
     public SeriesState State { get; private set; } = new();
     public int ObservedPlayer { get; private set; } = 1;
     public LocalCombat Combat => combat;
@@ -48,6 +50,18 @@ public sealed class LocalSeriesSession : MonoBehaviour
         { Notice = "Plantilla incompleta"; roundInstance.SetActive(false); return false; }
         roundInstance.SetActive(true);
         monster.Combat = combat;
+        var puzzles = roundInstance.GetComponentInChildren<MansionPuzzleWorld>();
+        if (puzzles != null)
+        {
+            if (!puzzles.Initialize(previousPuzzleLayout, previousPuzzleCode))
+            {
+                Notice = puzzles.Notice; roundInstance.SetActive(false);
+                if (menuCamera != null) menuCamera.gameObject.SetActive(true);
+                return false;
+            }
+            previousPuzzleLayout = puzzles.Layout;
+            previousPuzzleCode = puzzles.State.Code;
+        }
         State.StartRound(); SetControl(true); Notice = "Ronda en curso"; return true;
     }
     public bool Observe(int player)
@@ -67,6 +81,8 @@ public sealed class LocalSeriesSession : MonoBehaviour
         monster.SessionLocked = !playing;
         if (!playing) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; return; }
         bool controlsSurvivor = State.RoleOf(ObservedPlayer) == SeriesState.Role.Survivor;
+        var puzzles = roundInstance.GetComponentInChildren<MansionPuzzleWorld>();
+        if (puzzles != null && puzzles.CodeTarget != null) puzzles.CloseCode();
         follow.Bind(controlsSurvivor ? survivor.transform : monster.transform,
             controlsSurvivor ? survivor.GetComponent<LocalCrouch>().CameraPivot : monster.transform.Find("Camera pivot"));
         monster.GetComponent<MonsterHUD>().enabled = !controlsSurvivor;

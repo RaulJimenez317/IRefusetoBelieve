@@ -23,6 +23,7 @@ public sealed class SeriesHUD : MonoBehaviour
         GUI.Box(new Rect(x, 10, width, 80), $"Prueba local de dos jugadores — ronda {state.Round}/3\nJugador {session.ObservedPlayer}: {role} | F1/F2: alternar control\nVictorias: J1 {state.Wins(1)} — J2 {state.Wins(2)}");
         if (state.Current == SeriesState.Phase.Playing)
         {
+            if (session.RoundInstance != null && session.RoundInstance.GetComponentInChildren<MansionPuzzleWorld>() != null) return;
             if (state.RoleOf(session.ObservedPlayer) == SeriesState.Role.Survivor && session.Combat != null)
             {
                 var exploration = session.Combat.GetComponent<LocalExploration>();
@@ -46,6 +47,7 @@ public sealed class SeriesHUD : MonoBehaviour
             : state.Current == SeriesState.Phase.FinalResult ? "Ganador de la partida: Jugador " + state.Winner
             : "Resultado de ronda";
         foreach (var result in state.Results) message += $"\nRonda {result.Round}: ganó Jugador {result.Winner}";
+        if (!string.IsNullOrEmpty(session.Notice)) message += "\n" + session.Notice;
         GUI.Box(new Rect(x, 100, width, 155), message);
         if (GUI.Button(new Rect(x + 10, 265, width - 20, 35), state.Current == SeriesState.Phase.FinalResult ? "Nueva partida" : "Continuar"))
         { if (state.Current == SeriesState.Phase.FinalResult) session.NewMatch(); else session.Advance(); }

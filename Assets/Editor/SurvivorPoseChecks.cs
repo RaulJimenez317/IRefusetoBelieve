@@ -178,6 +178,8 @@ public static class SurvivorPoseChecks
                 monster.position = body.position + Vector3.forward; Physics.SyncTransforms(); combat.TryAttack();
                 Check(combat.State.Wounded && combat.State.HitsToday == 1, "existing combat applies injury");
                 monster.position = StartPosition + Vector3.right * 10;
+                while(player.GetComponent<SurvivorAbilityPresentation>().ReactingToHit) yield return null;
+                yield return Wait(0.15f);
                 for (int i = 5; i < 8; i++) yield return StatePose(i, "before ability");
             }
             Keys(); ResetPosition(); yield return Wait(0.2f);
