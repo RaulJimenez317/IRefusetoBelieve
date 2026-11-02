@@ -1,0 +1,33 @@
+using UnityEngine;
+
+/// <summary>Independent temporary trap lock. Does not overwrite combat's MovementLocked.</summary>
+public sealed class SurvivorRestraint : MonoBehaviour
+{
+    private BearTrap trap;
+    private TrapEscapeState escape;
+    private SurvivorInput input;
+    private LocalCombat combat;
+    public bool IsTrapped => trap != null;
+    public float Progress => escape?.Progress ?? 0;
+    private void Awake() { input = GetComponent<SurvivorInput>(); combat = GetComponent<LocalCombat>(); }
+    public bool TryCapture(BearTrap source)
+    {
+        if (IsTrapped || source == null || input == null || (combat != null && !combat.CanSurvivorAct)) return false;
+        trap = source; escape = new TrapEscapeState();
+        GetComponent<SurvivorAbilities>()?.State.CancelActive();
+        return true;
+    }
+    private void Update()
+    {
+        if (!IsTrapped) return;
+        if ((combat != null && !combat.CanSurvivorAct) || escape.Advance(input.InteractHeld, Time.deltaTime)) Release();
+    }
+    public void Release() { var previous = trap; trap = null; escape = null; if (previous != null) previous.Deactivate(); }
+    private void OnDisable() => Release();
+    private void OnGUI()
+    {
+        if (!IsTrapped) return;
+        GUI.Box(new Rect(Screen.width / 2 - 190, Screen.height - 110, 380, 65),
+            "Mantén clic izquierdo para liberarte\n" + Progress.ToString("0.0") + " / 5 s");
+    }
+}

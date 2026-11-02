@@ -11,6 +11,8 @@ public sealed class SurvivorInteractor : MonoBehaviour
     private void Awake() => input = GetComponent<SurvivorInput>();
     private void Update()
     {
+        var restraint = GetComponent<SurvivorRestraint>();
+        if (restraint != null && restraint.IsTrapped) return;
         if (input.PickupPressed) PickupRequested?.Invoke();
         if (input.InteractPressed) InteractionRequested?.Invoke();
         if (input.AbilityPressed) AbilityRequested?.Invoke();

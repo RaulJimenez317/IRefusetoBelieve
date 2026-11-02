@@ -21,6 +21,7 @@ public sealed class LocalPlayerMovement : MonoBehaviour
     public float SpeedMultiplier { get; set; } = 1f;
     public float PostureSpeedMultiplier { get; set; } = 1f;
     public bool MovementLocked { get; set; }
+    public bool IsRestrained => GetComponent<SurvivorRestraint>() is SurvivorRestraint restraint && restraint.IsTrapped;
 
     private void Awake()
     {
@@ -45,10 +46,11 @@ public sealed class LocalPlayerMovement : MonoBehaviour
         Vector3 movement = right * _moveInput.x + forward * _moveInput.y;
         movement = Vector3.ClampMagnitude(movement, 1f);
 
-        MoveDirection = MovementLocked ? Vector3.zero : movement;
+        bool locked = MovementLocked || IsRestrained;
+        MoveDirection = locked ? Vector3.zero : movement;
         Vector3 velocity = _body.linearVelocity;
-        IsRunning = !MovementLocked && _input.Sprint && PostureSpeedMultiplier >= 1f;
-        float speed = MovementLocked ? 0f : (IsRunning ? runSpeed : moveSpeed) * SpeedMultiplier * PostureSpeedMultiplier;
+        IsRunning = !locked && _input.Sprint && PostureSpeedMultiplier >= 1f;
+        float speed = locked ? 0f : (IsRunning ? runSpeed : moveSpeed) * SpeedMultiplier * PostureSpeedMultiplier;
         velocity.x = movement.x * speed;
         velocity.z = movement.z * speed;
         _body.linearVelocity = velocity;

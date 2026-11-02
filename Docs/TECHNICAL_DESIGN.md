@@ -164,3 +164,130 @@ Informes: `Logs/SurvivorFinalPoseChecks.txt` y `Logs/MansionFinalPoseChecks.txt`
 Resultados del 31/10/2026 tras la corrección: 67/67 comprobaciones de pose, clips y retorno a locomoción en GameplayTestScene; 43/43 con los tres personajes en MansionScene; 30/30 de habilidades, combate, colisiones, munición y recargas; las regresiones existentes de locomoción/heridas pasaron 13/13 por personaje y las de MansionScene 8/8 por personaje. La reproducción aislada de Hit/Death registra un tiempo evaluado igual o superior a la longitud de cada clip. No se detectaron nuevos errores de compilación o referencias rotas durante estas ejecuciones.
 
 Se inspeccionaron los tres modelos renderizados en la vista Game de MansionScene, cerca del punto inicial. No se realizó un recorrido humano completo ni una revisión visual de los 34 clips. La pulsación nativa automatizada de Q no dio una confirmación concluyente; las activaciones y el regreso se validaron con entrada virtual del Input System y mediciones de pose. La advertencia previa de BoxCollider de la arquitectura permanece fuera de este cambio. Hit/Death siguen sin disparadores automáticos de gameplay y Police sigue sin clip específico de disparo.
+
+## Monstruo único local — 01/11/2026
+
+Esta petición autoriza un único monstruo con portales entre cuatro zonas y trampas de oso, y aturdimiento de 6 segundos por parry o disparo. Sustituye para este prototipo la selección de monstruos separados de la sección 11 del GDD. Los cuatro destinos fijos no son el sistema anterior de colocar dos portales activos. Se registra la diferencia sin reescribir el GDD ni seleccionar una solución de red.
+
+### Recursos e integración
+
+- Los seis FBX de `Assets/Characters/Monster/MonsterAnimations` contienen una malla de 38.506 vértices, skinning con 46 huesos y una jerarquía Mixamo coincidente. `Monster_Iddle.fbx` es el modelo riggeado; el FBX original de Tripo permanece intacto.
+- `MonsterSetup` configura los importadores mediante APIs de Unity: Idle crea su Avatar Humanoid válido y los otros cinco copian esa referencia real y su descripción humanoide. No se escriben referencias YAML a mano. Se conservan todos los fotogramas. Reposo, caminar, correr y aturdimiento son ciclos; ataque e impacto no lo son. Rotación e Y se hornean en la pose; XZ conserva extracción, con Apply Root Motion desactivado en el Animator.
+- El controlador `Monster.controller` tiene Idle, Walk, Run, Attack, Hit y Stunned con sus seis clips reales. `MonsterAnimationDriver` selecciona y mezcla estados, lee velocidad física y no desplaza el objeto. HitReaction precede al ciclo de aturdimiento.
+- `Monster.prefab` usa Rigidbody dinámico, rotación física bloqueada, interpolación y detección continua. La integración inicial utilizó cápsula de 2 m y radio de 0,5 m, con normalización nominal del visual por bounds; las medidas de vértices y el ajuste actual se documentan en «Escala del monstruo y serie local por rondas». Caminar a 4 m/s y correr a 6 m/s son valores iniciales configurables, pendientes de equilibrio manual.
+- `MonsterBodyURP.mat` reutiliza la textura BaseColor original sin sobrescribir materiales ni texturas importados. `BearTrap.prefab` contiene base, mecanismo y dos mandíbulas dentadas hechas con primitivas y un material metálico URP propio.
+
+### Responsabilidades y controles provisionales
+
+| Componente | Responsabilidad |
+|---|---|
+| MonsterInput | WASD, Shift izquierdo, ratón libre, clic izquierdo para atacar, 1–4 para zona, Q para portal, F para trampa; Escape libera/recaptura el cursor |
+| MonsterMotor | Velocidad horizontal del Rigidbody, orientación visual y bloqueos por aturdimiento, canalización y estado de partida |
+| MonsterAttack / MonsterCombatBinding | Un impacto diferido por ataque y enlace al LocalCombat del rival; sin duplicar heridas, protección, capturas ni victoria |
+| MonsterAnimationDriver | Reproducción de clips; Root Motion desactivado |
+| MonsterAbilities / MonsterDestination | Solicitudes, recargas, colocación y destinos de escena comprobados contra Physics |
+| LocalMonsterStatus | Único aturdimiento; el prefab móvil fija 6 s e ignora intentos adicionales mientras está aturdido |
+| BearTrap / SurvivorRestraint / TrapEscapeState | Activación, bloqueo independiente y liberación mediante pulsación continua |
+| MonsterHUD | Estado, controles, zona seleccionada, recargas, trampas y resultado local |
+
+`FollowCamera` conserva el seguimiento, giro y acercamiento por obstáculos existentes. Consume la entrada del monstruo cuando ese es su objetivo, sin añadir acciones de ataque a SurvivorInput. La cámara inicial mantiene 3,5 m de distancia y el FOV existente de la escena.
+
+El ataque solicita `LocalCombat.TryAttack` una sola vez tras 0,3 s configurables; conserva el alcance previo de 1,8 m, la comprobación de obstáculos, la herida al primer impacto, captura al segundo y victoria a la tercera captura. Tiene recuperación mínima configurable de 1 s. El ajuste fino entre el impacto físico y el contacto de la animación requiere revisión manual. No se implementa IA. El monstruo móvil no puede moverse ni atacar durante el aturdimiento; la duración no se acumula ni se reinicia. Los monstruos inmóviles de pruebas anteriores conservan sus duraciones originales porque no tienen la sobrescritura de 6 s.
+
+### Portales
+
+1–4 seleccionan Piso 1, Piso 2, Jardín o Sótano; Q canaliza durante 1 s. Mientras canaliza no puede moverse ni atacar. Se valida suelo, pendiente, soporte alrededor de la huella y espacio completo de la cápsula al solicitar y nuevamente al completar. Un destino inválido o que se bloquee cancela la llegada. La recarga inicial es 22 s tras completar. La posición física y velocidades se actualizan mediante Rigidbody. Hay una señal visual provisional; no se reutilizan los sonidos de teclado de puzles como si fueran sonidos de portal.
+
+En `MonsterTestScene` las ubicaciones proceden del spawn y de rutas existentes de los constructores/pruebas; se validaron en Unity, no se eligieron coordenadas sin inspección:
+
+| Zona | Punto de suelo aproximado |
+|---|---|
+| Piso 1 | (0; 0; 0) |
+| Piso 2 | (-7; 5,6; -7) |
+| Jardín | (30; 0; 0) |
+| Sótano | (-16; -5,6; 40) |
+
+`Logs/MonsterPortalPlacement.txt` registra las comprobaciones de colocación. En otra escena hay que colocar cuatro objetos MonsterDestination, asignar sus zonas y enlazarlos en el array de MonsterAbilities. El prefab no contiene coordenadas ni referencias a escenas. No se ha validado una ruta caminada completa desde cada llegada hasta todos los puntos del mapa.
+
+### Trampas
+
+F canaliza 1,5 s para colocar delante del monstruo, sobre suelo plano con soporte y volumen libres. Se revalida al completar. La colocación usa Rigidbody.position: el Transform interpolado puede seguir mostrando la zona anterior justo después de un portal. Máximo inicial: dos trampas activas; recarga: 18 s. Ambos son configurables. Una trampa se activa solo por un superviviente y no inflige heridas ni cuenta como captura.
+
+SurvivorRestraint bloquea movimiento, carrera, cambios de postura, habilidades e interacciones, sin sobrescribir MovementLocked del combate. Conserva cámara y ratón. El HUD indica «Mantén clic izquierdo para liberarte». TrapEscapeState requiere 5 s continuos; soltar, liberar el cursor o perder el foco reinicia el progreso. Al terminar se libera el personaje y se desactiva el trigger. Una captura o fin de partida también libera el bloqueo; no se borran otras trampas al cambiar de día. Los objetos de la instancia local se descartan con la escena/partida. El reinicio de ronda/serie se incorpora en LocalSeriesSession, descrito más abajo; no hay persistencia entre sesiones.
+
+Los cambios en supervivientes son guardas pequeñas: consulta de IsRestrained en el motor, postura, habilidades y despacho de interacciones, y lectura mantenida del clic. No se cambian velocidades, heridas, Avatars, FBX, controles de habilidades ni el controlador compartido de animaciones. Police sigue sin animación específica de disparo.
+
+### Escena y comprobación manual
+
+Se crea `Assets/Scenes/MonsterTestScene.unity` como copia independiente de la mansión. MansionScene, GameplayTestScene y SampleScene no se guardan ni se reconstruyen. El monstruo aparece en el spawn existente; la Duelista permanece como objetivo pasivo en una posición validada. Referencias inactivas de exploración permiten reutilizar LocalCombat sin crear puzles ni salidas funcionales nuevos. No se implementa selección de personajes definitiva.
+
+Para probar manualmente: abrir MonsterTestScene y entrar en Play Mode. Recorrer con WASD/Shift/ratón, atacar con clic izquierdo y probar 1–4/Q y F. En `Tools > Monster > Manual Preview`, las opciones Control Monster/Duelista/YoungBoy/Police cambian el control solo en la instancia de Play Mode. Cuando se controla al superviviente, Enter solicita el ataque animado del monstruo inmóvil para ensayar parry y heridas; no es IA ni control multijugador. Se pueden colocar trampas como monstruo y cambiar al superviviente para pisarlas. El cambio de personaje de esta herramienta reinicia su configuración de habilidad y no representa un flujo definitivo de partida. Al salir de Play Mode no se guardan estos cambios.
+
+`Tools > Monster > 3 Run Monster Play Mode Checks` ejecuta pruebas físicas y de entrada virtual, clips completos con movimiento real de huesos, ataques, aturdimiento y recuperación, cuatro llegadas, destinos bloqueados, colocación/recarga/límite de trampas y liberación real de los tres supervivientes. Usa un suelo temporal de aislamiento; no certifica todas las escaleras, habitaciones o puertas de la mansión. El informe queda en `Logs/MonsterChecks.txt`. La opción Diagnostics permite aislar entrada y ataque. La prueba separa sus dispositivos virtuales del ratón físico del Editor para evitar que un clic de menú inicie un ataque antes del caso.
+
+Pendientes de revisión manual: contacto de golpe, encuadre y visibilidad del modelo, manos/pies, ambas escaleras, rutas estrechas, lectura de la trampa y efectos de portal. No hay sonido adecuado específico de estas habilidades, implementación de red ni validación con dos clientes. La futura autoridad deberá validar ataques, aturdimiento, canalización, llegadas, trampas y pulsación de escape; no bastará con aceptar eventos del cliente.
+
+### Resultado de validación de este bloque
+
+En Unity `6000.5.6f1` se ejecutaron 67/67 comprobaciones del monstruo, 30/30 de la suite existente de habilidades de supervivientes y 67/67 de pose final/retorno a locomoción de los tres supervivientes, sin fallos. El conjunto del monstruo incluye entrada virtual real de clic izquierdo, WASD/Shift, selección 1–4/Q y F; rechazo de llegada bloqueada durante la canalización; cámara con obstáculos y control por ratón mientras los tres supervivientes están atrapados. Los seis clips del monstruo se evaluaron completos y se midió movimiento de huesos usados por el SkinnedMeshRenderer. No son pruebas manuales de una partida ni validación de red.
+
+Se observaron el monstruo y los tres supervivientes renderizados con sus materiales y HUD en la vista Game de la copia de la mansión. Se ejecutaron las opciones de previsualización de Duelista, YoungBoy y Police sin guardar cambios; no se realizó un recorrido manual con esos personajes. La pulsación nativa automatizada de F no produjo una confirmación concluyente; no se cuenta como prueba superada. La colocación/control se verificó con entrada virtual y Physics. La auditoría estática `Logs/MonsterReferenceAudit.txt` comprobó existencia de GUIDs del prefab, trampa, controlador, materiales y referencias añadidas respecto a MansionScene; no certifica todos los fileID ni la calidad visual.
+
+Las primeras ejecuciones detectaron la consulta de colocación sobre Transform interpolado y contaminación de la prueba por clics nativos del Editor. Se conservaron los informes anteriores en Logs; se corrigió la consulta para usar Rigidbody.position y se aislaron los dispositivos de prueba. Un error inicial de la herramienta de inspección al consultar un Animator ausente en el modelo estático también fue corregido; el registro histórico no se limpió. Las últimas ejecuciones no añadieron errores de compilación ni referencias rotas. La advertencia previa de BoxCollider con escala negativa en la arquitectura permanece pendiente y no se ocultó.
+
+## Escala del monstruo y serie local por rondas — 01/11/2026
+
+### Medidas y ajuste físico
+
+Se midieron vértices de las mallas skinned con el Idle evaluado en tiempo 0 mediante Playables. BakeMesh usa compensación de escala; no se confunden los bounds de importación ni se cuenta dos veces la escala del modelo. Las medidas dependen de esa pose de referencia y no equivalen a la altura anatómica sin ropa/accesorios.
+
+| Personaje | Altura visual de referencia |
+|---|---:|
+| Duelista | 1,6622 m |
+| YoungBoy | 1,7447 m |
+| Police | 1,6990 m |
+| Monstruo antes | 1,7247 m |
+| Monstruo después | 2,0424 m |
+
+El objetivo es 1,2 veces la media de los supervivientes (1,7020 m), conservando proporciones mediante escala uniforme del visual. El prefab Monster mantiene escala raíz 1 y radio de cápsula 0,5 m; su altura pasa a 2,0924 m y el centro sube aproximadamente 0,0462 m para conservar el apoyo inferior. El visual se alinea con ese apoyo y se eleva el pivote de cámara según el aumento visual. Se mantienen cámara a 3,5 m, velocidades 4/6 m/s, alcance de ataque 1,8 m, Avatar, controlador y Apply Root Motion desactivado. No se cambian FBX, importadores ni supervivientes.
+
+Los cambios del prefab se heredan al abrir las escenas que lo utilizan; no se reescriben los archivos de escenas anteriores. La colocación de trampas tiene en cuenta el centro de la cápsula. La comprobación de destinos ya consideraba altura y centro. Informe: `Logs/MonsterHeightAdjustment.txt`. La valoración manual en escaleras, vanos, pies y encuadre sigue siendo necesaria.
+
+### Terminología y reglas
+
+La «partida por rondas» solicitada se corresponde con la **serie** del GDD; cada ronda es una **partida** del GDD y puede contener sus días. Se conserva esta distinción internamente: SeriesState lleva resultados e identidades de jugadores; LocalCombatState mantiene heridas, días, capturas y victoria de la ronda actual.
+
+- Primera ronda: la autoridad local asigna aleatoriamente qué jugador es superviviente; el otro es monstruo.
+- Segunda ronda: intercambio obligatorio de roles, con estado de ronda nuevo.
+- Si el mismo jugador gana las dos primeras, termina la serie por dos victorias consecutivas.
+- Si gana una cada uno, hay tercera decisiva con una nueva asignación aleatoria. Su ganador gana la serie, aunque sus victorias no sean consecutivas; esta excepción está explícita en la petición y coincide con el GDD.
+- El escape válido gana la ronda para la identidad asignada al superviviente. Tres capturas ganan para la identidad asignada al monstruo. Una captura aislada termina el día, no la ronda.
+- No hay derrota por tiempo: no está definida ni implementada y el GDD descarta el cronómetro fijo.
+
+### Componentes y autoridad
+
+- `Assets/Scripts/Core/Series/SeriesState.cs`: reglas C# sin Unity, UI, entrada, física o red. Estados explícitos Start, AssigningRoles, PreparingRound, Playing, RoundResult, SwitchingRoles, PreparingDecider y FinalResult. Registra un único resultado por ronda, rechaza resultados con número de ronda antiguo y conserva el marcador hasta Restart. La asignación aleatoria entra como dato de la autoridad, no como un sorteo independiente de cada cliente.
+- `LocalSeriesSession`: adaptador de autoridad local. Usa Random.Range una vez al asignar roles y observa únicamente el resultado del LocalCombat existente. No contiene reglas de movimiento ni reimplementa heridas/escape. Prepara una instancia nueva de la plantilla inactiva por ronda y destruye la anterior; al empezar otra serie elimina también resultados y referencias de ronda.
+- El cambio de día conserva la misma instancia: progreso de exploración, objetos, recursos y trampas siguen existiendo. Al cambiar de ronda se restauran las posiciones iniciales fijas del recorrido, objetos, puertas, heridas, capturas, recursos, habilidades y aturdimiento mediante componentes nuevos. Las trampas nuevas pertenecen al contenedor de la ronda y se desactivan con él antes de su destrucción. No se implementa generación aleatoria de objetos ni guardado entre sesiones.
+- `SeriesHUD`: interfaz compacta de ronda, rol observado, victorias, resultados, intercambio, decisiva y nueva partida. Lee el estado y envía solicitudes; no decide ganadores. Los HUD de habilidades se conservan. Solo en la nueva escena se sustituye la presentación antigua del recorrido por indicaciones compactas en este panel para evitar solapamientos.
+- `FollowCamera.Bind` permite cambiar el objetivo conservando el seguimiento y la protección por obstáculos. LocalCrouch expone su pivote. MonsterMotor tiene un bloqueo de sesión independiente del aturdimiento. No se cambia el motor físico del superviviente ni las velocidades.
+
+En red, la autoridad futura deberá resolver las condiciones de victoria, identificar la serie, validar el número de ronda, sortear roles una sola vez, publicar resultados y coordinar el reinicio del mundo. Los métodos locales no demuestran sincronización ni protección frente a clientes maliciosos. Photon Fusion 2 continúa sin instalar ni seleccionar como decisión definitiva.
+
+### Escena y herramientas locales
+
+`Assets/Scenes/LocalSeriesTestScene.unity` reutiliza el recorrido real de llave, puerta y salida de SurvivorAbilitiesTestScene, sustituyendo el rival provisional por el prefab del monstruo. La plantilla permanece inactiva y nunca se juega directamente. Esta escena independiente permite verificar el flujo sin fingir que los puzles o las dos salidas visuales de la mansión ya tienen una cadena de escape completa.
+
+1. Abrir LocalSeriesTestScene y entrar en Play Mode. Pulsar Continuar para recorrer inicio, asignación y preparación hasta empezar la ronda.
+2. F1/F2, o `Tools > Local Match > Observe Player 1/2`, alternan la identidad de jugador observada y el único conjunto de controles activo. No son dos jugadores simultáneos ni conexiones de red. Se conservan WASD/Shift/ratón y los controles propios de cada rol.
+3. Como superviviente, recoger con E, abrir la puerta e interactuar con la salida con clic izquierdo. Como monstruo, atacar con clic izquierdo. Enter, al observar al superviviente, solicita un ataque animado del rival para probar defensas; es una herramienta local sin IA.
+4. Tras el resultado, Continuar muestra el intercambio o la decisiva y prepara la siguiente ronda. Nueva partida aparece en el resultado final.
+5. `Tools > Local Match > Observed Player Survivor` permite asignar Duelista, YoungBoy o Police al perfil de la identidad observada para las pruebas de Editor. El perfil se aplica cuando esa identidad es superviviente y se conserva entre rondas durante esa ejecución. Cambiarlo a mitad de ronda reinicia la habilidad como la herramienta de prueba anterior; no es una selección competitiva definitiva ni una función disponible en builds.
+
+`Tools > Local Match > 4 Run Rules and Round Lifecycle Checks` ejecuta casos de reglas y pruebas de Play Mode con los componentes reales. Informe: `Logs/LocalSeriesChecks.txt`. Las acciones del recorrido se solicitan por API con comprobaciones físicas de alcance/visibilidad; no son una partida manual con teclado y ratón. Debe complementarse con las regresiones de monstruo, habilidades y pose final existentes.
+
+Validación de este bloque en Unity `6000.5.6f1`: **80/80** comprobaciones de serie y ciclo de rondas, **67/67** regresiones del monstruo ya ampliado y **67/67** de pose final/retorno de habilidades de los tres supervivientes. Se ejercitaron resultados por escape real y tres capturas reales, dos victorias consecutivas, decisiva, asignaciones aleatorias iniciales/decisivas (100 muestras de la autoridad local, sin pretender demostrar equidad estadística), resultados duplicados/antiguos rechazados y dos reinicios completos. Antes de reiniciar se gastó munición y se activó aturdimiento; se verificó una instancia nueva con estados limpios y la eliminación de un objeto de trampa temporal perteneciente a la ronda. La colocación de trampas y sus recargas se validaron en la regresión del monstruo. No se detectaron errores nuevos de compilación ni referencias rotas en estas ejecuciones.
+
+Pendientes: partida manual completa con ambos roles y los tres perfiles, revisión visual de pies/impacto/cámara del monstruo ampliado en escaleras y puertas, integración con el escape completo de la mansión y pruebas de red. Las escenas previas, FBX, Avatars y recursos de los supervivientes, GDD, paquetes y ProjectSettings se conservan. Los valores de velocidad, alcance y escala siguen sujetos a ajuste de equilibrio autorizado; no existe una nueva decisión de tiempo de derrota pendiente para que funcione este prototipo.
+
+Se revisaron visualmente Inicio, Asignación, Preparación y la ronda activa mediante los botones de la interfaz; se observó el monstruo ampliado junto a la Duelista. La pulsación nativa automatizada de F2 no dio una confirmación concluyente y no se cuenta como superada; F1/F2 sí se comprobaron mediante teclado virtual en la suite. El control por API también fue comprobado. No se realizó una partida humana completa ni un recorrido manual de la mansión.

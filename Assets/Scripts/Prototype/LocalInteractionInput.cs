@@ -11,6 +11,8 @@ public sealed class LocalInteractionInput : MonoBehaviour
     private void Update()
     {
         if (_input == null || exploration == null) return;
+        var restraint = GetComponent<SurvivorRestraint>();
+        if (restraint != null && restraint.IsTrapped) return;
         var target = exploration.GetTarget();
         if ((_input.PickupPressed && target == LocalExploration.Target.Key)
             || (_input.InteractPressed && target != LocalExploration.Target.Key)) exploration.TryInteract();

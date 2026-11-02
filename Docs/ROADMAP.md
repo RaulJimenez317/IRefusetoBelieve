@@ -73,6 +73,23 @@
 
 **Criterio de aceptación:** los impactos, el parry y la captura producen resultados coherentes para ambos jugadores.
 
+### Avance local autorizado — monstruo único, 01/11/2026
+
+Esta integración es local y no completa el criterio multijugador de la etapa. La petición actual sustituye para el prototipo los monstruos separados por uno con portales y trampas; el GDD permanece pendiente de una revisión documental de esa decisión.
+
+- [x] Crear prefab físico, material URP y Animator del monstruo con los seis clips importados y comprobados en Play Mode.
+- [x] Conectar el ataque animado al combate existente y comprobar herida, defensa y bloqueo de ataques repetidos.
+- [x] Comprobar aturdimiento de 6 s por parry y disparo, sin reinicio por impactos repetidos, y recuperación del control.
+- [x] Crear escena independiente MonsterTestScene y cuatro destinos con soporte y espacio físico comprobados, sin guardar cambios en MansionScene.
+- [x] Comprobar teletransporte entre las cuatro zonas, recarga y rechazo de destinos ocupados.
+- [x] Crear trampa provisional reutilizable, colocación física, recarga y límite de dos trampas activas.
+- [x] Comprobar con los tres supervivientes el bloqueo por trampa, reinicio al soltar clic y liberación tras mantenerlo 5 s.
+- [ ] Recorrer manualmente ambas plantas, escaleras, jardín y sótano con el monstruo, revisando cámara, geometría y puertas.
+- [ ] Revisar visualmente el contacto del ataque, articulaciones, señales de portal y legibilidad de las trampas; ajustar valores provisionales si corresponde.
+- [ ] Validar autoridad, habilidades y combate con dos clientes cuando se implemente la solución de red.
+
+Evidencia automatizada local: `Logs/MonsterChecks.txt`, `Logs/MonsterPreparation.txt` y `Logs/MonsterPortalPlacement.txt`. Las pruebas usan objetos temporales y entrada virtual; no equivalen a un recorrido manual completo. Las tareas originales que requieren sincronización o dos clientes permanecen sin marcar.
+
 ## Etapa 4 — Días y flujo de partida
 
 - [ ] Crear el contador de capturas.
@@ -89,6 +106,30 @@
 - [ ] Mostrar el resultado de la serie.
 
 **Criterio de aceptación:** se respetan las condiciones de victoria y el progreso de una partida no contamina la siguiente.
+
+### Flujo local de serie por rondas — 01/11/2026
+
+La interfaz llama «partida» a la serie y «ronda» a cada partida del GDD. Esta comprobación usa un único proceso y alterna el control de Jugador 1/Jugador 2; no completa la conexión ni las pruebas con dos clientes.
+
+- [x] Implementar reglas de serie separadas de combate, movimiento e interfaz, con estados explícitos y rechazo de resultados duplicados o de otra ronda.
+- [x] Probar asignación inicial aleatoria, intercambio obligatorio y nueva asignación aleatoria en la decisiva.
+- [x] Registrar victorias por identidad de jugador, finalizar con dos victorias consecutivas o con la victoria en la tercera decisiva.
+- [x] Conectar el resultado a las tres capturas y al recorrido real de llave, puerta y salida existente, sin inventar derrota por tiempo.
+- [x] Crear una escena independiente de pruebas y comprobar reinicio de ronda/serie conservando únicamente el marcador entre rondas.
+- [x] Comprobar compatibilidad de los tres supervivientes y el monstruo con la instancia de ronda.
+- [ ] Completar una partida manual con cada superviviente, revisar HUD, cambio de control y perfiles de prueba durante varias rondas.
+- [ ] Integrar el flujo con el escape completo de la mansión cuando estén implementados sus puzles y salidas funcionales.
+- [ ] Sincronizar roles, resultados y reinicios y comprobarlos con dos clientes.
+
+Evidencia local: `Logs/LocalSeriesChecks.txt`. La preparación de ronda reutiliza componentes y posiciones iniciales fijas; no implementa la generación aleatoria de objetos de la Etapa 5 ni certifica el flujo competitivo en red.
+
+### Ajuste de tamaño del monstruo
+
+- [x] Medir los cuatro modelos en una pose de referencia y ajustar el monstruo a 1,2 veces la altura visual media de los supervivientes.
+- [x] Conservar escala uniforme, Avatar, animaciones, alcance y velocidades; ajustar cápsula y pivote manteniendo el apoyo inferior.
+- [ ] Revisar manualmente pies, encuadre, escaleras y pasos de la mansión con el nuevo tamaño.
+
+Evidencia: `Logs/CharacterHeightInspection.txt`, `Logs/MonsterHeightAdjustment.txt` y regresiones de `Logs/MonsterChecks.txt`. Las escenas originales y los recursos de los supervivientes se conservan.
 
 ## Etapa 5 — Exploración e interacción
 

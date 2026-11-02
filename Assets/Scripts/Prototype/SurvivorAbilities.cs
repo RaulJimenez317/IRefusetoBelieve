@@ -24,7 +24,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
     public string Notice { get; private set; } = "";
     public Vector3 LastShotEnd { get; private set; }
     public SurvivorAnimationSet AnimationSet => animationSet;
-    public bool Allowed => isActiveAndEnabled && !motor.MovementLocked && !(exploration != null && exploration.Completed)
+    public bool Allowed => isActiveAndEnabled && !motor.MovementLocked && !motor.IsRestrained && !(exploration != null && exploration.Completed)
         && (combat == null || combat.CanSurvivorAct);
     public bool Presenting => Allowed && Time.timeAsDouble < visualUntil;
 

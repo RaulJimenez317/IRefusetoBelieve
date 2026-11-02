@@ -23,10 +23,18 @@ public sealed class FollowCamera : MonoBehaviour
     [SerializeField] private LayerMask obstructionMask = ~0;
 
     private SurvivorInput _survivorInput;
+    private MonsterInput _monsterInput;
     private float _yaw;
     private float _currentDistance;
     private Renderer[] _targetRenderers;
     private bool[] _originalRenderingOff;
+
+    public void Bind(Transform newTarget, Transform pivot)
+    {
+        bool wasEnabled = enabled;
+        enabled = false; target = newTarget; posturePivot = pivot;
+        if (wasEnabled) enabled = true;
+    }
 
     private void OnEnable()
     {
@@ -38,6 +46,7 @@ public sealed class FollowCamera : MonoBehaviour
         for (int i = 0; i < _targetRenderers.Length; i++) _originalRenderingOff[i] = _targetRenderers[i].forceRenderingOff;
         // The target owns its input; the camera only consumes look intent.
         _survivorInput = target != null ? target.GetComponent<SurvivorInput>() : null;
+        _monsterInput = target != null ? target.GetComponent<MonsterInput>() : null;
     }
 
     private void OnDisable()
@@ -50,9 +59,9 @@ public sealed class FollowCamera : MonoBehaviour
 
     private void Update()
     {
-        if (!thirdPerson || _survivorInput == null || !Application.isFocused) return;
-        Vector2 look = _survivorInput.Look;
-        bool stick = _survivorInput.LookingWithGamepad;
+        if (!thirdPerson || !Application.isFocused || (_survivorInput == null && _monsterInput == null)) return;
+        Vector2 look = _survivorInput != null ? _survivorInput.Look : _monsterInput.Look;
+        bool stick = _survivorInput != null && _survivorInput.LookingWithGamepad;
         // Mouse look is free; scroll is reserved for inventory selection.
 
         float factor = stick ? stickDegreesPerSecond * Time.deltaTime : mouseSensitivity;

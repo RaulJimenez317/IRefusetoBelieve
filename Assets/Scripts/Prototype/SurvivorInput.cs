@@ -17,6 +17,7 @@ public sealed class SurvivorInput : MonoBehaviour
     public bool Crouch => Active && crouch.IsPressed();
     public bool PickupPressed => Active && pickup.WasPressedThisFrame();
     public bool InteractPressed => Active && interact.WasPressedThisFrame();
+    public bool InteractHeld => Active && interact.IsPressed();
     public bool AbilityPressed => Active && ability.WasPressedThisFrame();
     public float SelectionDelta => Active ? selection.ReadValue<Vector2>().y : 0f;
     private bool Active => isActiveAndEnabled && Application.isFocused && controls != null

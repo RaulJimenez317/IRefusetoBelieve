@@ -18,6 +18,7 @@ public sealed class LocalCrouch : MonoBehaviour
     private float _standingHeight;
     private Vector3 _standingCenter, _visualScale, _visualPosition, _pivotPosition;
     public bool IsCrouched { get; private set; }
+    public Transform CameraPivot => cameraPivot;
 
     private void Awake()
     {
@@ -36,6 +37,7 @@ public sealed class LocalCrouch : MonoBehaviour
 
     private void Update()
     {
+        if (_movement.IsRestrained) return;
         bool requested = _input != null && _input.Crouch;
         if (!requested && IsCrouched && !CanStand()) requested = true;
         Apply(requested);

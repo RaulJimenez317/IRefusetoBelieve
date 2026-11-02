@@ -11,6 +11,7 @@ public sealed class LocalCombat : MonoBehaviour
     public LocalCombatState State { get; private set; }
     public LocalMonsterStatus MonsterStatus => monster != null ? monster.GetComponent<LocalMonsterStatus>() : null;
     public bool CanSurvivorAct => enabled && State != null && State.CanAct;
+    public void BindMonster(Transform target) => monster = target;
     private Vector3 _spawnPosition;
     private Quaternion _spawnRotation;
 
