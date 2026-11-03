@@ -17,10 +17,12 @@ public sealed class MansionWorldLettering : MonoBehaviour
     private void Refresh()
     {
         if (lettering == null) return;
-        text ??= GetComponent<TextMesh>();
+        if (text == null) text = GetComponent<TextMesh>();
+        if (text == null) return;
         var atlas = text.font != null ? text.font.material.mainTexture : null;
         if (atlas == null) return;
-        surface ??= GetComponent<MeshRenderer>();
+        if (surface == null) surface = GetComponent<MeshRenderer>();
+        if (surface == null) return;
         surface.sharedMaterial = lettering;
         properties ??= new MaterialPropertyBlock();
         properties.SetTexture("_MainTex", atlas);

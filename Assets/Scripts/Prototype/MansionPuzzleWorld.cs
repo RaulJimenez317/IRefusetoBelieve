@@ -61,8 +61,14 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
             return Fail("Puntos sin soporte o espacio válido: revisa los Gizmos rojos");
         if (points.GroupBy(p=>p.room).Count()<expectedRoomCount || points.GroupBy(p=>p.room).Any(g=>g.Count()<2)) return Fail("Cada habitación necesita dos puntos");
         var walk = new MansionWalkability(player.GetComponent<Rigidbody>().position - Vector3.up, navigationBounds);
-        if (points.Any(p=>!walk.CanReach(p.approach.position)) || mechanisms.Any(m=>m.approach == null || !walk.CanReach(m.approach.position)))
-            return Fail("Acceso físico no comprobado: se cancela la preparación de ronda");
+        var unreachable = points.Where(p => !walk.CanReach(p.approach.position))
+            .Select(p => p.room + "/" + p.name + " " + p.approach.position.ToString("F3"))
+            .Concat(mechanisms.Where(m => m.approach == null || !walk.CanReach(m.approach.position)).Select(m => m.label))
+            .ToArray();
+        if (unreachable.Length > 0)
+        {
+            return Fail("Acceso físico no comprobado: " + string.Join("; ", unreachable));
+        }
         var loose = new[] { MansionPuzzleState.Item.Key1, MansionPuzzleState.Item.Hammer, MansionPuzzleState.Item.Fuse, MansionPuzzleState.Item.CodeNote };
         var ids=points.Select(p=>p.room+"/"+p.name).ToArray();
         if(ids.Distinct().Count()!=ids.Length)return Fail("Los puntos necesitan identificadores únicos por habitación");

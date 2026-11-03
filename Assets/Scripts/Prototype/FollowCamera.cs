@@ -64,7 +64,7 @@ public sealed class FollowCamera : MonoBehaviour
         bool stick = _survivorInput != null && _survivorInput.LookingWithGamepad;
         // Mouse look is free; scroll is reserved for inventory selection.
 
-        float factor = stick ? stickDegreesPerSecond * Time.deltaTime : mouseSensitivity;
+        float factor = (stick ? stickDegreesPerSecond * Time.deltaTime : mouseSensitivity) * LocalGamePreferences.LookMultiplier;
         _yaw = Mathf.Repeat(_yaw + look.x * factor, 360f);
         pitch = Mathf.Clamp(pitch - look.y * factor, -15f, 55f);
     }
