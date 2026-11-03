@@ -222,6 +222,21 @@ Evidencia local: `Logs/MansionEscapeAuthoring.txt`, `Logs/MansionEscapePointVali
 
 ## Registro de progreso
 
+### Renovación local · flujo de serie, 02/11/2026
+
+- [x] Auditar las ocho escenas del proyecto y revisar vistas representativas de la mansión. El informe del Editor registra referencias serializadas, scripts, materiales, luces y colliders.
+- [x] Conservar el volumen físico de la pared espejada al corregir la escala del collider en las tres escenas de mansión. Los puntos de contacto muestreados coinciden antes y después.
+- [x] Volver a ejecutar las regresiones de serie, monstruo, impactos, poses y habilidades. Los informes distinguen el uso de entrada virtual y API del recorrido manual.
+- [x] Integrar la selección de Duelista, YoungBoy y Police en la preparación de la serie local. La suite de mansión verifica los tres perfiles, el bloqueo del cambio durante la ronda, los dos escapes y el reinicio.
+- [ ] Completar una serie de principio a fin con el menú local en una prueba humana. Revisar HUD, sonido posicional, captura y ambas salidas.
+- [x] Incorporar una primera pasada de orientación y lectura visual en la mansión integrada. Las vistas comparables documentan iluminación, placas, contraste de objetos y las dos salidas. La auditoría y las 180 comprobaciones de integración pasaron.
+- [ ] Completar un recorrido visual a pie, ajustar los rótulos que se lean peor en ángulo y medir el coste de las luces y renderizadores añadidos.
+- [x] Curar el mobiliario y los accesorios de 21 estancias y sectores de la mansión integrada. Se comprobaron los soportes y accesos y pasaron las 180 pruebas de integración.
+- [ ] Preparar y verificar una compilación de Windows que arranque en la mansión. El perfil actual arranca en SampleScene.
+- [ ] Completar el audio de pasos, ataques, respiración, portales, trampas y ambiente cuando existan recursos adecuados.
+
+Unity 6000.5.6f1 ejecutó 180 comprobaciones de mansión, selección y liberación del cursor, 80 de reglas y ciclo de serie, 67 de monstruo, 36 de impactos, 67 de poses y 30 de habilidades. Los informes se guardan en `Logs`. La prueba negativa de distribución inválida emite un diagnóstico esperado y confirma el rechazo de la ronda.
+
 Para cada sesión de trabajo, registrar:
 
 - **Etapa actual:**

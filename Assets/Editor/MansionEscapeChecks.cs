@@ -112,6 +112,10 @@ public static class MansionEscapeChecks
         string previous="";
         for(int round=0;round<3;round++)
         {
+            var profile=(LocalSeriesSession.Profile)round;
+            int survivorPlayer=session.State.SurvivorPlayer;
+            Check(session.SelectProfile(survivorPlayer,profile) && !session.SelectProfile(3-survivorPlayer,profile),
+                "Preparation selects the survivor profile for the correct player");
             Check(session.Advance() && session.State.Current==SeriesState.Phase.Playing,"Validated mansion round "+(round+1)+" starts");
             world=session.RoundInstance.GetComponentInChildren<MansionPuzzleWorld>();
             Check(world.Ready && world.Layout!=previous,"Different valid item distribution round "+(round+1));previous=world.Layout;
@@ -120,11 +124,28 @@ public static class MansionEscapeChecks
             var loose=world.points.Where(p=>p.Occupant!=null).ToArray();
             Check(loose.Length==4 && loose.Select(p=>p.Occupant.item).Distinct().Count()==4 && loose.Select(p=>p.transform.position).Distinct().Count()==4,"Four unique loose items, distinct supports; rewards remain inside safes");
             session.Observe(session.State.SurvivorPlayer);
-            string profile=round==0?"Duelista":round==1?"YoungBoy":"police";
-            var follow=session.RoundInstance.GetComponentInChildren<FollowCamera>();follow.enabled=false;SurvivorCharacterSetup.ApplyVisual(world.player.gameObject,profile);follow.enabled=true;
             yield return Wait(.2f);
-            Check(world.player.GetComponentInChildren<Animator>().avatar.isValid && !world.player.GetComponentInChildren<Animator>().applyRootMotion,profile+" valid own Avatar; Rigidbody locomotion retained");
+            var animator=world.player.GetComponent<SurvivorAnimationDriver>().VisualAnimator;
+            var ability=world.player.GetComponent<SurvivorAbilities>();
+            var expected=profile==LocalSeriesSession.Profile.YoungBoy?SurvivorAbilityState.Kind.Dodge:
+                profile==LocalSeriesSession.Profile.Police?SurvivorAbilityState.Kind.Pistol:SurvivorAbilityState.Kind.Parry;
+            Check(animator.avatar.isValid && !animator.applyRootMotion && animator.runtimeAnimatorController==ability.AnimationSet.locomotion
+                && ability.State.Ability==expected && !session.SelectProfile(survivorPlayer,profile),
+                profile+" uses its own controller and skill; profile cannot change during the round");
             Check(session.RoundInstance.GetComponentInChildren<MonsterMotor>().Combat==world.combat,profile+" monster shares actual combat");
+            if (round == 0)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                yield return Wait(.12f);
+                Check(Cursor.lockState == CursorLockMode.None, "Escape releases the cursor for the local player switch");
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return Wait(.1f);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                yield return Wait(.12f);
+                Check(Cursor.lockState == CursorLockMode.Locked, "Escape returns control to the active player");
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return Wait(.1f);
+            }
             var key=Item(MansionPuzzleState.Item.Key1);var position=world.player.transform.position;
             world.player.GetComponent<Rigidbody>().position=new Vector3(45,1,-20);Physics.SyncTransforms();
             Check(!world.TryUse(key),"Cannot collect remotely");
@@ -164,6 +185,12 @@ public static class MansionEscapeChecks
                 yield return Use(Mechanism(MansionPuzzleTarget.Kind.CodeLock,round%2));
             }
             Check(!world.SubmitCode(world.State.Code=="0000"?"9999":"0000") && !world.State.CodeAccepted(round%2),"Wrong code rejected");
+            var feedback=Mechanism(MansionPuzzleTarget.Kind.CodeLock,round%2).GetComponent<MansionKeypadAudio>();
+            Check(feedback!=null && feedback.click!=null && feedback.accepted!=null && feedback.denied!=null
+                && feedback.GetComponent<AudioSource>().spatialBlend==1 && !feedback.GetComponent<AudioSource>().loop
+                && feedback.GetComponent<AudioSource>().volume<=.3f,"Existing positional keypad sounds assigned with bounded volume; no looping");
+            yield return Wait(.03f);
+            Check(feedback.GetComponent<AudioSource>().isPlaying,"Wrong code schedules actual keypad audio (not a subjective listening test)");
             Check(world.SubmitCode(world.State.Code) && world.State.CodeAccepted(round%2) && world.CodeTarget==null && world.IsObservedSurvivor,"Correct note code accepted and input restored");
             Check(!world.State.CodeAccepted(1-round%2) && !world.State.DoorOpened(1-round%2),"Selected code leaves the other route pending in both directions");
             for(int route=0;route<2;route++)

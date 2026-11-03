@@ -111,7 +111,7 @@ public static class LocalSeriesSetup
         UnityEngine.Object.DestroyImmediate(oldMonster.gameObject); // Only the new, unsaved scene copy.
         var legacy = combat.GetComponent<LocalMonsterInput>(); if (legacy != null) legacy.enabled = false;
         var oldHud = combat.GetComponent<CombatHUD>(); if (oldHud != null) oldHud.enabled = false;
-        foreach (var hud in UnityEngine.Object.FindObjectsByType<ExplorationHUD>(FindObjectsSortMode.None)) hud.enabled = false;
+        foreach (var hud in UnityEngine.Object.FindObjectsByType<ExplorationHUD>()) hud.enabled = false;
         var root = new GameObject("Round template - inactive; cloned for each round");
         foreach (var child in scene.GetRootGameObjects().Where(g => g != root)) child.transform.SetParent(root.transform, true);
         var follow = root.GetComponentInChildren<FollowCamera>(); MonsterSetup.Set(follow, "thirdPerson", true); MonsterSetup.Set(follow, "distance", 3.5f);

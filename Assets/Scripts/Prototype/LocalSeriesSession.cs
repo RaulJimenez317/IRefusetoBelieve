@@ -5,6 +5,19 @@ public sealed class LocalSeriesSession : MonoBehaviour
 {
     [SerializeField] private GameObject roundTemplate;
     [SerializeField] private Camera menuCamera;
+    [SerializeField] private GameObject youngBoyPrefab;
+    [SerializeField] private GameObject policePrefab;
+    public enum Profile { Duelista, YoungBoy, Police }
+    private readonly Profile[] profiles = new Profile[2];
+    public bool HasCharacterSelection => youngBoyPrefab != null && policePrefab != null;
+    public Profile ProfileOf(int player) => profiles[player - 1];
+    public bool SelectProfile(int player, Profile profile)
+    {
+        if (State.Current != SeriesState.Phase.PreparingRound || player != State.SurvivorPlayer
+            || !HasCharacterSelection || profile < Profile.Duelista || profile > Profile.Police) return false;
+        profiles[player - 1] = profile;
+        return true;
+    }
     private GameObject roundInstance;
     private LocalCombat combat;
     private LocalPlayerMovement survivor;
@@ -15,6 +28,7 @@ public sealed class LocalSeriesSession : MonoBehaviour
     public SeriesState State { get; private set; } = new();
     public int ObservedPlayer { get; private set; } = 1;
     public LocalCombat Combat => combat;
+    public MansionPuzzleWorld Puzzles { get; private set; }
     public GameObject RoundInstance => roundInstance;
     public string Notice { get; private set; } = "";
     private void Update()
@@ -39,7 +53,6 @@ public sealed class LocalSeriesSession : MonoBehaviour
     private bool PrepareRound()
     {
         if (roundTemplate == null || roundTemplate.activeSelf) { Notice = "Falta una plantilla de ronda inactiva"; return false; }
-        if (menuCamera != null) menuCamera.gameObject.SetActive(false);
         if (roundInstance != null) { roundInstance.SetActive(false); Destroy(roundInstance); }
         roundInstance = Instantiate(roundTemplate); roundInstance.name = "Round " + State.Round;
         combat = roundInstance.GetComponentInChildren<LocalCombat>(true);
@@ -48,9 +61,16 @@ public sealed class LocalSeriesSession : MonoBehaviour
         follow = roundInstance.GetComponentInChildren<FollowCamera>(true);
         if (combat == null || survivor == null || monster == null || follow == null)
         { Notice = "Plantilla incompleta"; roundInstance.SetActive(false); return false; }
+        if (!ApplyProfile())
+        {
+            Notice = "El personaje elegido no está configurado.";
+            return false;
+        }
+        if (menuCamera != null) menuCamera.gameObject.SetActive(false);
         roundInstance.SetActive(true);
         monster.Combat = combat;
         var puzzles = roundInstance.GetComponentInChildren<MansionPuzzleWorld>();
+        Puzzles = puzzles;
         if (puzzles != null)
         {
             if (!puzzles.Initialize(previousPuzzleLayout, previousPuzzleCode))
@@ -63,6 +83,28 @@ public sealed class LocalSeriesSession : MonoBehaviour
             previousPuzzleCode = puzzles.State.Code;
         }
         State.StartRound(); SetControl(true); Notice = "Ronda en curso"; return true;
+    }
+    private bool ApplyProfile()
+    {
+        var profile = ProfileOf(State.SurvivorPlayer);
+        if (profile == Profile.Duelista) return true;
+        var prefab = profile == Profile.YoungBoy ? youngBoyPrefab : policePrefab;
+        if (prefab == null) return false;
+        var sourceDriver = prefab.GetComponent<SurvivorAnimationDriver>();
+        var driver = survivor.GetComponent<SurvivorAnimationDriver>();
+        var original = driver != null ? driver.VisualAnimator : null;
+        var source = sourceDriver != null ? sourceDriver.VisualAnimator : null;
+        var sourceAbility = prefab.GetComponent<SurvivorAbilities>();
+        var ability = survivor.GetComponent<SurvivorAbilities>();
+        if (original == null || source == null || sourceAbility == null || sourceAbility.AnimationSet == null || ability == null)
+            return false;
+        var visual = Instantiate(source, original.transform.parent, false);
+        original.gameObject.SetActive(false);
+        driver.BindVisual(visual);
+        ability.Configure(profile == Profile.YoungBoy ? SurvivorAbilityState.Kind.Dodge : SurvivorAbilityState.Kind.Pistol,
+            sourceAbility.AnimationSet);
+        Destroy(original.gameObject);
+        return true;
     }
     public bool Observe(int player)
     {
@@ -81,7 +123,7 @@ public sealed class LocalSeriesSession : MonoBehaviour
         monster.SessionLocked = !playing;
         if (!playing) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; return; }
         bool controlsSurvivor = State.RoleOf(ObservedPlayer) == SeriesState.Role.Survivor;
-        var puzzles = roundInstance.GetComponentInChildren<MansionPuzzleWorld>();
+        var puzzles = Puzzles;
         if (puzzles != null && puzzles.CodeTarget != null) puzzles.CloseCode();
         follow.Bind(controlsSurvivor ? survivor.transform : monster.transform,
             controlsSurvivor ? survivor.GetComponent<LocalCrouch>().CameraPivot : monster.transform.Find("Camera pivot"));
@@ -93,7 +135,8 @@ public sealed class LocalSeriesSession : MonoBehaviour
     {
         if (!State.Restart()) return false;
         if (roundInstance != null) { roundInstance.SetActive(false); Destroy(roundInstance); }
-        roundInstance = null; combat = null; survivor = null; monster = null; follow = null;
+        roundInstance = null; combat = null; survivor = null; monster = null; follow = null; Puzzles = null;
+        profiles[0] = profiles[1] = Profile.Duelista;
         if (menuCamera != null) menuCamera.gameObject.SetActive(true);
         ObservedPlayer = 1; Notice = "Nueva partida preparada"; return true;
     }

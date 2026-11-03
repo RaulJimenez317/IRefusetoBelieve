@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 public sealed class SeriesHUD : MonoBehaviour
 {
     private LocalSeriesSession session;
+    private GUIStyle title, body, panel, actionButton;
     private void Awake() => session = GetComponent<LocalSeriesSession>();
     private void Update()
     {
@@ -16,6 +17,11 @@ public sealed class SeriesHUD : MonoBehaviour
     private void OnGUI()
     {
         if (session == null) return;
+        if (session.HasCharacterSelection)
+        {
+            DrawMansionSeries();
+            return;
+        }
         var state = session.State;
         float width = Mathf.Min(380, Screen.width * 0.43f);
         float x = Screen.width - width - 10;
@@ -52,4 +58,111 @@ public sealed class SeriesHUD : MonoBehaviour
         if (GUI.Button(new Rect(x + 10, 265, width - 20, 35), state.Current == SeriesState.Phase.FinalResult ? "Nueva partida" : "Continuar"))
         { if (state.Current == SeriesState.Phase.FinalResult) session.NewMatch(); else session.Advance(); }
     }
+
+    private void DrawMansionSeries()
+    {
+        var state = session.State;
+        var gold = new Color(.92f, .79f, .56f);
+        title ??= new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+        title.normal.textColor = gold;
+        body ??= new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+        body.normal.textColor = new Color(.92f, .89f, .84f);
+        panel ??= new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 10, 10) };
+        actionButton ??= new GUIStyle(GUI.skin.button) { fontSize = 14, fontStyle = FontStyle.Bold, wordWrap = true };
+        string score = $"Jugador 1  {state.Wins(1)}   ·   {state.Wins(2)}  Jugador 2";
+        if (state.Current == SeriesState.Phase.Playing)
+        {
+            float width = Mathf.Min(315, Screen.width - 20);
+            string role = state.SurvivorPlayer == session.ObservedPlayer ? ProfileName(session.ProfileOf(session.ObservedPlayer)) : "Monstruo";
+            GUILayout.BeginArea(new Rect(Screen.width - width - 10, 10, width, 125), panel);
+            GUILayout.Label($"Ronda {state.Round} · Jugador {session.ObservedPlayer} · {role}", body);
+            GUILayout.Label(score, body);
+            if (Cursor.lockState == CursorLockMode.Locked)
+                GUILayout.Label("Esc · liberar cursor para cambiar de jugador", body);
+            else if (session.Puzzles == null || session.Puzzles.CodeTarget == null)
+            {
+                if (GUILayout.Button($"Controlar Jugador {3 - session.ObservedPlayer}", actionButton, GUILayout.Height(26)))
+                    session.Observe(3 - session.ObservedPlayer);
+                GUILayout.Label("Esc · recuperar el control", body);
+            }
+            GUILayout.EndArea();
+            return;
+        }
+
+        float menuWidth = Mathf.Min(510, Screen.width - 20);
+        float left = (Screen.width - menuWidth) / 2;
+        float top = Mathf.Max(10, (Screen.height - 300) / 3f);
+        var previousColor = GUI.color;
+        GUI.color = gold;
+        GUI.DrawTexture(new Rect(left, top, menuWidth, 2), Texture2D.whiteTexture);
+        GUI.color = previousColor;
+        GUILayout.BeginArea(new Rect(left, top + 6, menuWidth, Screen.height - top - 16));
+        GUILayout.Label("I REFUSE TO BELIEVE", title);
+        GUILayout.Label(score, body);
+        GUILayout.Space(6);
+        string heading = state.Current switch
+        {
+            SeriesState.Phase.Start => "Serie local · controles compartidos",
+            SeriesState.Phase.AssigningRoles => "Sorteo de roles",
+            SeriesState.Phase.PreparingRound => $"Preparación · ronda {state.Round}",
+            SeriesState.Phase.SwitchingRoles => "Intercambio de roles",
+            SeriesState.Phase.PreparingDecider => "Ronda decisiva",
+            SeriesState.Phase.FinalResult => $"Jugador {state.Winner} gana la serie",
+            _ => "Resultado de ronda"
+        };
+        GUILayout.Label(heading, title);
+        if (state.Current == SeriesState.Phase.PreparingRound)
+        {
+            int player = state.SurvivorPlayer;
+            GUILayout.Label($"Superviviente · Jugador {player}   |   Monstruo · Jugador {3 - player}", body);
+            GUILayout.BeginHorizontal();
+            foreach (LocalSeriesSession.Profile profile in Profiles)
+            {
+                string name = ProfileName(profile);
+                if (profile == session.ProfileOf(player)) name = "✓ " + name;
+                if (GUILayout.Button(name, actionButton, GUILayout.Height(32))) session.SelectProfile(player, profile);
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Q · " + AbilityName(session.ProfileOf(player)), body);
+        }
+        foreach (var result in state.Results)
+        {
+            string outcome = result.Winner == result.SurvivorPlayer ? "Escape" : "Tres capturas";
+            GUILayout.Label($"Ronda {result.Round} · Jugador {result.Winner} · {outcome}", body);
+        }
+        if (!string.IsNullOrEmpty(session.Notice)) GUILayout.Label(session.Notice, body);
+        string action = state.Current switch
+        {
+            SeriesState.Phase.Start => "Comenzar serie",
+            SeriesState.Phase.AssigningRoles or SeriesState.Phase.PreparingDecider => "Sortear roles",
+            SeriesState.Phase.PreparingRound => "Entrar en la mansión",
+            SeriesState.Phase.SwitchingRoles => "Intercambiar roles",
+            SeriesState.Phase.FinalResult => "Nueva serie",
+            _ => "Continuar"
+        };
+        GUILayout.Space(10);
+        if (GUILayout.Button(action, actionButton, GUILayout.Height(36)))
+        {
+            if (state.Current == SeriesState.Phase.FinalResult) session.NewMatch();
+            else session.Advance();
+        }
+        GUILayout.EndArea();
+    }
+
+    private static readonly LocalSeriesSession.Profile[] Profiles =
+        { LocalSeriesSession.Profile.Duelista, LocalSeriesSession.Profile.YoungBoy, LocalSeriesSession.Profile.Police };
+
+    private static string ProfileName(LocalSeriesSession.Profile profile) => profile switch
+    {
+        LocalSeriesSession.Profile.YoungBoy => "YoungBoy",
+        LocalSeriesSession.Profile.Police => "Police",
+        _ => "Duelista"
+    };
+
+    private static string AbilityName(LocalSeriesSession.Profile profile) => profile switch
+    {
+        LocalSeriesSession.Profile.YoungBoy => "Evasión",
+        LocalSeriesSession.Profile.Police => "Pistola",
+        _ => "Parry"
+    };
 }

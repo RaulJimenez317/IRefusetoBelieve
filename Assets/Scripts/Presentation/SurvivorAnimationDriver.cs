@@ -10,6 +10,8 @@ public sealed class SurvivorAnimationDriver : MonoBehaviour
     private Rigidbody body;
     private LocalPlayerMovement motor;
     private LocalCrouch posture;
+    public Animator VisualAnimator => animator;
+    public void BindVisual(Animator visual) => animator = visual;
     private static readonly int Speed = Animator.StringToHash("Speed");
     private static readonly int Running = Animator.StringToHash("IsRunning");
     private static readonly int Crouched = Animator.StringToHash("IsCrouched");

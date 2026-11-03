@@ -34769,6 +34769,38 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.88, y: 0.6, z: 0.35}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &349152886
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 349152887}
+  m_Layer: 0
+  m_Name: Validated wall collision - positive scale
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &349152887
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 349152886}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1436329952}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &349323146
 GameObject:
   m_ObjectHideFlags: 0
@@ -67224,10 +67256,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects:
-    - targetCorrespondingSourceObject: {fileID: 4198195060786464, guid: 41849f19442adff4a951d0ff9430516c, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1436329952}
+    m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 41849f19442adff4a951d0ff9430516c, type: 3}
 --- !u!4 &662455749 stripped
@@ -145744,12 +145773,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1436329951}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.7071068, z: -0, w: -0.7071068}
-  m_LocalPosition: {x: -1.25, y: 1.5, z: 0.050000906}
-  m_LocalScale: {x: 0.99999976, y: 0.8333334, z: 0.801282}
+  m_LocalRotation: {x: -0, y: 0.009973943, z: -0, w: 0.99995035}
+  m_LocalPosition: {x: -2.4877923, y: 2.765226, z: -23.426031}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 662455749}
+  m_Father: {fileID: 349152887}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1436329953
 BoxCollider:
@@ -145770,7 +145799,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.12, y: 3.6, z: 3.119999}
+  m_Size: {x: 0.11999999, y: 5.610452, z: 4.7910194}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &1437544140
 PrefabInstance:
@@ -217822,3 +217851,4 @@ SceneRoots:
   - {fileID: 1990511420}
   - {fileID: 664104081}
   - {fileID: 1421904594}
+  - {fileID: 349152887}

@@ -186,6 +186,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     {
         if(CodeTarget==null || !Allowed || !Reach(CodeTarget)) { CloseCode(); return false; }
         bool result=State.SubmitCode(CodeTarget.index, digits); Notice=result?"Código aceptado en esta salida":"Código incorrecto";
+        CodeTarget.GetComponent<MansionKeypadAudio>()?.Result(result);
         if(result)CloseCode(); return result;
     }
     public void CloseCode()

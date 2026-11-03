@@ -1,5 +1,37 @@
 # Diseño técnico inicial — I Refuse to Believe
 
+## Piezas focales de la mansión
+
+`MansionEscapeScene` incorpora nueve muebles nuevos construidos con geometría y materiales existentes. El taller recibe un banco iluminado, las galerías reciben exhibiciones distintas, la biblioteca una estantería alta, el estudio un escritorio, la cocina y el depósito estanterías de provisiones y dos dormitorios armarios abiertos. El altar existente recibe un retablo y textiles. El estudio privado recibe un panel de planos sobre su aparador. Estos dos últimos acabados mantienen la huella física existente.
+
+Se conservan los 46 soportes y 11 accesos. Cada mueble nuevo tiene un collider ajustado y solo se conservó al validar la accesibilidad. Pasaron 180 comprobaciones de integración. Las comparativas usan cámaras fijas con los encuadres anteriores y una aproximación a tercera persona con el personaje visible y acortamiento ante obstáculos. Los informes están en `Logs/MansionLandmarks.txt`, `Logs/QualityLandmarks`, `Logs/QualityLandmarksBeforeThird` y `Logs/QualityLandmarksThird`. Queda pendiente el recorrido manual, especialmente la vista del altar desde el pasillo.
+
+## Composición de mobiliario en la mansión
+
+La pasada de mobiliario en `MansionEscapeScene` edita 97 objetos existentes en 21 estancias y sectores. Cada composición conserva piezas acordes con su función, como utensilios y reservas en cocina, servicio de té en salones y cajas y baúles en depósitos. En capilla, vestíbulo y rellano se reducen las capas de mobiliario secundario. Los adornos repetidos quedan inactivos en la escena para poder recuperarlos. Los accesorios recolocados se apoyan en las superficies medidas de los muebles existentes.
+
+`MansionFurnishingPass` protege los mecanismos y los soportes de objetos. La validación física comprobó los 46 soportes y 11 accesos a mecanismos. Pasaron 180 comprobaciones de integración, incluidas las dos rutas de escape. Las 23 vistas comparables están en `Logs/QualityViewsFurniture`. Queda pendiente revisar a pie la composición desde los recorridos de juego.
+
+## Renovación visual de la mansión · bloque 2
+
+La pasada de ambientación se guarda en `MansionEscapeScene`. En el sótano, Reservas, Taller y Paso de servicio combinan placas físicas, conducciones decorativas y temperaturas de luz distintas. Las galerías oeste y este, la cámara norte y el estudio privado se diferencian mediante rótulos, iluminación y relieve reutilizado. Las placas se apoyan en superficies encontradas desde los puntos de aproximación existentes. Las dos salidas tienen rótulos distintos y una luz de alcance corto sin sombras por puerta.
+
+Las llaves, el martillo, el fusible y la nota reutilizan sus modelos con variantes de material de baja emisión. Las cajas fuertes y el generador tienen placas. Las marcas en los soportes identifican superficies de búsqueda y permanecen visibles aunque el soporte esté vacío. Las letras se dibujan en el mundo con oclusión por profundidad. El conjunto visual carece de colliders propios.
+
+Se retocaron 14 luces existentes y se añadieron dos. La auditoría registra 95 luces, una con sombras, y 2864 colliders, la misma cantidad que antes. Las 180 comprobaciones de integración pasaron, incluidas accesibilidad de soportes, teclados independientes y escape por ambas rutas. Se renderizaron las 23 zonas desde los mismos puntos de las vistas anteriores. Quedan pendientes el recorrido humano, la lectura de placas desde ángulos oblicuos y la medición de rendimiento. Los informes están en `Logs/MansionAtmosphere.txt`, `Logs/QualityViewsBlock2`, `Logs/ProjectQualityAudit.txt` y `Logs/MansionEscapeChecks.txt`.
+
+## Renovación local · flujo de serie y revisión técnica
+
+La entrada para jugar es `MansionEscapeScene`. En la preparación, el jugador asignado como superviviente elige a Duelista, YoungBoy o Police. La elección queda asociada a su identidad durante la serie. Al iniciar la ronda, la sesión toma el visual y el conjunto de animación del prefab existente y conserva el actor, el Rigidbody y las referencias de la mansión. Iniciar una nueva serie restablece las elecciones. Esc libera el cursor y el HUD ofrece un botón para entregar el control al otro jugador. El modo local comparte un único conjunto de controles.
+
+El menú muestra sorteo, preparación, intercambio, ronda decisiva y resultados con la causa de victoria. La interfaz solicita transiciones a `LocalSeriesSession`, que sigue usando `SeriesState`. El generador alimenta los dos teclados y la aceptación del código sigue siendo individual. El panel de exploración admite desplazamiento y borra las cifras parciales al cambiar de teclado. El aviso de trampa aparece separado del panel de habilidad y solo se muestra al controlar al superviviente atrapado.
+
+Los teclados usan los tres clips existentes de `Assets/Puzzles/Keypad/Sounds` para pulsación, aceptación y rechazo. Se reproducen desde el mecanismo con volumen 0,25 y caída de distancia entre 1 y 8 m. El sonido es presentación local. Para continuar el trabajo de audio faltan pasos por superficie, respiración, impactos, ataques, puertas, objetos, portales, trampas, ambiente y capas de música.
+
+El collider de la pared espejada del bloque `Existing shell gaps - repaired` conserva el volumen físico en las tres escenas de mansión. Se movió a un contenedor con escala positiva. En la comparación del Editor coincidieron centro, tamaño y los puntos más cercanos de las muestras. Se conserva el collider original del prefab en su estado inactivo.
+
+En `Tools > Quality Review` están la auditoría de escenas, la ejecución de regresiones y las vistas desde los puntos de acceso de las 23 zonas. Los informes quedan en `Logs`. La auditoría cuenta 93 luces en la mansión con una sola luz con sombras. El inventario de luces y renderizadores sirve para orientar una medición posterior con el Profiler. Las vistas dejan como prioridades de arte el contraste de los objetos en el sótano, la lectura de las salidas y la diferenciación de las alas superiores.
+
 ## Estado y alcance
 
 - Editor: Unity `6000.5.6f1`.
