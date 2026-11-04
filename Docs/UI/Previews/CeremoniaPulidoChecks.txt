@@ -1,0 +1,13 @@
+Unity Play Mode: regression of existing ceremony checks.
+PASS Independent scene opens
+PASS Actual heading and body font assets
+PASS Portrait increased by approximately 18 percent
+PASS Both reels start together for 1
+PASS Controls and repeated commands blocked during spin
+PASS Both reels reveal expected result 1 together
+PASS Both reels start together for 2
+PASS Controls and repeated commands blocked during spin
+PASS Both reels reveal expected result 2 together
+PASS Exchange button starts crossing
+PASS Exchange preserves player anchors and inverts roles
+PASS Confirm sample responds after motion

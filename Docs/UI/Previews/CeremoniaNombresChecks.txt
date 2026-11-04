@@ -1,0 +1,12 @@
+Unity Play Mode ceremony regression
+PASS Default independent TMP names
+PASS Role labels are below their portraits, no category headings
+PASS Both names fit their TMP rectangles
+PASS Custom names supplied through presenter
+PASS Synchronized spin blocks controls 1
+PASS Both roles revealed together 1
+PASS Synchronized spin blocks controls 2
+PASS Both roles revealed together 2
+PASS Exchange locks controls
+PASS Portraits and labels swap, player names stay fixed
+PASS Confirmation after animation

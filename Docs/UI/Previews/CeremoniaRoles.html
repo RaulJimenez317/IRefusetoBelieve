@@ -1,0 +1,55 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La ceremonia del umbral</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#D8CCB0;background:radial-gradient(ellipse at 50% 20%,#352323,#100E0E 72%);font:16px Georgia,serif;min-height:100vh}main{max-width:1240px;margin:auto;padding:36px 38px 22px;text-align:center}header img{width:62px}.eyebrow,.station,.role,output{font:11px Arial,sans-serif;letter-spacing:.24em;color:#b49a66;text-transform:uppercase}h1{font-weight:400;font-size:clamp(31px,5vw,58px);margin:10px 0}.divider{width:min(420px,80%);height:35px;object-fit:contain}.stations{display:grid;grid-template-columns:1fr 1fr;margin:19px 0 13px}.board{display:grid;grid-template-columns:1fr 1fr;gap:24px;position:relative}.well{min-width:0;height:360px;overflow:hidden;background:radial-gradient(ellipse at center,#322725,#211D1C 67%,#100E0E);border:1px solid #A88A5080;clip-path:polygon(0 5%,4% 0,96% 0,100% 5%,100% 95%,96% 100%,4% 100%,0 95%)}.card{position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:9px 5px;background:radial-gradient(ellipse,#291f1e,#100E0E);will-change:transform}.portraits{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:270px}.portrait{position:relative;width:min(32%,153px);aspect-ratio:360/470}.monster .portrait{width:min(48%,204px)}.portrait img,.portrait svg{position:absolute;inset:0;width:100%;height:100%}.name{display:block;margin-top:3px;font-size:clamp(10px,1.7vw,15px)}.group{flex:1;max-width:153px}.group .portrait{width:100%}.role{margin-top:10px}.player{font-size:28px;margin:5px 0 0}.controls{display:flex;justify-content:center;gap:14px;margin:23px 0 15px;flex-wrap:wrap}button{width:230px;height:63px;background:transparent url('../../../Assets/Images/UI/Buttons/BotonVotivo.png') center/contain no-repeat;border:0;color:#D8CCB0;font:16px Georgia;cursor:pointer}button:hover,button:focus-visible{background-image:url('../../../Assets/Images/UI/Buttons/BotonVotivoHover.png')}button:focus-visible{outline:1px dashed #D8CCB0}button:disabled{opacity:.55;cursor:default}output{display:block;min-height:30px;letter-spacing:.13em}.board.crossing .well{overflow:visible;clip-path:none}.board.crossing .card{border:1px solid #A88A50}@media(max-width:630px){main{padding:22px 12px}.board{gap:10px}.well{height:245px}.portraits{height:165px}.monster .portrait{width:65%}.player{font-size:21px}}
+</style><main>
+<header><img src="../../../Assets/Images/UI/Symbols/SelloTresHojas.png" alt=""><div class="eyebrow">Propuesta de interfaz · serie local</div><h1>La ceremonia del umbral</h1><img class="divider" src="../../../Assets/Images/UI/Decorations/SeparadorTraceria.png" alt=""></header>
+<div class="stations"><span class="station">Jugador 1</span><span class="station">Jugador 2</span></div>
+<div class="board" id="board"><div class="well"></div><div class="well"></div></div>
+<div class="controls"><button id="draw">Ver sorteo de muestra</button><button id="swap">Ver intercambio</button></div><output id="status" aria-live="polite">Maqueta · asignación de ejemplo</output>
+</main><script>
+const root='../../../Assets/Images/', wells=[...document.querySelectorAll('.well')], state={left:0,busy:false};
+const board=document.getElementById('board'),draw=document.getElementById('draw'),swap=document.getElementById('swap'),status=document.getElementById('status'); const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let id=0;
+function portrait(file,frame){
+ const mask='arch'+(++id);
+ return '<div class="portrait"><svg viewBox="0 0 360 470"><defs><clipPath id="'+mask+'"><path d="M180 48Q206 74 244 90Q301 118 306 178V416L289 433H71L54 416V178Q59 118 116 90Q154 74 180 48Z"/></clipPath></defs><image href="'+root+file+'.jpg" x="50" y="44" width="260" height="391" preserveAspectRatio="xMidYMid slice" clip-path="url(#'+mask+')"/></svg><img alt="" src="'+root+'UI/Frames/'+frame+'.png"></div>';
+}
+function card(role,revealed){
+ const monster=role===0;
+ const images=monster?portrait('Monstruo/Monstruo','MarcoOjivalMonstruo'):[['Duelist','La Duelista'],['YoungBoy','El Joven'],['Police','El Policía']].map(([f,n])=>'<div class="group">'+portrait('Supervivientes/'+f,'MarcoOjival')+'<span class="name">'+n+'</span></div>').join('');
+ return '<div class="card '+(monster?'monster':'')+'"><div class="portraits">'+images+'</div><div class="role">'+(revealed?'Rol asignado':'Ceremonia en curso')+'</div><div class="player">'+(revealed?(monster?'Monstruo':'Superviviente'):'· · ·')+'</div></div>';
+}
+function render(left,show=true){wells[0].innerHTML=card(left,show);wells[1].innerHTML=card(1-left,show)}
+function start(){if(state.busy)return false;state.busy=true;draw.disabled=swap.disabled=true;return true}
+function finish(message){state.busy=false;draw.disabled=swap.disabled=false;status.textContent=message}
+draw.onclick=()=>{
+ if(!start())return;
+ status.textContent='Ambas ruletas en movimiento';
+ // Fixed sample supplied to presentation. A game build would pass the authoritative result.
+ const target=0, beats=[0,85,185,295,415,560,730,925,1160,1450,1810,2260], duration=reduced.matches?0:2670;
+ const epoch=performance.now();let last=-1;
+ function frame(now){
+   const t=now-epoch;if(t>=duration){state.left=target;render(target);finish('Ejemplo · Jugador 1: monstruo / Jugador 2: superviviente');return}
+   let beat=beats.findLastIndex(b=>b<=t);if(beat<0)beat=0;
+   if(beat!==last){render(beat%2,false);last=beat}
+   const phase=(t-beats[beat])/((beats[beat+1]||duration)-beats[beat]);
+   wells.forEach(w=>{w.firstChild.style.transform='translateY('+((1-phase)*-16)+'px)';w.firstChild.style.opacity=.62+.38*Math.min(1,phase*2)});
+   requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+};
+swap.onclick=async()=>{
+ if(!start())return;
+ status.textContent='Ronda 2 · intercambio de roles';
+ const [a,b]=wells.map(w=>w.firstChild),d=wells[1].offsetLeft-wells[0].offsetLeft;
+ if(!reduced.matches){
+   board.classList.add('crossing');a.style.zIndex=2;b.style.zIndex=1;
+   const timing={duration:950,easing:'ease-in-out'};
+   await Promise.all([a.animate([{transform:'none'},{transform:'translate('+d/2+'px,-27px)'},{transform:'translateX('+d+'px)'}],timing).finished,b.animate([{transform:'none'},{transform:'translate('+(-d/2)+'px,27px)'},{transform:'translateX('+(-d)+'px)'}],timing).finished]);
+   board.classList.remove('crossing');
+ }
+ state.left=1-state.left;render(state.left);
+ finish('Roles invertidos · ejemplo sin nuevo sorteo');
+};
+render(0);
+</script>

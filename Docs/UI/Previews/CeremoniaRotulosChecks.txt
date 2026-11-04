@@ -1,0 +1,12 @@
+Unity Play Mode: ceremony regression and 1080p capture.
+PASS Independent scene
+PASS All eight RGBA sprites imported and bound, with aspect preserved
+PASS Synchronized start 1
+PASS Controls blocked 1
+PASS Shared reveal 1
+PASS Synchronized start 2
+PASS Controls blocked 2
+PASS Shared reveal 2
+PASS Exchange starts
+PASS Exchange inverts roles and player labels stay fixed
+PASS Confirm responds after motion
