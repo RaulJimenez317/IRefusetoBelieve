@@ -1,0 +1,13 @@
+Unity Play Mode; responsive Canvas camera captures.
+PASS New title sprite loaded with aspect preserved
+PASS Subtitle red
+PASS Expand scale for (1024, 768)
+PASS All visible elements fit (1024, 768)
+PASS Expand scale for (1280, 720)
+PASS All visible elements fit (1280, 720)
+PASS Expand scale for (1920, 1080)
+PASS All visible elements fit (1920, 1080)
+PASS Expand scale for (2560, 1080)
+PASS All visible elements fit (2560, 1080)
+PASS Ready works
+PASS Cancel works

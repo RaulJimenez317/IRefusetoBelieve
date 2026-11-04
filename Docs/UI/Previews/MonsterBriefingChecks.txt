@@ -1,0 +1,8 @@
+Independent scene in Unity Play Mode; UI event and render checks.
+PASS Scene opens standalone, both actions enabled
+PASS Both implemented abilities present
+PASS All text fits and generates glyphs
+PASS Ready click disables repeats and reports demo waiting
+PASS Cancel stays available and receives focus
+PASS Repeat click leaves ready state intact
+PASS Cancel returns to existing main menu
