@@ -34,6 +34,9 @@ public sealed class SurvivorSelectionView : MonoBehaviour
     private Button confirm;
     public int SelectedIndex { get; private set; }
     public bool IsConfirmed { get; private set; }
+    private System.Action<int> localConfirmed;
+    private string localPlayer;
+    private bool chosen;
 
     private void Start()
     {
@@ -76,6 +79,13 @@ public sealed class SurvivorSelectionView : MonoBehaviour
         events.SetSelectedGameObject(cards[0].gameObject);
     }
 
+    public void PrepareLocal(string player, System.Action<int> confirmed)
+    {
+        localPlayer=player; localConfirmed=confirmed; chosen=false;
+        confirm.interactable=false;
+        notice.text=player+" · selecciona un personaje · local sin red";
+    }
+
     private void BuildCard(int index,float aspect)
     {
         var card=Art(canvas.transform,"Superviviente "+(index+1),null,new Vector2(-486+index*197,-41),new Vector2(186,394));
@@ -83,7 +93,7 @@ public sealed class SurvivorSelectionView : MonoBehaviour
         card.raycastTarget=true;
         var control=card.gameObject.AddComponent<Button>();
         control.targetGraphic=card;
-        control.onClick.AddListener(()=>Select(index));
+        control.onClick.AddListener(()=>{ if(localConfirmed!=null && IsConfirmed)return; chosen=true; Select(index); });
         cards[index]=control;
 
         var pos=new Vector2(0,30);
@@ -115,17 +125,20 @@ public sealed class SurvivorSelectionView : MonoBehaviour
         abilityIcon.sprite=icons[index];
         ability.text=Abilities[index];
         description.text=Descriptions[index];
-        confirm.interactable=!IsConfirmed;
+        confirm.interactable=!IsConfirmed && (localConfirmed==null || chosen);
         confirmLabel.text=IsConfirmed?"SELECCIÓN CONFIRMADA":"CONFIRMAR SELECCIÓN";
+        if(localConfirmed!=null) { notice.richText=false; notice.text=localPlayer+" \u00b7 "+(IsConfirmed?"listo local":"elige y confirma \u00b7 local sin red"); return; }
         notice.text=IsConfirmed?"Selección confirmada · demostración local":"Puedes cambiar de personaje";
     }
 
     private void Confirm()
     {
-        if(IsConfirmed)return;
+        if(IsConfirmed || (localConfirmed!=null && !chosen))return;
         IsConfirmed=true;
         Select(SelectedIndex);
+        if(localConfirmed!=null)foreach(var card in cards)card.interactable=false;
         events.SetSelectedGameObject(cards[SelectedIndex].gameObject);
+        localConfirmed?.Invoke(SelectedIndex);
     }
 
     private TMP_Text Text(Transform parent,string value,int size,float x,float y,float w,float h,bool title=false)

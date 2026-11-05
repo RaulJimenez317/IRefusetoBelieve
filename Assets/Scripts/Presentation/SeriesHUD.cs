@@ -56,7 +56,8 @@ public sealed class SeriesHUD : MonoBehaviour
         if (!string.IsNullOrEmpty(session.Notice)) message += "\n" + session.Notice;
         GUI.Box(new Rect(x, 100, width, 155), message);
         if (GUI.Button(new Rect(x + 10, 265, width - 20, 35), state.Current == SeriesState.Phase.FinalResult ? "Nueva partida" : "Continuar"))
-        { if (state.Current == SeriesState.Phase.FinalResult) session.NewMatch(); else session.Advance(); }
+        { if (LocalStartFlow.Instance != null) LocalStartFlow.Instance.ContinueSeries(session);
+            else if (state.Current == SeriesState.Phase.FinalResult) session.NewMatch(); else session.Advance(); }
     }
 
     private void DrawMansionSeries()
@@ -69,19 +70,19 @@ public sealed class SeriesHUD : MonoBehaviour
         body.normal.textColor = new Color(.92f, .89f, .84f);
         panel ??= new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 10, 10) };
         actionButton ??= new GUIStyle(GUI.skin.button) { fontSize = 14, fontStyle = FontStyle.Bold, wordWrap = true };
-        string score = $"Jugador 1  {state.Wins(1)}   ·   {state.Wins(2)}  Jugador 2";
+        string score = $"{PlayerName(1)}  {state.Wins(1)}   \u00b7   {state.Wins(2)}  {PlayerName(2)}";
         if (state.Current == SeriesState.Phase.Playing)
         {
             float width = Mathf.Min(315, Screen.width - 20);
             string role = state.SurvivorPlayer == session.ObservedPlayer ? ProfileName(session.ProfileOf(session.ObservedPlayer)) : "Monstruo";
             GUILayout.BeginArea(new Rect(Screen.width - width - 10, 10, width, 125), panel);
-            GUILayout.Label($"Ronda {state.Round} · Jugador {session.ObservedPlayer} · {role}", body);
+            GUILayout.Label($"Ronda {state.Round} \u00b7 {PlayerName(session.ObservedPlayer)} \u00b7 {role}", body);
             GUILayout.Label(score, body);
             if (Cursor.lockState == CursorLockMode.Locked)
                 GUILayout.Label("Esc · liberar cursor para cambiar de jugador", body);
             else if (session.Puzzles == null || session.Puzzles.CodeTarget == null)
             {
-                if (GUILayout.Button($"Controlar Jugador {3 - session.ObservedPlayer}", actionButton, GUILayout.Height(26)))
+                if (GUILayout.Button($"Controlar {PlayerName(3 - session.ObservedPlayer)}", actionButton, GUILayout.Height(26)))
                     session.Observe(3 - session.ObservedPlayer);
                 GUILayout.Label("Esc · recuperar el control", body);
             }
@@ -107,7 +108,7 @@ public sealed class SeriesHUD : MonoBehaviour
             SeriesState.Phase.PreparingRound => $"Preparación · ronda {state.Round}",
             SeriesState.Phase.SwitchingRoles => "Intercambio de roles",
             SeriesState.Phase.PreparingDecider => "Ronda decisiva",
-            SeriesState.Phase.FinalResult => $"Jugador {state.Winner} gana la serie",
+            SeriesState.Phase.FinalResult => $"{PlayerName(state.Winner)} gana la serie",
             _ => "Resultado de ronda"
         };
         GUILayout.Label(heading, title);
@@ -128,7 +129,7 @@ public sealed class SeriesHUD : MonoBehaviour
         foreach (var result in state.Results)
         {
             string outcome = result.Winner == result.SurvivorPlayer ? "Escape" : "Tres capturas";
-            GUILayout.Label($"Ronda {result.Round} · Jugador {result.Winner} · {outcome}", body);
+            GUILayout.Label($"Ronda {result.Round} \u00b7 {PlayerName(result.Winner)} \u00b7 {outcome}", body);
         }
         if (!string.IsNullOrEmpty(session.Notice)) GUILayout.Label(session.Notice, body);
         string action = state.Current switch
@@ -143,11 +144,15 @@ public sealed class SeriesHUD : MonoBehaviour
         GUILayout.Space(10);
         if (GUILayout.Button(action, actionButton, GUILayout.Height(36)))
         {
-            if (state.Current == SeriesState.Phase.FinalResult) session.NewMatch();
+            if (LocalStartFlow.Instance != null) LocalStartFlow.Instance.ContinueSeries(session);
+            else if (state.Current == SeriesState.Phase.FinalResult) session.NewMatch();
             else session.Advance();
         }
         GUILayout.EndArea();
     }
+
+    private static string PlayerName(int player) => LocalStartFlow.Instance != null
+        ? LocalStartFlow.Instance.PlayerName(player) : "Jugador " + player;
 
     private static readonly LocalSeriesSession.Profile[] Profiles =
         { LocalSeriesSession.Profile.Duelista, LocalSeriesSession.Profile.YoungBoy, LocalSeriesSession.Profile.Police };

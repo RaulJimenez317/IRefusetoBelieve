@@ -86,7 +86,7 @@ public sealed class MainMenu : MonoBehaviour
         if (modal != null || loading) return;
         loading = true;
         main.interactable = false;
-        SceneManager.LoadSceneAsync("MansionEscapeScene");
+        LocalStartFlow.BeginNew();
     }
 
     private void Options()

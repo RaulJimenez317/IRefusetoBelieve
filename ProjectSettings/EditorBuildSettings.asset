@@ -14,5 +14,14 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/Scenes/RoleAssignmentScene.unity
+    guid: 60ad37c3ac4b44a448922f8cf9dcf5a2
+  - enabled: 1
+    path: Assets/Scenes/MonsterBriefingScene.unity
+    guid: 5228c73810f79054292fc5c05356cda8
+  - enabled: 1
+    path: Assets/Scenes/SurvivorSelectionScene.unity
+    guid: d550bee76e9b5d2418ce149278c87bab
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

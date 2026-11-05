@@ -250,3 +250,13 @@ Para cada sesión de trabajo, registrar:
 ## Reglas para marcar tareas
 
 Una tarea solo se marcará como completada cuando se haya revisado el resultado y se hayan ejecutado las pruebas aplicables. Si no se pudo verificar, debe permanecer pendiente o identificarse como bloqueada.
+
+### Integración del inicio local · 04/11/2026
+
+- [x] Conectar menú, ceremonia, introducción del monstruo y selección del superviviente con una preparación secuencial local y transición de cambio de jugador.
+- [x] Conservar la misma instancia de SeriesState, nombres, perfil confirmado y confirmaciones durante las transiciones; impedir el inicio sin ambas confirmaciones y una selección explícita.
+- [x] Verificar mediante Play Mode automatizado la entrada a la mansión con los tres perfiles, el intercambio de segunda ronda, la decisiva y el reinicio de serie. 96 comprobaciones del flujo, 80 de serie y 180 de mansión aprobadas.
+- [x] Generar capturas de las pantallas del flujo a 1280×720, 1920×1080, 2560×1440 y 3440×1440; comprobar sus escaladores y revisar capturas de presentación.
+- [ ] Revisión humana del recorrido completo con ratón y teclado desde MainMenuScene; aprobar tiempos, legibilidad y entrega de controles.
+
+No se valida conexión de red, control simultáneo ni una partida humana completa. Las pruebas de flujo simulan los resultados de ronda mediante la API de SeriesState; las regresiones separadas ejercitan interacciones y reglas existentes. Ver `Docs/UI/FlujoInicioLocal.md`.

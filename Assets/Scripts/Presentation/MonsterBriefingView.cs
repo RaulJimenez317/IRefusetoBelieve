@@ -19,6 +19,7 @@ public sealed class MonsterBriefingView : MonoBehaviour
     private Button ready, cancel;
     private TMP_Text readyLabel, status;
     private bool leaving;
+    private Action localReady, localCancel;
 
     private void Start()
     {
@@ -50,6 +51,12 @@ public sealed class MonsterBriefingView : MonoBehaviour
         events.SetSelectedGameObject(ready.gameObject);
     }
 
+    public void PrepareLocal(string player, Action onReady, Action onCancel)
+    {
+        localReady=onReady; localCancel=onCancel;
+        status.text=player+" · Monstruo · preparación local sin red";
+    }
+
     private void MarkReady()
     {
         if (!ready.interactable || leaving) return;
@@ -57,6 +64,7 @@ public sealed class MonsterBriefingView : MonoBehaviour
         ready.interactable = false;
         status.text = "Esperando al otro jugador. Modo de demostración sin conexión.";
         events.SetSelectedGameObject(cancel.gameObject);
+        localReady?.Invoke();
     }
 
     private void Cancel()
@@ -64,7 +72,8 @@ public sealed class MonsterBriefingView : MonoBehaviour
         if (leaving) return;
         leaving = true;
         ready.interactable = cancel.interactable = false;
-        SceneManager.LoadSceneAsync("MainMenuScene");
+        if(localCancel != null) localCancel();
+        else SceneManager.LoadSceneAsync("MainMenuScene");
     }
 
     private void LinkButtons()

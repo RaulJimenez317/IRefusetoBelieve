@@ -31,6 +31,15 @@ public sealed class LocalSeriesSession : MonoBehaviour
     public MansionPuzzleWorld Puzzles { get; private set; }
     public GameObject RoundInstance => roundInstance;
     public string Notice { get; private set; } = "";
+    private void Awake()
+    {
+        if (LocalStartFlow.Instance != null && LocalStartFlow.Instance.Current == LocalStartFlow.Step.Gameplay)
+        {
+            State = LocalStartFlow.Instance.State;
+            previousPuzzleLayout = LocalStartFlow.Instance.PreviousLayout;
+            previousPuzzleCode = LocalStartFlow.Instance.PreviousCode;
+        }
+    }
     private void Update()
     {
         if (State.Current != SeriesState.Phase.Playing || combat == null || combat.State.Winner == LocalCombatState.Result.None) return;

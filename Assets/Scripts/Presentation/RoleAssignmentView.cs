@@ -26,6 +26,8 @@ public sealed class RoleAssignmentView : MonoBehaviour
     private string nameA = "Jugador A", nameB = "Jugador B";
     private readonly Button[] controls = new Button[4];
     private TextMeshProUGUI notice;
+    private Action flowConfirm;
+    private bool flowMode;
     private bool hasResult;
     private int survivorSeat = 2;
     public bool IsAnimating { get; private set; }
@@ -94,6 +96,18 @@ public sealed class RoleAssignmentView : MonoBehaviour
         nameB = string.IsNullOrWhiteSpace(playerB) ? "Jugador B" : playerB.Trim();
         if (playerAName != null) playerAName.text = nameA;
         if (playerBName != null) playerBName.text = nameB;
+    }
+
+    public void PrepareLocal(int assigned, int previous, Action confirmed)
+    {
+        flowMode=true; flowConfirm=confirmed;
+        events.SetSelectedGameObject(null);
+        for(int i=0;i<3;i++)controls[i].gameObject.SetActive(false);
+        controls[3].GetComponent<RectTransform>().anchoredPosition=new Vector2(0,-239);
+        controls[3].GetComponentInChildren<TMP_Text>().text="CONTINUAR";
+        controls[3].navigation=new Navigation { mode=Navigation.Mode.None };
+        if(previous!=0) { survivorSeat=previous; SetFaces(previous,true); ShowExchange(assigned); }
+        else ShowAssignment(assigned);
     }
 
     private TextMeshProUGUI PlayerName(string objectName, string value, Vector2 position)
@@ -185,12 +199,14 @@ public sealed class RoleAssignmentView : MonoBehaviour
     {
         IsAnimating=busy;
         notice.text=message;
-        foreach(var control in controls)control.interactable=!busy;
+        for(int i=0;i<controls.Length;i++)controls[i].interactable=!busy && (!flowMode || i==3);
     }
 
     private void ConfirmSample()
     {
-        if(!IsAnimating && hasResult)notice.text="Muestra confirmada · esta escena termina aquí";
+        if(IsAnimating || !hasResult)return;
+        if(flowMode) { controls[3].interactable=false; flowConfirm?.Invoke(); }
+        else notice.text="Muestra confirmada · esta escena termina aquí";
     }
 
     private void Portrait(Transform parent,Texture texture,Sprite outline,Vector2 pos,Vector2 size,float aspect)
