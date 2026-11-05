@@ -91,7 +91,12 @@ public sealed class LocalSeriesSession : MonoBehaviour
             previousPuzzleLayout = puzzles.Layout;
             previousPuzzleCode = puzzles.State.Code;
         }
-        State.StartRound(); SetControl(true); Notice = "Ronda en curso"; return true;
+        var dailySpawns=roundInstance.GetComponentInChildren<RoundDaySpawns>();
+        if(dailySpawns!=null && !dailySpawns.Prepare(combat,survivor,monster))
+        { Notice=dailySpawns.Notice;roundInstance.SetActive(false);if(menuCamera!=null)menuCamera.gameObject.SetActive(true);return false; }
+        State.StartRound();
+        if(dailySpawns!=null)combat.State.PresentFirstDay(Time.timeAsDouble);
+        SetControl(true); Notice = "Ronda en curso"; return true;
     }
     private bool ApplyProfile()
     {
@@ -126,6 +131,7 @@ public sealed class LocalSeriesSession : MonoBehaviour
     private void SetControl(bool playing)
     {
         if (survivor == null || monster == null) return;
+        if(Puzzles!=null && Puzzles.ReplacementTarget!=null)Puzzles.CancelReplacement();
         var survivorInput = survivor.GetComponent<SurvivorInput>(); var monsterInput = monster.GetComponent<MonsterInput>();
         survivorInput.enabled = false; monsterInput.enabled = false;
         survivor.MovementLocked = !playing || !combat.CanSurvivorAct;

@@ -89,7 +89,9 @@ public static class MansionEscapeChecks
             Check(!s.OpenSafe(0) && !s.OpenSafe(1) && !s.OpenDoor(route) && !s.Escape(route),"Rules reject missing dependencies route "+route);
             Check(!s.SubmitCode(route,"0042") && !s.BreakBoards(route),"Rules require power and hammer");
             Check(s.Collect(MansionPuzzleState.Item.Key1) && !s.Collect(MansionPuzzleState.Item.Key1) && s.OpenSafe(0) && !s.OpenSafe(0),"Independent key 1 and one-shot safe 1");
+            Check(!s.Has(MansionPuzzleState.Item.Key1),"Key 1 consumed by safe");
             Check(s.Collect(MansionPuzzleState.Item.Key2) && s.OpenSafe(1) && s.Collect(MansionPuzzleState.Item.Key3),"Acyclic key chain 1 -> 2 -> 3");
+            Check(!s.Has(MansionPuzzleState.Item.Key2),"Key 2 consumed by safe");
             Check(s.Collect(MansionPuzzleState.Item.Fuse) && s.InsertFuse() && !s.InsertFuse() && !s.Collect(MansionPuzzleState.Item.Fuse),"Fuse consumed once and cannot duplicate after installation");
             Check(!s.SubmitCode(route,"1234") && s.SubmitCode(route,"0042") && !s.OpenDoor(route),"Code matches; boards and note still required");
             s.Collect(MansionPuzzleState.Item.Hammer);s.Collect(MansionPuzzleState.Item.CodeNote);
@@ -146,6 +148,7 @@ public static class MansionEscapeChecks
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 yield return Wait(.1f);
             }
+            yield return Wait(1.1f);
             var key=Item(MansionPuzzleState.Item.Key1);var position=world.player.transform.position;
             world.player.GetComponent<Rigidbody>().position=new Vector3(45,1,-20);Physics.SyncTransforms();
             Check(!world.TryUse(key),"Cannot collect remotely");
@@ -159,7 +162,8 @@ public static class MansionEscapeChecks
             Check(world.State.Has(MansionPuzzleState.Item.Key1) && !key.gameObject.activeSelf && !world.TryUse(key),"Key 1 no duplicate pickup");
             yield return Use(Mechanism(MansionPuzzleTarget.Kind.Safe));yield return Use(Item(MansionPuzzleState.Item.Key2));
             yield return Use(Mechanism(MansionPuzzleTarget.Kind.Safe,1));yield return Use(Item(MansionPuzzleState.Item.Key3));
-            yield return Use(Item(MansionPuzzleState.Item.Hammer));yield return Use(Item(MansionPuzzleState.Item.Fuse));yield return Use(Item(MansionPuzzleState.Item.CodeNote));
+            yield return Wait(1.1f);
+            yield return Use(Item(MansionPuzzleState.Item.Hammer));yield return Use(Item(MansionPuzzleState.Item.Fuse));yield return Use(Mechanism(MansionPuzzleTarget.Kind.Generator));yield return Use(Item(MansionPuzzleState.Item.CodeNote));
             Check(world.Selected==MansionPuzzleState.Item.CodeNote && world.State.Code.Length==4,"Inventory note exposes same round code as powered lock");
             if(round==0)
             {
@@ -173,7 +177,7 @@ public static class MansionEscapeChecks
                 for(int hit=0;hit<2;hit++) { body.position=new Vector3(0,1.06f,0);mob.position=body.position+Vector3.forward*1.2f;Physics.SyncTransforms();yield return Wait(.1f);world.combat.TryAttack(false);yield return Wait(1.4f); }
                 Check(world.combat.State.Captures==1 && world.combat.State.Day==2 && world.State.Has(MansionPuzzleState.Item.Key3) && world.State.SafeOpened(1),"Capture advances day without losing inventory, layout or safes");
             }
-            yield return Use(Mechanism(MansionPuzzleTarget.Kind.Generator));Check(world.State.Powered && !world.State.Has(MansionPuzzleState.Item.Fuse),"Fuse installation powers shared generator");
+            Check(world.State.Powered && !world.State.Has(MansionPuzzleState.Item.Fuse),"Fuse installation powers shared generator");
             yield return Use(Mechanism(MansionPuzzleTarget.Kind.CodeLock,round%2));
             if(round==0)
             {

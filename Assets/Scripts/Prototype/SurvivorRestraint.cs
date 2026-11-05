@@ -26,6 +26,7 @@ public sealed class SurvivorRestraint : MonoBehaviour
     private void OnDisable() => Release();
     private void OnGUI()
     {
+        if(MansionRoundUI.OwnsPresentation)return;
         if (!IsTrapped || input == null || !input.enabled) return;
         float width = Mathf.Min(380, Screen.width - 24);
         GUI.Box(new Rect((Screen.width - width) / 2, Screen.height * .35f, width, 65),

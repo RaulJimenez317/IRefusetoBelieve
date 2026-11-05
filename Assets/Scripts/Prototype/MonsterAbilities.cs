@@ -28,6 +28,8 @@ public sealed class MonsterAbilities : MonoBehaviour
     public float TrapRemaining => (float)System.Math.Max(0, trapReady - Time.timeAsDouble);
     public int ActiveTraps { get { traps.RemoveAll(t => t == null || !t.Active); return traps.Count; } }
     public int TrapLimit => maxActiveTraps;
+    public float PortalFraction => portalCooldown>0?PortalRemaining/portalCooldown:0;
+    public float TrapFraction => trapCooldown>0?TrapRemaining/trapCooldown:0;
     private void Awake() { motor = GetComponent<MonsterMotor>(); input = GetComponent<MonsterInput>(); capsule = GetComponent<CapsuleCollider>(); body = GetComponent<Rigidbody>(); }
     private void Update()
     {

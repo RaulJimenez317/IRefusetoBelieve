@@ -11,7 +11,9 @@ public sealed class LocalCombat : MonoBehaviour
     [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
     public LocalCombatState State { get; private set; }
     public LocalMonsterStatus MonsterStatus => monster != null ? monster.GetComponent<LocalMonsterStatus>() : null;
-    public bool CanSurvivorAct => enabled && State != null && State.CanAct;
+    public bool PlacementBlocked { get; private set; }
+    public System.Func<bool> DayRespawn { get; set; }
+    public bool CanSurvivorAct => enabled && !PlacementBlocked && State != null && State.CanAct;
     public void BindMonster(Transform target) => monster = target;
     private Vector3 _spawnPosition;
     private Quaternion _spawnRotation;
@@ -34,6 +36,11 @@ public sealed class LocalCombat : MonoBehaviour
         if (exploration.Completed) State.FinishEscape();
         if (State.Advance(Time.timeAsDouble))
         {
+            if(DayRespawn!=null)
+            {
+                PlacementBlocked=!DayRespawn();
+                ApplyMovementState();return;
+            }
             survivor.linearVelocity = Vector3.zero;
             survivor.angularVelocity = Vector3.zero;
             survivor.position = _spawnPosition;
@@ -44,7 +51,7 @@ public sealed class LocalCombat : MonoBehaviour
 
     public void TryAttack(bool blockable = true)
     {
-        if (!enabled || State == null) return;
+        if (!CanSurvivorAct) return;
         if (MonsterStatus != null && MonsterStatus.IsStunned) return;
         if (exploration.Completed) State.FinishEscape();
         Vector3 origin = monster.position;
@@ -63,8 +70,8 @@ public sealed class LocalCombat : MonoBehaviour
     private void ApplyMovementState()
     {
         movement.SpeedMultiplier = State.SpeedMultiplier;
-        movement.MovementLocked = !State.CanAct;
-        if (!State.CanAct)
+        movement.MovementLocked = !CanSurvivorAct;
+        if (!CanSurvivorAct)
         {
             Vector3 velocity = survivor.linearVelocity;
             velocity.x = velocity.z = 0f;

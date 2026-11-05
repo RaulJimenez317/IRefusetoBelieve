@@ -16,6 +16,7 @@ public sealed class MansionPuzzleHUD : MonoBehaviour
     private void Awake()=>world=GetComponent<MansionPuzzleWorld>();
     private void OnGUI()
     {
+        if(MansionRoundUI.OwnsPresentation)return;
         if(world==null || !world.Ready || !world.IsObservedSurvivor && world.CodeTarget==null)return;
         float width=Mathf.Min(390,Screen.width*.43f);
         wrap ??=new GUIStyle(GUI.skin.label){wordWrap=true};

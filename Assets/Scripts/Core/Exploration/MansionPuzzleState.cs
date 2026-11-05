@@ -1,11 +1,17 @@
 using System;
-using System.Collections.Generic;
+using System.Linq;
 
 /// <summary>Round-owned rules. No Unity, input, UI or network dependency.</summary>
 public sealed class MansionPuzzleState
 {
     public enum Item { Key1, Key2, Key3, Hammer, Fuse, CodeNote }
-    private readonly HashSet<Item> inventory = new();
+    public const int Capacity = 3;
+    private readonly Item?[] slots = new Item?[Capacity];
+    public Item? Slot(int index) => index >= 0 && index < Capacity ? slots[index] : null;
+    public int Count => slots.Count(s => s.HasValue);
+    private bool CanCollect(Item item) => (int)item >= 0 && (int)item <= 5 && !Escaped && !Has(item)
+        && !(item == Item.Fuse && Powered) && !(item == Item.Key1 && safes[0])
+        && !(item == Item.Key2 && (!safes[0] || safes[1])) && !(item == Item.Key3 && !safes[1]);
     private readonly bool[] safes = new bool[2], boards = new bool[2], doors = new bool[2], codes = new bool[2];
     public string Code { get; }
     public bool Powered { get; private set; }
@@ -18,18 +24,36 @@ public sealed class MansionPuzzleState
         foreach (char c in code) if (c < '0' || c > '9') throw new ArgumentException("Digits only");
         Code = code;
     }
-    public bool Has(Item item) => inventory.Contains(item);
-    public bool Collect(Item item) => (int)item>=0 && (int)item<=5 && !Escaped && !(item == Item.Fuse && Powered)
-        && !(item == Item.Key2 && !safes[0]) && !(item == Item.Key3 && !safes[1]) && inventory.Add(item);
+    public bool Has(Item item) => slots.Any(s => s == item);
+    public bool Collect(Item item)
+    {
+        if (!CanCollect(item)) return false;
+        int index = Array.FindIndex(slots, s => !s.HasValue);
+        if (index < 0) return false;
+        slots[index] = item; return true;
+    }
+    // Physics and target validation precede this atomic slot mutation in the round adapter.
+    public bool Replace(int index, Item incoming)
+    {
+        if (index < 0 || index >= Capacity || !slots[index].HasValue || !CanCollect(incoming)) return false;
+        slots[index] = incoming; return true;
+    }
+    private bool Consume(Item item)
+    {
+        int index = Array.FindIndex(slots, s => s == item);
+        if (index < 0) return false;
+        slots[index] = null; return true;
+    }
     public bool SafeOpened(int index) => index >= 0 && index < 2 && safes[index];
     public bool OpenSafe(int index)
     {
         if (Escaped || index < 0 || index > 1 || safes[index] || !Has(index == 0 ? Item.Key1 : Item.Key2)) return false;
+        Consume(index == 0 ? Item.Key1 : Item.Key2);
         safes[index] = true; return true;
     }
     public bool InsertFuse()
     {
-        if (Escaped || Powered || !inventory.Remove(Item.Fuse)) return false;
+        if (Escaped || Powered || !Consume(Item.Fuse)) return false;
         Powered = true; return true;
     }
     public bool SubmitCode(int route, string code)
@@ -43,8 +67,7 @@ public sealed class MansionPuzzleState
         if (Escaped || route < 0 || route > 1 || boards[route] || !Has(Item.Hammer)) return false;
         boards[route] = true; return true;
     }
-    public bool SharedRequirements => safes[0] && safes[1] && Has(Item.Key1) && Has(Item.Key2)
-        && Has(Item.Key3) && Has(Item.CodeNote) && Powered;
+    public bool SharedRequirements => safes[0] && safes[1] && Has(Item.Key3) && Has(Item.CodeNote) && Powered;
     public bool DoorOpened(int route) => route >= 0 && route < 2 && doors[route];
     public bool OpenDoor(int route)
     {

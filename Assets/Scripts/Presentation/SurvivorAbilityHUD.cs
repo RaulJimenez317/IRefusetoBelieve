@@ -9,6 +9,7 @@ public sealed class SurvivorAbilityHUD : MonoBehaviour
     private void Awake() => ability = GetComponent<SurvivorAbilities>();
     private void OnGUI()
     {
+        if(MansionRoundUI.OwnsPresentation)return;
         if (ability.State == null) return;
         style ??= new GUIStyle(GUI.skin.box) { fontSize = 16, alignment = TextAnchor.MiddleCenter, wordWrap = true };
         var state = ability.State;

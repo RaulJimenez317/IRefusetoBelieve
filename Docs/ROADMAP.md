@@ -260,3 +260,16 @@ Una tarea solo se marcará como completada cuando se haya revisado el resultado 
 - [ ] Revisión humana del recorrido completo con ratón y teclado desde MainMenuScene; aprobar tiempos, legibilidad y entrega de controles.
 
 No se valida conexión de red, control simultáneo ni una partida humana completa. Las pruebas de flujo simulan los resultados de ronda mediante la API de SeriesState; las regresiones separadas ejercitan interacciones y reglas existentes. Ver `Docs/UI/FlujoInicioLocal.md`.
+
+### Días, inventario y HUD de ronda · 04/11/2026
+
+- [x] Inventario autoritativo de tres espacios y reemplazo explícito con colocación física segura, recuperación y persistencia entre días, comprobados automáticamente.
+- [x] Consumo de llaves 1 y 2 en las dos cajas existentes; llave 3 conservada para desbloqueos independientes. Cadena completa y ambas salidas verificadas en Play Mode automatizado.
+- [x] Ceremonias Día 1/2/3 coordinadas con el plazo de LocalCombatState, sin Día 4; diez anclas superiores dedicadas y retorno del monstruo, comprobados mediante física y conectividad.
+- [x] HUDs uGUI/TMP, reemplazo, teclado y cuatro resultados según rol; 44 capturas a cuatro resoluciones y comprobación automática de escalado y desbordamiento de texto.
+- [x] Regresiones ejecutadas: 206 comprobaciones nuevas, 184 de acertijos, 96 de flujo local y 80 de series, sin fallos.
+- [ ] Recorrer una serie completa con teclado/ratón, revisar encuadres en las diez anclas, probar todos los personajes y aprobar legibilidad/tiempos y las siete imágenes procesadas.
+- [ ] Validar un ejecutable Windows y, en la etapa futura, red con dos clientes. Esta entrega valida el Editor, no una compilación distribuible ni Photon.
+
+Detalle y evidencias: Docs/UI/RoundInterfaces.md. Los HUD anteriores se conservan como respaldo. No se movió ninguno de los 3.648 Transforms originales de la mansión.
+- Regresiones adicionales repetidas: 30/30 de habilidades de supervivientes y 67/67 de monstruo, sin fallos. Total de las seis suites de esta entrega: 663 comprobaciones aprobadas.

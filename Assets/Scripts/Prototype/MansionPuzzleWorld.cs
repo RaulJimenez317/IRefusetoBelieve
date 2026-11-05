@@ -20,10 +20,61 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     public MansionPuzzleTarget CodeTarget { get; private set; }
     public bool Allowed => Ready && combat != null && combat.CanSurvivorAct && !player.IsRestrained
         && !player.MovementLocked && !State.Escaped;
-    public bool IsObservedSurvivor => player != null && player.GetComponent<SurvivorInput>().enabled;
+    public bool IsObservedSurvivor => player != null && (player.GetComponent<SurvivorInput>().enabled || ReplacementTarget!=null);
     public MansionPuzzleState.Item Selected { get; private set; }
     private SurvivorInteractor interactor;
     private bool restoreInput;
+    private bool replacementRestoreInput;
+    public MansionPuzzleTarget ReplacementTarget { get; private set; }
+    public MansionPuzzleTarget[] Pickups => (MansionPuzzleTarget[])pickups.Clone();
+    public void SelectSlot(int index) { var item = State?.Slot(index); if(item.HasValue) Selected=item.Value; }
+    public void CancelReplacement()
+    {
+        ReplacementTarget=null;
+        if(replacementRestoreInput && combat.CanSurvivorAct && isActiveAndEnabled)player.GetComponent<SurvivorInput>().enabled=true;
+        replacementRestoreInput=false;
+    }
+    public bool ConfirmReplacement(int index)
+    {
+        var incoming=ReplacementTarget;
+        var outgoing=State?.Slot(index);
+        if(incoming==null || !outgoing.HasValue || !Allowed || !incoming.gameObject.activeInHierarchy || !Reach(incoming)) { CancelReplacement(); return false; }
+        var dropped=pickups.FirstOrDefault(p=>p.item==outgoing.Value);
+        if(dropped==null || !TryDropPose(dropped,out var position)) { Notice="No hay suelo seguro: intercambio cancelado"; CancelReplacement(); return false; }
+        if(!State.Replace(index,incoming.item)) { CancelReplacement();return false; }
+        // Reuse the unique original pickup, including safe rewards; no duplicate instances.
+        dropped.transform.SetParent(transform,true);
+        dropped.transform.SetPositionAndRotation(position,dropped.transform.rotation);
+        dropped.gameObject.SetActive(true);
+        incoming.gameObject.SetActive(false);
+        foreach(var point in points)if(point.Occupant==incoming)point.Occupant=null;
+        Selected=incoming.item;Notice="Objeto intercambiado";
+        CancelReplacement();return true;
+    }
+    private bool TryDropPose(MansionPuzzleTarget item,out Vector3 position)
+    {
+        position=default;
+        var origin=player.GetComponent<Rigidbody>().position;
+        // Exact exchange XZ. Only height changes to meet the real floor; never move an item elsewhere.
+        var capsule=player.GetComponent<CapsuleCollider>();
+        float bottom=origin.y+capsule.center.y-capsule.height*.5f;
+        var hits=Physics.RaycastAll(new Vector3(origin.x,bottom+.25f,origin.z),Vector3.down,.65f,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore).Where(h=>!MansionWalkability.Actor(h.collider) && h.normal.y>.95f).OrderByDescending(h=>h.point.y).ToArray();
+        if(hits.Length==0)return false;
+        Vector3 floor=hits[0].point;
+        Bounds bounds=new(item.transform.position,Vector3.zero);bool found=false;
+        foreach(var renderer in item.GetComponentsInChildren<Renderer>(true)) { if(!found){bounds=renderer.bounds;found=true;}else bounds.Encapsulate(renderer.bounds); }
+        if(!found)return false;
+        position=new Vector3(origin.x,floor.y+.015f+(item.transform.position.y-bounds.min.y),origin.z);
+        foreach(var offset in new[]{new Vector3(bounds.extents.x,0,0),new Vector3(-bounds.extents.x,0,0),new Vector3(0,0,bounds.extents.z),new Vector3(0,0,-bounds.extents.z)})
+            if(!Physics.Raycast(floor+offset+Vector3.up*.08f,Vector3.down,out var edge,.18f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) || edge.normal.y<.95f || Mathf.Abs(edge.point.y-floor.y)>.03f)return false;
+        Vector3 center=bounds.center+(position-item.transform.position);
+        foreach(var c in Physics.OverlapBox(center,bounds.extents+Vector3.one*.01f,Quaternion.identity,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide))
+            if(c!=hits[0].collider && !MansionWalkability.Actor(c) && !c.transform.IsChildOf(item.transform) && (ReplacementTarget==null || !c.transform.IsChildOf(ReplacementTarget.transform)))return false;
+        foreach(var other in pickups)
+            if(other!=item && other!=ReplacementTarget && other.gameObject.activeInHierarchy && Vector3.Distance(other.transform.position,position)<.5f)return false;
+        return true;
+    }
     private MansionPuzzleTarget[] pickups = Array.Empty<MansionPuzzleTarget>();
     private void Awake()
     {
@@ -120,18 +171,24 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     private void Select(float direction)
     {
         if (!Allowed) return;
-        var owned=Enum.GetValues(typeof(MansionPuzzleState.Item)).Cast<MansionPuzzleState.Item>().Where(State.Has).ToArray();
+        var owned=Enumerable.Range(0,MansionPuzzleState.Capacity).Select(State.Slot).Where(s=>s.HasValue).Select(s=>s.Value).ToArray();
         if(owned.Length==0)return; int index=Array.IndexOf(owned,Selected);
         Selected=owned[(index+(direction>0?1:owned.Length-1)+owned.Length)%owned.Length];
     }
     public bool TryUse(MansionPuzzleTarget target)
     {
-        if(!Allowed || !IsObservedSurvivor || CodeTarget!=null || target==null || !target.gameObject.activeInHierarchy || !Reach(target)
+        if(!Allowed || !IsObservedSurvivor || CodeTarget!=null || ReplacementTarget!=null || target==null || !target.gameObject.activeInHierarchy || !Reach(target)
             || (!mechanisms.Contains(target) && !pickups.Contains(target))) return false;
         bool success=false;
         switch(target.kind)
         {
             case MansionPuzzleTarget.Kind.Pickup:
+                if(State.Count==MansionPuzzleState.Capacity && !State.Has(target.item))
+                {
+                    ReplacementTarget=target;replacementRestoreInput=player.GetComponent<SurvivorInput>().enabled;
+                    player.GetComponent<SurvivorInput>().enabled=false;
+                    Notice="Elige el espacio que quieres reemplazar";return false;
+                }
                 success=State.Collect(target.item);
                 if(success) { target.gameObject.SetActive(false);foreach(var point in points)if(point.Occupant==target)point.Occupant=null;
                     Selected=target.item; Notice="Recogido: "+Name(target.item); } break;
@@ -207,6 +264,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     }
     private void Update()
     {
+        if(ReplacementTarget!=null && (!Allowed || !Reach(ReplacementTarget)))CancelReplacement();
         if(CodeTarget!=null && (!Allowed || !Reach(CodeTarget)))CloseCode();
         if(CodeTarget==null && restoreInput && combat.CanSurvivorAct)CloseCode();
     }

@@ -6,6 +6,7 @@ public sealed class MonsterHUD : MonoBehaviour
     private GUIStyle panel;
     private void OnGUI()
     {
+        if(MansionRoundUI.OwnsPresentation)return;
         var abilities = GetComponent<MonsterAbilities>(); var status = GetComponent<LocalMonsterStatus>();
         if (abilities == null || status == null) return;
         panel ??= new GUIStyle(GUI.skin.box) { wordWrap = true, alignment = TextAnchor.MiddleCenter };

@@ -14,6 +14,14 @@ public sealed class LocalCombatState
     private double _nextAttack;
     private double _protectedUntil;
     private double _resumeAt;
+    private bool advanceDay;
+    public int PresentedDay => Day + (Transitioning && advanceDay ? 1 : 0);
+    public double DayTransitionRemaining(double now) => Transitioning ? System.Math.Max(0,_resumeAt-now) : 0;
+    public void PresentFirstDay(double now)
+    {
+        if(Day!=1 || Captures!=0 || Transitioning || Winner!=Result.None)return;
+        Transitioning=true;advanceDay=false;_resumeAt=now+1.0;
+    }
 
     public bool CanAttack(double now) => CanAct && now >= _nextAttack;
     public bool TryAttack(double now, bool targetReachable, bool defended = false)
@@ -30,7 +38,7 @@ public sealed class LocalCombatState
         if (Captures == 3) Winner = Result.Monster;
         else
         {
-            Transitioning = true;
+            Transitioning = true; advanceDay=true;
             _resumeAt = now + 1.0;
         }
         return true;
@@ -42,7 +50,8 @@ public sealed class LocalCombatState
         if (!Transitioning || Winner != Result.None || now < _resumeAt) return false;
         Transitioning = false;
         HitsToday = 0;
-        Day++;
+        if(advanceDay) Day++;
+        advanceDay=false;
         return true;
     }
 

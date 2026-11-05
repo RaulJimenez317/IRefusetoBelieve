@@ -427,3 +427,17 @@ Al continuar desde el resultado de una ronda, `SeriesState.Continue` decide el i
 No existe control simultáneo de dos jugadores, autenticación ni sincronización de disponibilidad. La conexión futura a Photon debe sustituir el origen local de las solicitudes y estados, sin convertir las animaciones en autoridad de roles o resultados. La selección y la disponibilidad de esta etapa no demuestran networking.
 
 Validación del flujo conectado: `Tools > Local Match > 5 Run Connected UI Flow Checks` ejecuta las transiciones reales y botones en Play Mode, simula los resultados de ronda mediante la API de reglas y renderiza la UI a cuatro resoluciones. La última ejecución aprobó 96 comprobaciones. Se volvieron a ejecutar las suites existentes de serie (80) y mansión (180). No son partidas manuales ni pruebas de dos clientes. Informes y capturas en `Docs/UI/Previews` y `Logs`.
+
+## Días, bolsa de tres espacios y presentación de ronda — 04/11/2026
+
+Implementado en MansionEscapeScene sobre los sistemas existentes. LocalCombatState mantiene el único contador de días y el plazo de transición de un segundo; la presentación lee ese mismo plazo. Día 1 se presenta al comenzar; las dos primeras capturas presentan Día 2 y Día 3. La tercera finaliza la ronda sin Día 4.
+
+RoundDaySpawns utiliza diez anclas dedicadas, dos en cada una de cinco habitaciones superiores. Valida suelo, cápsula y conectividad con MansionWalkability. El superviviente cambia aleatoriamente de ancla cuando existen alternativas y el monstruo vuelve a su origen. Un fallo físico bloquea el inicio/reanudación. No se reutilizan soportes de objetos ni se mueven muebles.
+
+MansionPuzzleState es la única autoridad de inventario: tres espacios, sin colección paralela. Llave 1 y Llave 2 se consumen al abrir las dos cajas existentes; Llave 3 permanece para ambas puertas. SharedRequirements comprueba las cajas abiertas, energía, nota y llave final. Los teclados y puertas conservan sus estados independientes.
+
+MansionPuzzleWorld implementa selección y confirmación de reemplazo. Valida el suelo y el volumen del objeto saliente en el XZ exacto del intercambio; si no hay posición segura, cancela toda la operación. Reutiliza el objeto físico original, sin duplicarlo. Inventario, objetos soltados y mecanismos persisten entre días; se regeneran mediante la inicialización existente de cada ronda.
+
+MansionRoundUI y RoundUITheme presentan HUDs uGUI/TMP de ambos roles, tres espacios, recargas reales, munición, trampas, teclado, reemplazo y resultados según rol. Los HUD IMGUI permanecen como respaldo y se ocultan únicamente cuando la nueva presentación toma el control. Los resultados consultan SeriesState; no registran una segunda victoria. El flujo LocalStartFlow y sus reglas no se modifican.
+
+Ver Docs/UI/RoundInterfaces.md para archivos, recursos, pruebas, capturas y pasos manuales. Las pruebas automatizadas verifican reglas y componentes en Play Mode; queda pendiente la aprobación artística y el recorrido humano completo. No se implementa networking ni se acredita compatibilidad con dos clientes.

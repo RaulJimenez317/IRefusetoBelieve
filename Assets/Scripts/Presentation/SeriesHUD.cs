@@ -10,12 +10,14 @@ public sealed class SeriesHUD : MonoBehaviour
     private void Update()
     {
         if (Keyboard.current == null || session == null) return;
+        if(session.Puzzles!=null && (session.Puzzles.CodeTarget!=null || session.Puzzles.ReplacementTarget!=null))return;
         if (Keyboard.current.f1Key.wasPressedThisFrame) session.Observe(1);
         if (Keyboard.current.f2Key.wasPressedThisFrame) session.Observe(2);
         if (Keyboard.current.enterKey.wasPressedThisFrame) session.RequestOpponentAttack();
     }
     private void OnGUI()
     {
+        if(MansionRoundUI.OwnsPresentation)return;
         if (session == null) return;
         if (session.HasCharacterSelection)
         {
