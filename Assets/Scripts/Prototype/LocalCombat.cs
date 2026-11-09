@@ -63,6 +63,8 @@ public sealed class LocalCombat : MonoBehaviour
         var ability = GetComponent<SurvivorAbilities>();
         bool defended = reachable && State.CanAttack(Time.timeAsDouble) && ability != null && ability.TryDefend(blockable);
         bool hitApplied = State.TryAttack(Time.timeAsDouble, reachable, defended);
+        if(hitApplied && State.HitsToday>=2 && ability!=null && ability.AnimationSet!=null && ability.AnimationSet.death!=null)
+            State.ExtendCapturePresentation(Time.timeAsDouble,ability.AnimationSet.death.length+.12);
         ApplyMovementState();
         if (hitApplied) HitReceived?.Invoke();
     }

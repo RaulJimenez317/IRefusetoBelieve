@@ -23,6 +23,8 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     public bool IsObservedSurvivor => player != null && (player.GetComponent<SurvivorInput>().enabled || ReplacementTarget!=null);
     public MansionPuzzleState.Item Selected { get; private set; }
     private SurvivorInteractor interactor;
+    private Vector3 previousExitPosition;
+    private bool trackingExit;
     private bool restoreInput;
     private bool replacementRestoreInput;
     public MansionPuzzleTarget ReplacementTarget { get; private set; }
@@ -214,12 +216,38 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
             case MansionPuzzleTarget.Kind.Door:
                 success=State.OpenDoor(target.index);
                 if(success) foreach(var b in target.blockers)b.SetActive(false);
-                Notice=success?"Salida abierta: avanza y confirma el escape":!State.BoardBroken(target.index)?"Retira las tablas con el martillo":"Faltan llaves, cajas fuertes, energía o código"; break;
+                Notice=success?"Salida abierta: cruza la puerta para escapar":!State.BoardBroken(target.index)?"Retira las tablas con el martillo":"Faltan llaves, cajas fuertes, energía o código"; break;
             case MansionPuzzleTarget.Kind.Exit:
                 success=State.Escape(target.index);
-                if(success) { combat.State.FinishEscape(); Notice="Has escapado de la mansión"; } else Notice="Primero desbloquea esta salida"; break;
+                if(success) CompleteEscape(); else Notice="Primero desbloquea esta salida"; break;
         }
         return success;
+    }
+    private void CompleteEscape()
+    {
+        combat.State.FinishEscape();player.GetComponent<Rigidbody>().linearVelocity=Vector3.zero;
+        Notice="Has escapado de la mansión";
+    }
+    private void CheckExitCrossing()
+    {
+        if(player==null)return;
+        Vector3 current=player.GetComponent<Rigidbody>().position;
+        if(trackingExit && Allowed && (current-previousExitPosition).sqrMagnitude<2.25f)
+        foreach(var exit in mechanisms.Where(m=>m.kind==MansionPuzzleTarget.Kind.Exit && State.DoorOpened(m.index)))
+        {
+            // Existing approach-to-exit axis defines outward travel; no arbitrary world direction.
+            Vector3 outward=Vector3.ProjectOnPlane(exit.Point-exit.approach.position,Vector3.up).normalized;
+            if(outward.sqrMagnitude<.9f)continue;
+            Vector3 threshold=exit.Point-outward*.15f;
+            float before=Vector3.Dot(previousExitPosition-threshold,outward),after=Vector3.Dot(current-threshold,outward);
+            if(before>=0 || after<0 || Mathf.Abs(current.y-exit.Point.y)>.85f)continue;
+            Vector3 crossing=Vector3.Lerp(previousExitPosition,current,-before/(after-before));
+            if(Vector3.ProjectOnPlane(crossing-threshold,Vector3.up).sqrMagnitude>1.1f*1.1f)continue;
+            if(Physics.RaycastAll(previousExitPosition,(current-previousExitPosition).normalized,Vector3.Distance(previousExitPosition,current),
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore).Any(h=>!MansionWalkability.Actor(h.collider)))continue;
+            if(State.Escape(exit.index)){CompleteEscape();break;}
+        }
+        previousExitPosition=current;trackingExit=true;
     }
     private void OpenCode(MansionPuzzleTarget target)
     {
@@ -264,6 +292,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     }
     private void Update()
     {
+        CheckExitCrossing();
         if(ReplacementTarget!=null && (!Allowed || !Reach(ReplacementTarget)))CancelReplacement();
         if(CodeTarget!=null && (!Allowed || !Reach(CodeTarget)))CloseCode();
         if(CodeTarget==null && restoreInput && combat.CanSurvivorAct)CloseCode();

@@ -185,7 +185,7 @@ public static class LocalSeriesChecks
             for (int hit = 0; hit < 2; hit++)
             {
                 monster.position = target.position + Vector3.forward * 1.2f; monster.linearVelocity = Vector3.zero; Physics.SyncTransforms();
-                yield return Wait(0.12f); combat.TryAttack(false); yield return Wait(1.35f);
+                yield return Wait(0.12f); combat.TryAttack(false); yield return Wait(Mathf.Max(1.4f,(float)combat.State.DayTransitionRemaining(Time.timeAsDouble)+.15f));
             }
             Check(combat.State.Captures == day + 1, "existing combat capture " + (day + 1));
         }

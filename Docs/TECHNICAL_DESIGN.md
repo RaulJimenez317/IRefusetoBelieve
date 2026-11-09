@@ -441,3 +441,39 @@ MansionPuzzleWorld implementa selección y confirmación de reemplazo. Valida el
 MansionRoundUI y RoundUITheme presentan HUDs uGUI/TMP de ambos roles, tres espacios, recargas reales, munición, trampas, teclado, reemplazo y resultados según rol. Los HUD IMGUI permanecen como respaldo y se ocultan únicamente cuando la nueva presentación toma el control. Los resultados consultan SeriesState; no registran una segunda victoria. El flujo LocalStartFlow y sus reglas no se modifican.
 
 Ver Docs/UI/RoundInterfaces.md para archivos, recursos, pruebas, capturas y pasos manuales. Las pruebas automatizadas verifican reglas y componentes en Play Mode; queda pendiente la aprobación artística y el recorrido humano completo. No se implementa networking ni se acredita compatibilidad con dos clientes.
+
+## Corrección de HUD y cruce de salida — 08/11/2026
+
+MansionRoundUI ancla los tres espacios abajo a la derecha y las habilidades circulares abajo a la izquierda; muestra una lista breve de objetivos arriba y retira los contadores de capturas/golpes. El relleno radial consulta las recargas reales. Las indicaciones contextuales son blancas.
+
+LocalCombatState mantiene un único plazo: tras una captura, pausa de 1,2 s y tarjeta de 3 s; Día 1 dura 3 s. Los controles siguen bloqueados por la misma autoridad. No cambia daño, captura, victoria ni persistencia.
+
+MansionPuzzleWorld detecta el cruce hacia fuera por cada umbral existente, sobre el suelo, antes del borde exterior sin soporte. Solo una puerta ya abierta admite escape; el segmento debe estar libre, dentro del ancho/altura del vano y no ser un teletransporte. Utiliza el mismo State.Escape y FinishEscape y detiene la velocidad; la serie registra un solo resultado. Se conserva el método de clic para compatibilidad de herramientas. No se modifican las escenas ni la arquitectura de la casa.
+
+Ver Docs/UI/HUDCorrections.md para auditoría física, archivos y resultados. La prueba nueva usa W virtual y Rigidbody para los tres perfiles por ambas puertas. No sustituye una partida humana completa.
+
+## Pulido de HUD y presentación del portal — 08/11/2026
+
+MansionRoundUI reutiliza los recursos aprobados para placas de objetivos, marcador de dos jugadores, día y destinos de portal. El marcador lee nombres del coordinador local y victorias/ronda de SeriesState. La paleta introduce carbón frío, borgoña, oro moderado y verde espectral reservado al portal/completados. El inventario y las habilidades conservan sus esquinas y los avisos de interacción siguen blancos.
+
+PortalZoneGlyph dibuja cuatro siluetas vectoriales originales en uGUI. MonsterAbilities expone únicamente IsPortalCasting y PendingPortalZone como datos de lectura: la UI muestra el destino comprometido mientras se abre el portal, aunque cambie SelectedZone. No se alteran autoridad, controles, destinos, tiempos ni validadores físicos.
+
+Ver Docs/UI/HUDArtPolish.md. Validación repetida: 291 comprobaciones del HUD/ronda y 67 del monstruo sin fallos; 52 capturas finales en cuatro resoluciones y revisión visual de ambos roles y la apertura del portal. La aprobación artística y prueba humana siguen pendientes; no hay build ni networking acreditados.
+
+## Captura con Death y selector inferior derecho — 08/11/2026
+
+El selector de destinos conserva sus recursos y comportamiento, anclado ahora a la esquina inferior derecha; el inventario del otro rol ocupa la misma región y las habilidades permanecen a la izquierda.
+
+SurvivorDeathSetup añade un estado Death y el bool Captured a la capa Abilities del controlador compartido. Sus transiciones tienen prioridad sobre Hit y habilidades; los tres Override Controllers añaden únicamente su propio clip Death. Se verificó la conservación de las trece asignaciones anteriores por personaje, incluida WalkNew.
+
+LocalCombat decide el plazo a partir del clip al aplicar el segundo impacto. LocalCombatState conserva un único deadline: pausa de max(1,2 s, Death.length + 0,12 s) seguida de la tarjeta de tres segundos. SurvivorAbilityPresentation solo representa la captura y mantiene la pose final durante la tarjeta. En la tercera captura se registra la victoria inmediatamente; MansionRoundUI difiere únicamente su presentación hasta completar Death. No hay Día 4 ni cambios de daño, heridas, protecciones o resultados.
+
+Pruebas y limitaciones visuales: Docs/UI/CaptureDeath.md. Verificados clips y huesos de los tres perfiles mediante Play Mode automatizado; queda pendiente la evaluación humana de contacto/encuadre. No se guardaron escenas ni se alteraron FBX o rigs.
+
+## Death apoyada y cierre visual de salidas — 08/11/2026
+
+Los tres Death importaban Root Transform Position Y sin Bake Into Pose, extrayendo la caída vertical que el Rigidbody no aplicaba al usar Root Motion apagado. Prueba controlada primero en Duelista y auditorías iguales antes/después confirmaron la causa. Se activa lockRootHeightY mediante ModelImporter en Duelista, YoungBoy y Police, conservando rig, Avatar, duración, offsets y demás clips. La caída pasa a la pose sin mover el objeto físico.
+
+MansionEscapeScene añade dos antecámaras pequeñas tras los umbrales existentes: anchura libre 4 m, fondo 5 m, altura 3,2 m, suelo/paredes/techo con colisiones y una luz tenue cálida sin sombras por ruta. Usa dos copias oscuras de materiales ya importados. No cambia progresión, requisitos ni victoria. Los prf_lock_01 identificados como herrajes de esas puertas se incluyen en el mismo conjunto que se oculta al abrirlas, evitando piezas suspendidas.
+
+El configurador comprobó que los 10.454 Transforms originales conservaran posición, rotación y escala. Los mecanismos y muebles no se reubicaron. Ver Docs/UI/ExitAntechambersAndDeath.md y los informes Logs/DeathGrounding-*.txt y ExitAntechamberAuthoring.txt. La validación distingue muestras de esqueleto, física real y capturas de cámaras temporales de una partida humana completa.

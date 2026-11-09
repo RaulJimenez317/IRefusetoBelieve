@@ -273,3 +273,45 @@ No se valida conexión de red, control simultáneo ni una partida humana complet
 
 Detalle y evidencias: Docs/UI/RoundInterfaces.md. Los HUD anteriores se conservan como respaldo. No se movió ninguno de los 3.648 Transforms originales de la mansión.
 - Regresiones adicionales repetidas: 30/30 de habilidades de supervivientes y 67/67 de monstruo, sin fallos. Total de las seis suites de esta entrega: 663 comprobaciones aprobadas.
+
+### HUD, duración de día y escape físico · 08/11/2026
+
+- [x] Tres espacios abajo a la derecha; habilidades circulares abajo a la izquierda para ambos roles, objetivos arriba y mensajes de recogida blancos. Capturas y comprobaciones de límites de pantalla en cuatro resoluciones.
+- [x] Pausa de captura de 1,2 s y tarjetas de 3 s bajo un único plazo de LocalCombatState, sin Día 4 ni cambios en las reglas de daño.
+- [x] Escapar caminando por cualquiera de los dos umbrales, sin clic adicional y sobre el suelo existente: 48 comprobaciones con los tres perfiles y ambas salidas.
+- [x] Regresiones repetidas: interfaz/días/inventario 258, acertijos 184 y habilidades 30, sin fallos.
+- [ ] Aprobación humana de composición, tamaño de iconos y duración de pausa/tarjetas; partida completa con teclado/ratón desde el menú y revisión en el monitor del usuario.
+
+Detalle: Docs/UI/HUDCorrections.md. No se alteró ninguna escena ni distribución de muebles. Los recursos nuevos de armas, portales, trampas y música del usuario se conservaron sin modificaciones.
+- [x] Regresión de series repetida: 80/80; las cinco suites de este bloque suman 600 comprobaciones aprobadas sin fallos.
+
+### Placas de HUD y destinos de portal · 08/11/2026
+
+- [x] Dar identidad propia a objetivos, marcador y día con recursos aprobados; mantener inventario y habilidades periféricos y paleta coherente.
+- [x] Mostrar cuatro destinos de portal con siluetas, teclas y selección destacada; durante la apertura representar la llegada comprometida, sin cambiar la mecánica.
+- [x] Repetir pruebas: HUD/ronda 291/291 y monstruo 67/67; generar 52 capturas finales en cuatro resoluciones y comprobar texto y escalado.
+- [ ] Revisión artística y de legibilidad en juego por el usuario, en su monitor y durante una partida humana completa.
+
+Detalle, capturas y archivos: Docs/UI/HUDArtPolish.md. No se modificaron escenas ni menús aprobados.
+
+### Death durante captura y selector derecho · 08/11/2026
+
+- [x] Reubicar el selector de portal abajo a la derecha conservando diseño, teclas y datos; comprobar anclaje y límites en cuatro resoluciones.
+- [x] Conectar Death propio de los tres supervivientes mediante un estado compartido con prioridad; conservar las trece asignaciones previas de cada override, WalkNew incluido.
+- [x] Coordinar la pausa con la duración real del clip bajo el reloj de combate, mantener la tarjeta tres segundos y diferir la presentación final sin retrasar el registro de victoria.
+- [x] Repetir verificaciones: impactos/Death 45, interfaz/ronda 306, habilidades 30 y acertijos 184, sin fallos.
+- [ ] Revisión humana de caída/contacto, encuadre junto a obstáculos, captura estando agachado y ritmo de los cambios de día.
+
+Detalle y archivos: Docs/UI/CaptureDeath.md. Se conservan las modificaciones manuales previas de escena y recursos.
+- [x] Regresión de series repetida: 80/80. Las cinco suites de este bloque suman 645 comprobaciones aprobadas sin fallos.
+
+### Apoyo de Death y antecámaras · 08/11/2026
+
+- [x] Corregir Root Transform Y de los tres Death con una prueba controlada de Duelista y mediciones antes/después; mantener Root Motion apagado y conservar Avatars/rigs.
+- [x] Verificar caída y cadera cerca del suelo con clips y esqueleto reales de los tres personajes; capturar sus poses finales desde una cámara de prueba.
+- [x] Añadir las dos pequeñas antecámaras con suelo continuo, techo, paredes y luz tenue; conservar todos los Transforms originales y las reglas de escape.
+- [x] Vincular los herrajes existentes a la apertura de su puerta para evitar piezas flotantes; comprobar cierre visual del fondo y ambas rutas.
+- [ ] Revisión humana de Death en escaleras/desniveles, contacto fino de manos/ropa, y aprobación de la iluminación de las dos salas en el monitor del usuario.
+
+Evidencias y archivos: Docs/UI/ExitAntechambersAndDeath.md. No se generan builds Windows ni pruebas de red en este bloque.
+- [x] Regresiones finales repetidas con la escena terminada: Death/impactos 48, interfaz/ronda 340, escape caminando 48 y acertijos 184; total 720 aprobadas sin fallos.

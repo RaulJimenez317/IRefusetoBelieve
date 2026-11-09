@@ -22,6 +22,8 @@ public sealed class MonsterAbilities : MonoBehaviour
     private int pending; // 0 none, 1 portal, 2 placement
     public int SelectedZone { get; private set; }
     public string Notice { get; private set; } = "";
+    public bool IsPortalCasting => pending == 1;
+    public int PendingPortalZone => pendingDestination != null ? (int)pendingDestination.zone : -1;
     public bool IsBusy => pending != 0;
     public bool Allowed => isActiveAndEnabled && motor.CanAct && !GetComponent<MonsterAttack>().Presenting;
     public float PortalRemaining => (float)System.Math.Max(0, portalReady - Time.timeAsDouble);

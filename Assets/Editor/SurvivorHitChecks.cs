@@ -57,6 +57,34 @@ public static class SurvivorHitChecks
         while(Time.timeAsDouble<end){pose.Capture();yield return null;}
         Check(pose.Moving && animator.GetCurrentAnimatorStateInfo(layer).normalizedTime>time && !animator.applyRootMotion,label+" final skeleton moves and clip advances without root motion");
     }
+    private static IEnumerator SampleDeath(string label)
+    {
+        yield return Wait(.08f);int layer=animator.GetLayerIndex("Abilities");
+        Check(animator.GetCurrentAnimatorStateInfo(layer).IsName("Death")&&animator.GetCurrentAnimatorClipInfo(layer).Any(c=>c.clip==ability.AnimationSet.death)&&animator.GetLayerWeight(layer)>.99f,label+" actual own Death clip overrides hit and abilities");
+        Check(!combat.State.ShowingDayCard(Time.timeAsDouble)&&combat.State.CaptureVisualRemaining(Time.timeAsDouble)>=ability.AnimationSet.death.length-.2,label+" death has enough authority time before day card");
+        var pose=new SurvivorPoseSample(animator);var start=player.GetComponent<Rigidbody>().position;bool stayed=true;
+        while(combat.State.CaptureVisualRemaining(Time.timeAsDouble)>.04)
+        {stayed&=animator.GetCurrentAnimatorStateInfo(layer).IsName("Death")&&!combat.State.ShowingDayCard(Time.timeAsDouble);pose.Capture();yield return null;}
+        Check(stayed&&pose.Moving&&pose.Finite&&animator.GetCurrentAnimatorStateInfo(layer).normalizedTime>=.95f,label+" rendered joints move and full death completes before card");
+        var capsule=player.GetComponent<CapsuleCollider>();float floorY=player.GetComponent<Rigidbody>().position.y+capsule.center.y-capsule.height*.5f;
+        float hipsY=animator.GetBoneTransform(HumanBodyBones.Hips).position.y;
+        Check(hipsY-floorY<.5f&&hipsY-floorY>.05f,label+" fallen hips stay near actual floor instead of floating at standing height: "+(hipsY-floorY).ToString("0.000"));
+        yield return SnapshotGroundedDeath(label);
+        Check(!animator.applyRootMotion&&Vector3.ProjectOnPlane(player.GetComponent<Rigidbody>().position-start,Vector3.up).magnitude<.03f&&player.GetComponent<LocalPlayerMovement>().MovementLocked,label+" death cannot move physics or restore controls");
+        while(!combat.State.ShowingDayCard(Time.timeAsDouble))yield return null;
+        Check(combat.State.Day==1&&combat.State.Transitioning&&animator.GetCurrentAnimatorStateInfo(layer).IsName("Death"),label+" card holds final death pose without resetting day early");
+        while(combat.State.Transitioning)yield return null;yield return Wait(.15f);
+    }
+    private static IEnumerator SnapshotGroundedDeath(string label)
+    {
+        float scale=Time.timeScale;Time.timeScale=0;var camera=Camera.main;var follow=camera.GetComponent<FollowCamera>();bool enabled=follow!=null&&follow.enabled;if(follow!=null)follow.enabled=false;
+        var position=camera.transform.position;var rotation=camera.transform.rotation;var target=camera.targetTexture;
+        var focus=player.GetComponent<Rigidbody>().position-Vector3.up*.7f;camera.transform.position=focus+new Vector3(3,1.6f,-3.4f);camera.transform.LookAt(focus);
+        var rt=new RenderTexture(1920,1080,24);camera.targetTexture=rt;yield return null;camera.Render();var active=RenderTexture.active;RenderTexture.active=rt;
+        var image=new Texture2D(1920,1080,TextureFormat.RGB24,false);image.ReadPixels(new Rect(0,0,1920,1080),0,0);image.Apply();
+        File.WriteAllBytes("Docs/UI/Previews/GroundedDeath-"+label.Split(' ')[0]+"-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff")+".png",image.EncodeToPNG());
+        RenderTexture.active=active;camera.targetTexture=target;rt.Release();UnityEngine.Object.Destroy(image);UnityEngine.Object.Destroy(rt);camera.transform.SetPositionAndRotation(position,rotation);if(follow!=null)follow.enabled=enabled;Time.timeScale=scale;
+    }
     private static IEnumerator Suite()
     {
         foreach(string name in new[]{"Duelista","YoungBoy","police"})
@@ -78,7 +106,7 @@ public static class SurvivorHitChecks
             Check(animator.GetLayerWeight(animator.GetLayerIndex("Abilities"))<.001f && animator.GetCurrentAnimatorStateInfo(0).IsName("Injured Idle"),name+" hit releases layer and returns to injured locomotion without resuming old ability");
             yield return Wait(1.4f);monster.position=body.position+Vector3.forward*1.2f;Physics.SyncTransforms();combat.TryAttack(false);
             Check(events==2 && combat.State.Captures==1 && combat.State.Transitioning,name+" second valid hit preserves immediate capture rules");
-            yield return SampleHit(name+" capture impact");yield return Wait(1.1f);
+            yield return SampleDeath(name+" capture");
             Check(combat.State.Day==2 && combat.State.HitsToday==0 && combat.State.Wounded && !player.GetComponent<SurvivorAbilityPresentation>().ReactingToHit
                 && animator.GetLayerWeight(animator.GetLayerIndex("Abilities"))<.001f,name+" new day cancels old hit and retains wound");
             if(name=="Duelista")

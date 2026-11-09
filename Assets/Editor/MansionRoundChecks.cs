@@ -9,6 +9,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 [InitializeOnLoad]
 public static class MansionRoundChecks
@@ -16,6 +18,8 @@ public static class MansionRoundChecks
     private const string Pending="MansionRoundChecks.Pending";
     private static readonly Stack<IEnumerator> stack=new();
     private static readonly System.Text.StringBuilder report=new();
+    private static string captureRun;
+    private static Keyboard portalKeys;
     private static LocalSeriesSession session;
     private static MansionPuzzleWorld world;
     private static readonly string[] screens={"1280x720","1920x1080","2560x1440","3440x1440"};
@@ -39,7 +43,7 @@ public static class MansionRoundChecks
         if(!condition)throw new InvalidOperationException(label);
     }
     private static IEnumerator Wait(float seconds) { double end=Time.timeAsDouble+seconds;while(Time.timeAsDouble<end)yield return null; }
-    private static void Begin(){report.Clear();stack.Clear();stack.Push(Suite());EditorApplication.update+=Tick;}
+    private static void Begin(){captureRun=DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff");EditorWindow.GetWindow(typeof(Editor).Assembly.GetType("UnityEditor.GameView")).Focus();report.Clear();stack.Clear();stack.Push(Suite());EditorApplication.update+=Tick;}
     private static MansionPuzzleTarget Item(MansionPuzzleState.Item item)=>world.Pickups.Single(p=>p.item==item);
     private static MansionPuzzleTarget Mechanism(MansionPuzzleTarget.Kind kind,int route=0)=>world.mechanisms.Single(m=>m.kind==kind && m.index==route);
     private static IEnumerator Approach(MansionPuzzleTarget target)
@@ -77,11 +81,22 @@ public static class MansionRoundChecks
             if(hit==1 && world.combat.State.Transitioning)
             {
                 Check(!world.combat.CanSurvivorAct && world.combat.State.PresentedDay==world.combat.State.Captures+1,"capture ceremony blocks gameplay and presents next actual day");
+                if(session.State.Round==1 && world.combat.State.Day==1)
+                {
+                    yield return Wait(world.player.GetComponent<SurvivorAbilities>().AnimationSet.death.length*.75f);
+                    Check(!world.combat.State.ShowingDayCard(Time.timeAsDouble)&&world.player.GetComponent<SurvivorAbilityPresentation>().Captured,"mansion exposes death animation before next day card");
+                    yield return CaptureUI("CaptureDeath");
+                }
                 Time.timeScale=0;
                 typeof(LocalCombatState).GetField("_resumeAt",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(world.combat.State,Time.timeAsDouble+.7);
                 yield return CaptureUI("Day"+world.combat.State.PresentedDay);Time.timeScale=1;
             }
-            yield return Wait(1.4f);
+            if(hit==1 && world.combat.State.Winner==LocalCombatState.Result.Monster)
+            {
+                yield return Wait(.08f);
+                Check(!world.combat.State.CanAct&&world.combat.State.CaptureVisualRemaining(Time.timeAsDouble)>0&&!GameObject.Find("Outcome artwork"),"final capture records winner but exposes death before result card");
+            }
+            yield return Wait(Mathf.Max(1.4f,(float)world.combat.State.CaptureVisualRemaining(Time.timeAsDouble)+.15f));
         }
     }
     private static IEnumerator Suite()
@@ -95,9 +110,9 @@ public static class MansionRoundChecks
             UnityEngine.Object.Destroy(texture);
         }
         var dayRules=new LocalCombatState();dayRules.PresentFirstDay(100);
-        Check(!dayRules.CanAct && dayRules.PresentedDay==1 && !dayRules.Advance(100.99) && dayRules.Advance(101) && dayRules.Day==1,"one authority deadline presents Day 1 without incrementing day");
-        dayRules.TryAttack(102,true);dayRules.TryAttack(103.3,true);
-        Check(dayRules.PresentedDay==2 && !dayRules.Advance(104.29) && dayRules.Advance(104.3) && dayRules.Day==2,"capture retains the original one-second authority deadline");
+        Check(!dayRules.CanAct && dayRules.PresentedDay==1 && !dayRules.Advance(102.99) && dayRules.Advance(103) && dayRules.Day==1,"one authority deadline presents Day 1 without incrementing day");
+        dayRules.TryAttack(104,true);dayRules.TryAttack(105.3,true);
+        Check(dayRules.PresentedDay==2 && !dayRules.ShowingDayCard(106.49) && dayRules.ShowingDayCard(106.51) && !dayRules.Advance(109.49) && dayRules.Advance(109.5) && dayRules.Day==2,"capture pause and three-second card share one authority deadline");
         var rules=new MansionPuzzleState("1234");
         Check(rules.Collect(MansionPuzzleState.Item.Key1)&&rules.OpenSafe(0)&&!rules.Has(MansionPuzzleState.Item.Key1),"safe 1 consumes key 1");
         Check(rules.Collect(MansionPuzzleState.Item.Key2)&&rules.OpenSafe(1)&&!rules.Has(MansionPuzzleState.Item.Key2),"safe 2 consumes key 2");
@@ -152,20 +167,58 @@ public static class MansionRoundChecks
             if(r==0)yield return CaptureUI("Keypad");
             Check(world.SubmitCode(world.State.Code),"correct note code route "+r);yield return Use(Mechanism(MansionPuzzleTarget.Kind.Door,r));
             if(r==0)Check(!world.State.CodeAccepted(1)&&!world.State.DoorOpened(1),"main route does not unlock basement");
+            yield return CaptureExitRoom(r);
+
         }
         yield return Use(Mechanism(MansionPuzzleTarget.Kind.Exit));yield return Wait(.1f);
         Check(session.State.Current==SeriesState.Phase.RoundResult&&session.State.Results.Count==1,"escape result recorded once through existing series authority");
         Check(GameObject.Find("Outcome artwork").GetComponent<Image>().sprite==MansionRoundUI.Instance.theme.outcomes[3],"actual survivor victory sprite");
         yield return CaptureUI("SurvivorVictory");
         UnityEngine.Object.FindObjectsByType<Button>().Single(b=>b.name=="Ver otro jugador").onClick.Invoke();yield return null;Check(GameObject.Find("Outcome artwork").GetComponent<Image>().sprite==MansionRoundUI.Instance.theme.outcomes[0],"actual monster defeat sprite");yield return CaptureUI("MonsterDefeat");
-        var old=world;session.Advance();session.Advance();session.Advance();world=session.Puzzles;yield return Wait(1.3f);
+        var old=world;session.Advance();session.Advance();session.Advance();world=session.Puzzles;yield return Wait(3.3f);
         Check(old==null &&world.State.Count==0&&!world.State.Powered&&!world.State.SafeOpened(0)&&world.Pickups.Length==6,"new round discards dropped world and resets inventory/mechanisms");
         session.Observe(3-session.State.SurvivorPlayer);yield return CaptureUI("MonsterHUD");
+        var destinationRect=MansionRoundUI.Instance.transform.Find("Mansion round Canvas/Role HUD/Monster HUD/Portal destinations").GetComponent<RectTransform>();
+        Check(destinationRect.anchorMin==new Vector2(1,0)&&destinationRect.anchorMax==new Vector2(1,0)&&destinationRect.anchoredPosition.x<0&&destinationRect.anchoredPosition.y>0,"portal destinations remain anchored bottom right like survivor inventory");
+
+        Canvas.ForceUpdateCanvases();
+        var glyphs=MansionRoundUI.Instance.GetComponentsInChildren<PortalZoneGlyph>();
+        Check(glyphs.Length==4&&glyphs.All(g=>{var mesh=g.canvasRenderer.GetMesh();return mesh!=null&&mesh.vertexCount>0;}),"four destination silhouettes have submitted visible UI geometry");
+        var scoreboard=MansionRoundUI.Instance.transform.Find("Mansion round Canvas/Role HUD/Series scoreboard");
+        Check(scoreboard!=null&&scoreboard.GetComponentsInChildren<TMP_Text>().Any(t=>t.text==session.State.Wins(1).ToString())&&scoreboard.GetComponentsInChildren<TMP_Text>().Any(t=>t.text==session.State.Wins(2).ToString()),"ceremonial scoreboard reads actual series wins");
+        var portal=session.RoundInstance.GetComponentInChildren<MonsterAbilities>();portalKeys=InputSystem.AddDevice<Keyboard>("Portal UI test keyboard");
+        for(int zone=0;zone<4;zone++)
+        {
+            InputSystem.QueueStateEvent(portalKeys,new KeyboardState((Key)((int)Key.Digit1+zone)));yield return Wait(.12f);
+            Check(portal.SelectedZone==zone&&MansionRoundUI.Instance.DisplayedPortalZone==zone,"numeric zone selection updates visual tile "+zone);
+            InputSystem.QueueStateEvent(portalKeys,new KeyboardState());yield return Wait(.06f);
+        }
+        InputSystem.QueueStateEvent(portalKeys,new KeyboardState(Key.Digit3));yield return Wait(.12f);InputSystem.QueueStateEvent(portalKeys,new KeyboardState());yield return Wait(.08f);
+        Check(portal.TryPortal(2),"existing garden portal starts without changed ability rules");yield return Wait(.12f);
+        InputSystem.QueueStateEvent(portalKeys,new KeyboardState(Key.Digit4));yield return Wait(.12f);InputSystem.QueueStateEvent(portalKeys,new KeyboardState());
+        Check(portal.SelectedZone==3&&portal.PendingPortalZone==2&&MansionRoundUI.Instance.DisplayingPortalCast&&MansionRoundUI.Instance.DisplayedPortalZone==2,"cast highlights actual committed arrival even if next selection changes");
+        yield return CaptureUI("PortalCast");yield return Wait(1.2f);
+        Check(!portal.IsPortalCasting&&portal.PortalRemaining>0&&!MansionRoundUI.Instance.DisplayingPortalCast&&MansionRoundUI.Instance.DisplayedPortalZone==3,"portal arrival resumes selected tile and real cooldown");
+        yield return CaptureUI("PortalDestination");InputSystem.RemoveDevice(portalKeys);portalKeys=null;
+
         for(int i=0;i<3;i++) {yield return Capture();Check(world.combat.State.Day==Math.Min(i+2,3),"no Day 4 after capture "+(i+1));}
         Check(session.State.Current==SeriesState.Phase.RoundResult&&session.State.Results.Count==2,"three captures record one monster victory");
         yield return Wait(.1f);Check(GameObject.Find("Outcome artwork").GetComponent<Image>().sprite==MansionRoundUI.Instance.theme.outcomes[1],"actual monster victory sprite");
         yield return CaptureUI("MonsterVictory");
         UnityEngine.Object.FindObjectsByType<Button>().Single(b=>b.name=="Ver otro jugador").onClick.Invoke();yield return null;Check(GameObject.Find("Outcome artwork").GetComponent<Image>().sprite==MansionRoundUI.Instance.theme.outcomes[2],"actual survivor defeat sprite");yield return CaptureUI("SurvivorDefeat");
+    }
+    private static IEnumerator CaptureExitRoom(int route)
+    {
+        Check(Mechanism(MansionPuzzleTarget.Kind.Door,route).blockers.Length>=2&&Mechanism(MansionPuzzleTarget.Kind.Door,route).blockers.All(g=>!g.activeSelf),"exit "+route+" opened leaf and its explicit lock hardware disappear together");
+        var exit=Mechanism(MansionPuzzleTarget.Kind.Exit,route);var outward=Vector3.ProjectOnPlane(exit.Point-exit.approach.position,Vector3.up).normalized;
+        var camera=Camera.main;var follow=camera.GetComponent<FollowCamera>();bool enabled=follow.enabled;var position=camera.transform.position;var rotation=camera.transform.rotation;follow.enabled=false;
+        Vector3 floor=new Vector3(exit.Point.x,exit.approach.position.y,exit.Point.z);
+        camera.transform.position=floor-outward*2.4f+Vector3.Cross(Vector3.up,outward)*.7f+Vector3.up*1.65f;camera.transform.LookAt(floor+outward*2.5f+Vector3.up*1.2f);
+        Physics.SyncTransforms();
+        foreach(float d in new[]{.5f,2f,4f})
+            Check(Physics.Raycast(floor+outward*d+Vector3.up*.3f,Vector3.down,out var support,.5f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&Mathf.Abs(support.point.y-floor.y)<.03f,"exit "+route+" new room continuous physical floor at "+d+"m");
+        Check(Physics.Raycast(floor+Vector3.up*1.5f,outward,out var end,6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&end.collider.name=="Dark end wall","exit "+route+" sightline ends at room wall instead of void");
+        yield return CaptureUI(route==0?"AntechamberMain":"AntechamberBasement");camera.transform.SetPositionAndRotation(position,rotation);follow.enabled=enabled;
     }
     private static IEnumerator CaptureUI(string name)
     {
@@ -180,9 +233,13 @@ public static class MansionRoundChecks
             var labels=canvas.GetComponentsInChildren<TMP_Text>().Where(t=>t.gameObject.activeInHierarchy).ToArray();
             foreach(var label in labels)label.ForceMeshUpdate();
             Check(labels.All(t=>!t.isTextOverflowing),name+" text fits "+screen+" "+string.Join(",",labels.Where(t=>t.isTextOverflowing).Select(t=>t.text)));
+            Check(labels.All(t=>{var corners=new Vector3[4];t.rectTransform.GetWorldCorners(corners);return corners.All(c=>{var pixel=RectTransformUtility.WorldToScreenPoint(camera,c);return pixel.x>=-1&&pixel.x<=w+1&&pixel.y>=-1&&pixel.y<=h+1;});}),name+" text inside viewport "+screen);
             Check(Mathf.Abs(canvas.scaleFactor-Mathf.Min(w/1280f,h/720f))<.015f,name+" responsive scaler "+screen);var previous=RenderTexture.active;RenderTexture.active=rt;
             var image=new Texture2D(w,h,TextureFormat.RGB24,false);image.ReadPixels(new Rect(0,0,w,h),0,0);image.Apply();
-            File.WriteAllBytes("Docs/UI/Previews/Round-"+name+"-"+screen+".png",image.EncodeToPNG());
+            string path="Docs/UI/Previews/HUDArtFinal-"+name+"-"+screen+".png";
+            // Never overwrite a preview that may still be memory-mapped by a viewer.
+            if(File.Exists(path))path="Docs/UI/Previews/HUDArtFinal-"+name+"-"+screen+"-"+captureRun+".png";
+            File.WriteAllBytes(path,image.EncodeToPNG());
             RenderTexture.active=previous;UnityEngine.Object.Destroy(image);camera.targetTexture=null;rt.Release();UnityEngine.Object.Destroy(rt);
         }
         canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.worldCamera=null;camera.targetTexture=originalTarget;Time.timeScale=oldScale;
@@ -192,5 +249,5 @@ public static class MansionRoundChecks
         try {if(stack.Count==0){Finish();return;}var e=stack.Peek();if(!e.MoveNext())stack.Pop();else if(e.Current is IEnumerator nested)stack.Push(nested);}
         catch(Exception e){report.AppendLine("FAIL "+e);File.WriteAllText("Logs/MansionRoundChecks.txt",report.ToString());Finish();}
     }
-    private static void Finish(){Time.timeScale=1;EditorApplication.update-=Tick;EditorApplication.isPlaying=false;}
+    private static void Finish(){if(portalKeys!=null&&portalKeys.added)InputSystem.RemoveDevice(portalKeys);portalKeys=null;Time.timeScale=1;EditorApplication.update-=Tick;EditorApplication.isPlaying=false;}
 }

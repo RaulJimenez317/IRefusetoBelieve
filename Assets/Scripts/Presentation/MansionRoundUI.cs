@@ -19,7 +19,14 @@ public sealed class MansionRoundUI : MonoBehaviour
     private RectTransform survivorRoot,monsterRoot,hud,modal;
     private CanvasGroup dayGroup;
     private Image dayArt;
-    private TMP_Text day,health,progress,context,skill,monsterSkill,score;
+    private TMP_Text day,health,progress,context,skill,monsterSkill,trapSkill,score,objectiveTitle,portalHint;
+    private readonly TMP_Text[] scoreNames=new TMP_Text[2],scoreValues=new TMP_Text[2],zoneNames=new TMP_Text[4];
+    private readonly Image[] zoneCards=new Image[4],zoneMarks=new Image[4],slotFrames=new Image[3];
+    private readonly PortalZoneGlyph[] zoneGlyphs=new PortalZoneGlyph[4];
+    private int displayedZone=-1; private bool displayingPortalCast;
+    public int DisplayedPortalZone => displayedZone;
+    public bool DisplayingPortalCast => displayingPortalCast;
+    private Sprite circleSprite;
     private readonly Image[] itemIcons=new Image[3];
     private readonly TMP_Text[] itemNames=new TMP_Text[3];
     private readonly Image[] cooldowns=new Image[3];
@@ -29,6 +36,8 @@ public sealed class MansionRoundUI : MonoBehaviour
     private int replaceSlot=-1,resultSeat,lastResultRound;
     private Button confirm;
     private static readonly Color Ivory=new Color32(216,204,176,255),Gold=new Color32(168,138,80,255),Danger=new Color32(166,64,74,255);
+    private static readonly Color Iron=new Color32(24,23,27,248),Wine=new Color32(83,32,44,255),MutedGold=new Color32(113,95,70,255),Spectral=new Color32(123,183,164,255);
+    public static string PortalZoneName(int index) => index switch {0=>"Piso I",1=>"Piso II",2=>"Jardín",3=>"Sótano",_=>"Sin destino"};
     private void Awake() { session=GetComponent<LocalSeriesSession>(); }
     private void Start()
     {
@@ -41,30 +50,45 @@ public sealed class MansionRoundUI : MonoBehaviour
         if(FindAnyObjectByType<EventSystem>()==null)
             new GameObject("Round UI EventSystem",typeof(EventSystem),typeof(InputSystemUIInputModule)).transform.SetParent(transform,false);
         hud=Node(root.transform,"Role HUD",Vector2.zero,new Vector2(1280,720));
-        day=Text(hud,"Día",24,new Vector2(0,320),new Vector2(180,40),true);
-        score=Text(hud,"Serie",17,new Vector2(390,320),new Vector2(430,45));
+        day=Text(hud,"Día",21,new Vector2(0,325),new Vector2(140,35),true);
+        var objectives=Plaque(hud,"Objectives plaque",new Vector2(0,1),new Vector2(190,-112),new Vector2(340,190));
+        Art(objectives,"Seal",theme.seal,new Vector2(-133,40),new Vector2(28,28));
+        objectiveTitle=Text(objectives,"PROPÓSITO",14,new Vector2(5,40),new Vector2(235,25),true);
+        Art(objectives,"Divider",theme.divider,new Vector2(0,20),new Vector2(278,17));
+        var scoreboard=Plaque(hud,"Series scoreboard",new Vector2(1,1),new Vector2(-181,-80),new Vector2(322,130));
+        score=Text(scoreboard,"SERIE LOCAL",12,new Vector2(0,27),new Vector2(265,23),true);
+        for(int i=0;i<2;i++)
+        {
+            scoreNames[i]=Text(scoreboard,"",13,new Vector2(i==0?-76:76,1),new Vector2(138,24));
+            scoreNames[i].overflowMode=TextOverflowModes.Ellipsis;
+            scoreValues[i]=Text(scoreboard,"0",22,new Vector2(i==0?-76:76,-28),new Vector2(90,48),true);
+        }
+        var scoreLine=Art(scoreboard,"Divider",null,new Vector2(0,-18),new Vector2(1,45));scoreLine.color=Wine;
+        var dayPlate=Plaque(hud,"Day medallion",new Vector2(.5f,1),new Vector2(0,-36),new Vector2(126,60));
+        day.transform.SetParent(dayPlate,false);day.rectTransform.anchoredPosition=Vector2.zero;
+        progress=Text(objectives,"Objectives",14,new Vector2(0,-37),new Vector2(280,105));progress.richText=true;
+        progress.alignment=TextAlignmentOptions.TopLeft;
         survivorRoot=Node(hud,"Survivor HUD",Vector2.zero,new Vector2(1280,720));
-        health=Text(survivorRoot,"Heridas",19,new Vector2(-470,300),new Vector2(290,70));
-        progress=Text(survivorRoot,"Puzzle progress",16,new Vector2(-470,220),new Vector2(300,85));
+        health=Text(survivorRoot,"Heridas",16,new Vector2(0,295),new Vector2(200,28));
         for(int i=0;i<3;i++)
         {
-            var card=Art(survivorRoot,"Inventory slot "+i,theme.slot,new Vector2((i-1)*135,-287),new Vector2(124,106));
-            itemIcons[i]=Art(card.transform,"Item",null,new Vector2(0,7),new Vector2(42,42));
-            itemNames[i]=Text(card.transform,"",14,new Vector2(0,-27),new Vector2(108,36));
+            var card=Art(survivorRoot,"Inventory slot "+i,null,new Vector2(350+i*100,-290),new Vector2(88,88));
+            Edge(card.rectTransform,new Vector2(1,0),new Vector2(-250+i*100,70));
+            slotFrames[i]=card;card.color=MutedGold;
+            Art(card.transform,"Iron inset",null,Vector2.zero,new Vector2(86,86)).color=Iron;
+            Art(card.transform,"Votive line",null,new Vector2(0,-7),new Vector2(68,1)).color=Wine;
+            itemIcons[i]=Art(card.transform,"Item",null,new Vector2(0,10),new Vector2(43,43));
+            itemNames[i]=Text(card.transform,"",13,new Vector2(0,-24),new Vector2(82,30));
         }
-        var abilityPanel=Art(survivorRoot,"Ability",theme.smallPanel,new Vector2(-455,-278),new Vector2(315,128));
-        survivorIcon=Art(abilityPanel.transform,"Ability icon",null,new Vector2(-113,3),new Vector2(45,45));
-        skill=Text(abilityPanel.transform,"",17,new Vector2(35,0),new Vector2(222,78));
-        cooldowns[0]=Meter(abilityPanel.transform,new Vector2(30,-43),230);
-        context=Text(survivorRoot,"Context",20,new Vector2(0,-190),new Vector2(900,68));
+        survivorIcon=AbilityDial(survivorRoot,"Survivor skill",new Vector2(-548,-277),theme.abilities[0],0,out skill);
+        context=Text(survivorRoot,"Context",18,new Vector2(0,-180),new Vector2(650,62));context.color=Color.white;
+        var shadow=context.gameObject.AddComponent<Shadow>();shadow.effectColor=Color.black;shadow.effectDistance=new Vector2(1,-1);
         monsterRoot=Node(hud,"Monster HUD",Vector2.zero,new Vector2(1280,720));
-        var monsterPanel=Art(monsterRoot,"Monster abilities",theme.smallPanel,new Vector2(-345,-235),new Vector2(560,235));
-        Art(monsterPanel.transform,"Portal icon",theme.abilities[3],new Vector2(-220,35),new Vector2(40,40));
-        Art(monsterPanel.transform,"Trap icon",theme.abilities[4],new Vector2(-220,-35),new Vector2(40,40));
-        monsterSkill=Text(monsterPanel.transform,"",17,new Vector2(25,0),new Vector2(385,160));
-        cooldowns[1]=Meter(monsterRoot,new Vector2(-360,-346),280);cooldowns[2]=Meter(monsterRoot,new Vector2(-360,-357),280);
-        Action(hud,"Alternar jugador",new Vector2(470,-305),()=>session.Observe(3-session.ObservedPlayer),new Vector2(260,58));
-        Text(hud,"Esc · liberar cursor",14,new Vector2(470,-346),new Vector2(260,23));
+        AbilityDial(monsterRoot,"Portal",new Vector2(-548,-277),theme.abilities[3],1,out monsterSkill);
+        AbilityDial(monsterRoot,"Trap",new Vector2(-365,-277),theme.abilities[4],2,out trapSkill);
+        BuildPortalDestinations();
+        Action(hud,"Alternar jugador",new Vector2(520,292),()=>session.Observe(3-session.ObservedPlayer),new Vector2(190,45));
+        Text(hud,"Esc · cursor",12,new Vector2(520,260),new Vector2(190,22));
         var dayRoot=Node(root.transform,"Day ceremony",Vector2.zero,new Vector2(1280,720));
         Art(dayRoot,"Darkness",null,Vector2.zero,new Vector2(4000,2000)).color=new Color32(16,14,14,255);
         Art(dayRoot,"Three leaf seal",theme.seal,new Vector2(0,190),new Vector2(70,70));
@@ -72,9 +96,17 @@ public sealed class MansionRoundUI : MonoBehaviour
         Art(dayRoot,"Tracery",theme.divider,new Vector2(0,-175),new Vector2(420,40));
         dayGroup=dayRoot.gameObject.AddComponent<CanvasGroup>();
         modal=Node(root.transform,"Modal",Vector2.zero,new Vector2(1280,720));
+        Stretch(hud);Stretch(survivorRoot);Stretch(monsterRoot);
+
+        Edge(health.rectTransform,new Vector2(.5f,1),new Vector2(0,-80));
+
+
+        Edge(context.rectTransform,new Vector2(.5f,0),new Vector2(0,165));
+        Edge(hud.Find("Alternar jugador").GetComponent<RectTransform>(),new Vector2(1,1),new Vector2(-117,-178));
+        Edge(hud.Find("Esc · cursor").GetComponent<RectTransform>(),new Vector2(1,1),new Vector2(-117,-218));
         Built=true;
     }
-    private void OnDestroy() { if(Instance==this)Instance=null; }
+    private void OnDestroy() { if(Instance==this)Instance=null;if(circleSprite!=null){Destroy(circleSprite.texture);Destroy(circleSprite);} }
     public static int OutcomeIndex(SeriesState.Role role,bool won) => role==SeriesState.Role.Monster?(won?1:0):(won?3:2);
     private void Update()
     {
@@ -84,18 +116,25 @@ public sealed class MansionRoundUI : MonoBehaviour
         dayGroup.gameObject.SetActive(ready && session.State.Current==SeriesState.Phase.Playing && world.combat.State.Transitioning);
         if(!ready) { modalKey="";modal.gameObject.SetActive(false);return; }
         var state=world.combat.State;
+        if(state.Winner==LocalCombatState.Result.Monster&&state.CaptureVisualRemaining(Time.timeAsDouble)>0)
+        {hud.gameObject.SetActive(false);dayGroup.gameObject.SetActive(false);modal.gameObject.SetActive(false);modalKey="";return;}
         bool survivor=session.State.RoleOf(session.ObservedPlayer)==SeriesState.Role.Survivor;
         survivorRoot.gameObject.SetActive(survivor);monsterRoot.gameObject.SetActive(!survivor);
         day.text="Día "+state.Day;health.text=state.Wounded?"HERIDO · velocidad reducida":"SIN HERIDAS";health.color=state.Wounded?Danger:Ivory;
-        health.text+="\nCapturas "+state.Captures+"/3";
-        progress.text=$"Cajas {(world.State.SafeOpened(0)?1:0)+(world.State.SafeOpened(1)?1:0)}/2 \u00b7 Energía {(world.State.Powered?"activa":"inactiva")}\nPrincipal {(world.State.CodeAccepted(0)?"aceptado":"pendiente")}\nSótano {(world.State.CodeAccepted(1)?"aceptado":"pendiente")}";
-        string Name(int seat)=>LocalStartFlow.Instance!=null?LocalStartFlow.Instance.PlayerName(seat):"Jugador "+seat;
-        score.text=$"Ronda {session.State.Round} · {Name(1)} {session.State.Wins(1)} — {session.State.Wins(2)} {Name(2)}";
+        health.text=state.Wounded?"HERIDO":"";
+        string Task(bool done,string title)=>(done?"<color=#7BB7A4>[x]</color> ":"<color=#A88A50>[ ]</color> ")+title;
+        string Route(int route)=>Task(world.State.DoorOpened(route),route==0?"Principal":"Sótano")+
+            (world.State.DoorOpened(route)?" · abierta":!world.State.BoardBroken(route)?" · tablas":!world.State.CodeAccepted(route)?" · código pendiente":" · llave final");
+        objectiveTitle.text=survivor?"EL CAMINO DE SALIDA":"LA VIGILIA";
+        progress.text=(survivor?Task(world.State.SafeOpened(0)&&world.State.SafeOpened(1),"Abrir las cajas fuertes")+"\n"+Task(world.State.Powered,"Restaurar la energía")
+            :"Impide la huida.\nVigila las dos rutas.")+"\n"+Route(0)+"\n"+Route(1);
+        score.text=$"SERIE LOCAL · RONDA {session.State.Round}";
+        for(int i=0;i<2;i++){scoreNames[i].text=PlayerName(i+1);scoreValues[i].text=session.State.Wins(i+1).ToString();}
         if(dayGroup.gameObject.activeSelf)
         {
             dayArt.sprite=theme.days[Mathf.Clamp(state.PresentedDay-1,0,2)];
-            float remaining=(float)state.DayTransitionRemaining(Time.timeAsDouble);
-            dayGroup.alpha=Mathf.Clamp01(Mathf.Min((1-remaining)/.12f,remaining/.12f));
+            float remaining=(float)state.DayCardRemaining(Time.timeAsDouble);
+            dayGroup.alpha=state.ShowingDayCard(Time.timeAsDouble)?Mathf.Clamp01(Mathf.Min(((float)LocalCombatState.DayCardDuration-remaining)/.3f,remaining/.3f)):0;
             dayGroup.blocksRaycasts=true;
         }
         if(survivor)
@@ -105,13 +144,14 @@ public sealed class MansionRoundUI : MonoBehaviour
                 var item=world.State.Slot(i);itemIcons[i].gameObject.SetActive(item.HasValue);
                 if(item.HasValue)itemIcons[i].sprite=theme.items[(int)item.Value];
                 itemNames[i].text=item.HasValue?ShortName(item.Value):"VACÍO";
-                itemNames[i].color=item==world.Selected?Gold:Ivory;
+                bool selected=item.HasValue&&item==world.Selected;
+                itemNames[i].color=selected?Gold:Ivory;slotFrames[i].color=selected?Gold:MutedGold;
             }
             var ability=world.player.GetComponent<SurvivorAbilities>();var a=ability.State;
             survivorIcon.sprite=theme.abilities[(int)a.Ability];
             double remaining=a.Remaining(Time.timeAsDouble);
-            skill.text=$"Q · {a.Ability switch { SurvivorAbilityState.Kind.Parry=>"Parry",SurvivorAbilityState.Kind.Dodge=>"Evasión",_=>"Pistola" }}\n{(!ability.Allowed?"No disponible":a.Ability==SurvivorAbilityState.Kind.Pistol && a.Ammo==0?"Sin munición":remaining>0?$"Recarga {remaining:0.0} s":"Disponible")}"+(a.Ability==SurvivorAbilityState.Kind.Pistol?$" · {a.Ammo} balas":"");
-            skill.text+="\n"+ability.Notice;
+            skill.text=$"Q · {a.Ability switch { SurvivorAbilityState.Kind.Parry=>"Parry",SurvivorAbilityState.Kind.Dodge=>"Evasión",_=>"Pistola" }}\n{(!ability.Allowed?"No disponible":a.Ability==SurvivorAbilityState.Kind.Pistol && a.Ammo==0?"Sin munición":remaining>0?$"{remaining:0.0} s":"Disponible")}"+(a.Ability==SurvivorAbilityState.Kind.Pistol?$" · {a.Ammo} balas":"");
+
             cooldowns[0].fillAmount=a.Cooldown>0?(float)(remaining/a.Cooldown):0;
             var pickup=world.Nearest(true);var target=world.Nearest(false);
             var restraint=world.player.GetComponent<SurvivorRestraint>();
@@ -123,7 +163,10 @@ public sealed class MansionRoundUI : MonoBehaviour
         else
         {
             var actor=session.RoundInstance.GetComponentInChildren<MonsterMotor>();var abilities=actor.GetComponent<MonsterAbilities>();var stun=actor.GetComponent<LocalMonsterStatus>();
-            monsterSkill.text=$"Q · Portal · {Available(abilities.PortalRemaining)} · Zona {abilities.SelectedZone+1} [1–4]\nF · Trampa · {Available(abilities.TrapRemaining)} · {abilities.ActiveTraps}/{abilities.TrapLimit}\nClic izquierdo · {(!actor.CanAct?"Ataque bloqueado":actor.GetComponent<MonsterAttack>().Presenting?"Atacando":"Atacar")} · Capturas {state.Captures}/3\n{(stun.IsStunned?$"Aturdido {stun.Remaining:0.0} s":abilities.Notice)}";
+            UpdatePortalDestinations(abilities,actor.CanAct);
+            monsterSkill.text=$"Q · Portal\n{(!actor.CanAct?"No disponible":Available(abilities.PortalRemaining))}";
+            trapSkill.text=$"F · Trampa\n{(!actor.CanAct?"No disponible":Available(abilities.TrapRemaining))}\n{abilities.ActiveTraps}/{abilities.TrapLimit} activas";
+            if(stun.IsStunned)monsterSkill.text=$"Aturdido\n{stun.Remaining:0.0} s";
             cooldowns[1].fillAmount=abilities.PortalFraction;cooldowns[2].fillAmount=abilities.TrapFraction;
         }
         if(session.State.Current==SeriesState.Phase.RoundResult && lastResultRound!=session.State.Round)
@@ -172,9 +215,52 @@ public sealed class MansionRoundUI : MonoBehaviour
     }
     public static string ShortName(MansionPuzzleState.Item item)=>item switch { MansionPuzzleState.Item.Key1=>"Llave 1",MansionPuzzleState.Item.Key2=>"Llave 2",MansionPuzzleState.Item.Key3=>"Llave 3",MansionPuzzleState.Item.Hammer=>"Martillo",MansionPuzzleState.Item.Fuse=>"Fusible",_=>"Nota" };
     private static string Available(float time)=>time>0?$"{time:0.0}s":"Lista";
-    private Image Meter(Transform parent,Vector2 pos,float width)
+    private RectTransform Plaque(Transform parent,string name,Vector2 anchor,Vector2 position,Vector2 size)
     {
-        var art=Art(parent,"Cooldown",null,pos,new Vector2(width,3));art.color=Danger;art.sprite=Sprite.Create(Texture2D.whiteTexture,new Rect(0,0,Texture2D.whiteTexture.width,Texture2D.whiteTexture.height),new Vector2(.5f,.5f));art.type=Image.Type.Filled;art.fillMethod=Image.FillMethod.Horizontal;return art;
+        var art=Art(parent,name,theme.smallPanel,Vector2.zero,size);art.preserveAspect=false;
+        art.color=new Color(.82f,.79f,.86f,.96f);Edge(art.rectTransform,anchor,position);return art.rectTransform;
+    }
+    private void BuildPortalDestinations()
+    {
+        var root=Plaque(monsterRoot,"Portal destinations",new Vector2(1,0),new Vector2(-195,100),new Vector2(350,150));
+        portalHint=Text(root,"DESTINO DEL PORTAL · 1–4",12,new Vector2(0,29),new Vector2(300,23),true);
+        for(int i=0;i<4;i++)
+        {
+            var card=Art(root,"Portal zone "+i,null,new Vector2(-114+i*76,-22),new Vector2(70,62));zoneCards[i]=card;card.color=Iron;
+            zoneMarks[i]=Art(card.transform,"Selection",null,new Vector2(0,-30),new Vector2(70,2));
+            var rect=Node(card.transform,"Zone silhouette",new Vector2(0,7),new Vector2(27,27));
+            zoneGlyphs[i]=rect.gameObject.AddComponent<PortalZoneGlyph>();zoneGlyphs[i].zone=(MonsterDestination.Zone)i;zoneGlyphs[i].raycastTarget=false;
+            zoneNames[i]=Text(card.transform,(i+1)+" · "+PortalZoneName(i),11,new Vector2(0,-16),new Vector2(70,22));
+        }
+    }
+    private void UpdatePortalDestinations(MonsterAbilities abilities,bool canAct)
+    {
+        displayingPortalCast=abilities.IsPortalCasting;displayedZone=displayingPortalCast?abilities.PendingPortalZone:abilities.SelectedZone;
+        for(int i=0;i<4;i++)
+        {
+            bool selected=i==displayedZone;
+            zoneCards[i].color=selected?new Color32(39,64,61,250):Iron;
+            zoneMarks[i].color=selected?Spectral:Wine;zoneGlyphs[i].color=selected?Spectral:Ivory;zoneNames[i].color=selected?Color.white:Ivory;
+        }
+        portalHint.text=displayingPortalCast?"ABRIENDO · "+PortalZoneName(displayedZone).ToUpperInvariant():"DESTINO · "+PortalZoneName(displayedZone).ToUpperInvariant()+" · 1–4";
+        portalHint.color=canAct?Spectral:Ivory;
+    }
+    private Image AbilityDial(Transform parent,string name,Vector2 position,Sprite icon,int index,out TMP_Text label)
+    {
+        if(circleSprite==null)
+        {
+            var texture=new Texture2D(128,128,TextureFormat.RGBA32,false);var pixels=new Color[128*128];
+            for(int y=0;y<128;y++)for(int x=0;x<128;x++)pixels[y*128+x]=new Color(1,1,1,Mathf.Clamp01(63.5f-Vector2.Distance(new Vector2(x,y),new Vector2(63.5f,63.5f))));
+            texture.SetPixels(pixels);texture.Apply();circleSprite=Sprite.Create(texture,new Rect(0,0,128,128),new Vector2(.5f,.5f));
+        }
+        var root=Node(parent,name,position,new Vector2(156,145));
+        Edge(root,new Vector2(0,0),new Vector2(position.x+640,position.y+400));
+        Art(root,"Ring",circleSprite,Vector2.zero,new Vector2(82,82)).color=index==1?Spectral:MutedGold;
+        Art(root,"Iron",circleSprite,Vector2.zero,new Vector2(77,77)).color=Iron;
+        var art=Art(root,"Skill icon",icon,Vector2.zero,new Vector2(58,58));
+        var fill=Art(root,"Cooldown",circleSprite,Vector2.zero,new Vector2(76,76));fill.color=new Color(.05f,.02f,.02f,.8f);
+        fill.type=Image.Type.Filled;fill.fillMethod=Image.FillMethod.Radial360;fill.fillOrigin=2;fill.fillClockwise=true;cooldowns[index]=fill;
+        label=Text(root,"",14,new Vector2(0,-74),new Vector2(174,64));return art;
     }
     private Button Action(Transform parent,string label,Vector2 pos,Action click,Vector2? size=null)
     {
@@ -187,6 +273,8 @@ public sealed class MansionRoundUI : MonoBehaviour
     {var rect=Node(parent,name,position,size);var image=rect.gameObject.AddComponent<Image>();image.sprite=sprite;image.preserveAspect=true;image.raycastTarget=false;return image;}
     private TMP_Text Text(Transform parent,string value,int size,Vector2 pos,Vector2 bounds,bool heading=false)
     {var rect=Node(parent,value,pos,bounds);var text=rect.gameObject.AddComponent<TextMeshProUGUI>();text.font=heading?theme.heading:theme.body;text.fontSize=size;text.color=heading?Gold:Ivory;text.text=value;text.richText=false;text.alignment=TextAlignmentOptions.Center;text.raycastTarget=false;return text;}
+    private static void Edge(RectTransform rect,Vector2 anchor,Vector2 position){rect.anchorMin=rect.anchorMax=anchor;rect.anchoredPosition=position;}
+    private static void Stretch(RectTransform rect){rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=rect.offsetMax=Vector2.zero;}
     private static RectTransform Node(Transform parent,string name,Vector2 pos,Vector2 size)
     {var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();rect.gameObject.layer=5;rect.SetParent(parent,false);rect.anchorMin=rect.anchorMax=new Vector2(.5f,.5f);rect.anchoredPosition=pos;rect.sizeDelta=size;return rect;}
 }

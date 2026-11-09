@@ -148,7 +148,7 @@ public static class MansionEscapeChecks
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 yield return Wait(.1f);
             }
-            yield return Wait(1.1f);
+            yield return Wait(3.2f);
             var key=Item(MansionPuzzleState.Item.Key1);var position=world.player.transform.position;
             world.player.GetComponent<Rigidbody>().position=new Vector3(45,1,-20);Physics.SyncTransforms();
             Check(!world.TryUse(key),"Cannot collect remotely");
@@ -162,7 +162,7 @@ public static class MansionEscapeChecks
             Check(world.State.Has(MansionPuzzleState.Item.Key1) && !key.gameObject.activeSelf && !world.TryUse(key),"Key 1 no duplicate pickup");
             yield return Use(Mechanism(MansionPuzzleTarget.Kind.Safe));yield return Use(Item(MansionPuzzleState.Item.Key2));
             yield return Use(Mechanism(MansionPuzzleTarget.Kind.Safe,1));yield return Use(Item(MansionPuzzleState.Item.Key3));
-            yield return Wait(1.1f);
+            yield return Wait(3.2f);
             yield return Use(Item(MansionPuzzleState.Item.Hammer));yield return Use(Item(MansionPuzzleState.Item.Fuse));yield return Use(Mechanism(MansionPuzzleTarget.Kind.Generator));yield return Use(Item(MansionPuzzleState.Item.CodeNote));
             Check(world.Selected==MansionPuzzleState.Item.CodeNote && world.State.Code.Length==4,"Inventory note exposes same round code as powered lock");
             if(round==0)
@@ -174,7 +174,7 @@ public static class MansionEscapeChecks
             if(round==0)
             {
                 var mob=session.RoundInstance.GetComponentInChildren<MonsterMotor>().GetComponent<Rigidbody>();var body=world.player.GetComponent<Rigidbody>();
-                for(int hit=0;hit<2;hit++) { body.position=new Vector3(0,1.06f,0);mob.position=body.position+Vector3.forward*1.2f;Physics.SyncTransforms();yield return Wait(.1f);world.combat.TryAttack(false);yield return Wait(1.4f); }
+                for(int hit=0;hit<2;hit++) { body.position=new Vector3(0,1.06f,0);mob.position=body.position+Vector3.forward*1.2f;Physics.SyncTransforms();yield return Wait(.1f);world.combat.TryAttack(false);yield return Wait(Mathf.Max(1.4f,(float)world.combat.State.DayTransitionRemaining(Time.timeAsDouble)+.15f)); }
                 Check(world.combat.State.Captures==1 && world.combat.State.Day==2 && world.State.Has(MansionPuzzleState.Item.Key3) && world.State.SafeOpened(1),"Capture advances day without losing inventory, layout or safes");
             }
             Check(world.State.Powered && !world.State.Has(MansionPuzzleState.Item.Fuse),"Fuse installation powers shared generator");
@@ -182,7 +182,7 @@ public static class MansionEscapeChecks
             if(round==0)
             {
                 var mob=session.RoundInstance.GetComponentInChildren<MonsterMotor>().GetComponent<Rigidbody>();var body=world.player.GetComponent<Rigidbody>();
-                for(int hit=0;hit<2;hit++) { mob.position=body.position+Vector3.back*1.2f;Physics.SyncTransforms();yield return Wait(.1f);world.combat.TryAttack(false);yield return Wait(1.4f); }
+                for(int hit=0;hit<2;hit++) { mob.position=body.position+Vector3.back*1.2f;Physics.SyncTransforms();yield return Wait(.1f);world.combat.TryAttack(false);yield return Wait(Mathf.Max(1.4f,(float)world.combat.State.DayTransitionRemaining(Time.timeAsDouble)+.15f)); }
                 Check(world.combat.State.Captures==2 && world.combat.State.Day==3 && world.CodeTarget==null && world.IsObservedSurvivor,
                     "Capture during code panel closes modal and restores input after next day");
                 Check(world.State.Powered && world.State.Has(MansionPuzzleState.Item.Key3),"Power and inventory persist after modal capture");

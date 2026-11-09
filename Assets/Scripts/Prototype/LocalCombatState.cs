@@ -15,12 +15,24 @@ public sealed class LocalCombatState
     private double _protectedUntil;
     private double _resumeAt;
     private bool advanceDay;
+    // Presentation uses this same authority deadline; no extra UI timer.
+    public const double DayCardDuration = 3.0;
+    public const double CapturePauseDuration = 1.2;
+    public double DayCardRemaining(double now) => Transitioning ? System.Math.Min(DayCardDuration,DayTransitionRemaining(now)) : 0;
+    public bool ShowingDayCard(double now) => Transitioning && DayTransitionRemaining(now) <= DayCardDuration;
+    public double CaptureVisualRemaining(double now) => HitsToday>=2 && Captures>0
+        ? System.Math.Max(0,_resumeAt-now-(Winner==Result.Monster?0:DayCardDuration)):0;
+    public void ExtendCapturePresentation(double now,double seconds)
+    {
+        if(HitsToday<2 || Captures==0 || (!Transitioning && Winner!=Result.Monster))return;
+        _resumeAt=System.Math.Max(_resumeAt,now+seconds+(Winner==Result.Monster?0:DayCardDuration));
+    }
     public int PresentedDay => Day + (Transitioning && advanceDay ? 1 : 0);
     public double DayTransitionRemaining(double now) => Transitioning ? System.Math.Max(0,_resumeAt-now) : 0;
     public void PresentFirstDay(double now)
     {
         if(Day!=1 || Captures!=0 || Transitioning || Winner!=Result.None)return;
-        Transitioning=true;advanceDay=false;_resumeAt=now+1.0;
+        Transitioning=true;advanceDay=false;_resumeAt=now+DayCardDuration;
     }
 
     public bool CanAttack(double now) => CanAct && now >= _nextAttack;
@@ -35,11 +47,12 @@ public sealed class LocalCombatState
         if (HitsToday < 2) return true;
 
         Captures++;
+        _resumeAt=now+CapturePauseDuration+(Captures<3?DayCardDuration:0);
         if (Captures == 3) Winner = Result.Monster;
         else
         {
             Transitioning = true; advanceDay=true;
-            _resumeAt = now + 1.0;
+
         }
         return true;
     }
