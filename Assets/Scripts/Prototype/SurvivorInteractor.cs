@@ -13,9 +13,11 @@ public sealed class SurvivorInteractor : MonoBehaviour
     {
         var restraint = GetComponent<SurvivorRestraint>();
         if (restraint != null && restraint.IsTrapped) return;
+        var ability=GetComponent<SurvivorAbilities>();
+        if(input.AbilityPressed){AbilityRequested?.Invoke();return;}
+        if(ability!=null&&ability.Aiming){if(input.InteractPressed)ability.TryFire();return;}
         if (input.PickupPressed) PickupRequested?.Invoke();
         if (input.InteractPressed) InteractionRequested?.Invoke();
-        if (input.AbilityPressed) AbilityRequested?.Invoke();
         if (input.SelectionDelta != 0) SelectionRequested?.Invoke(input.SelectionDelta);
     }
 }

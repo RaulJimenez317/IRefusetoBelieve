@@ -40,7 +40,7 @@ public sealed class MonsterAbilities : MonoBehaviour
         if (input.TrapPressed) TryPlaceTrap();
         if (pending != 0 && !motor.CanAct) { pending = 0; Notice = "Habilidad interrumpida"; }
         if (pending != 0 && Time.timeAsDouble >= finishAt) Complete();
-        if (portalSignal != null) portalSignal.enabled = pending == 1;
+        if (portalSignal != null) portalSignal.enabled = pending == 1 && !(GetComponent<CharacterEquipment>()?.HasPortalVisual ?? false);
     }
     public bool TryPortal(int zone)
     {

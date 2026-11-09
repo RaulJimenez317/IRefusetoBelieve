@@ -10,18 +10,20 @@ public sealed class MonsterMotor : MonoBehaviour
     private MonsterInput input;
     private LocalMonsterStatus status;
     private MonsterAbilities abilities;
+    private MonsterAttack attack;
     public Vector3 Direction { get; private set; }
     public bool Running { get; private set; }
     public LocalCombat Combat { get; set; }
     public bool SessionLocked { get; set; }
     public bool CanAct => isActiveAndEnabled && !SessionLocked && !status.IsStunned && (Combat == null || Combat.CanSurvivorAct);
-    private void Awake() { body = GetComponent<Rigidbody>(); input = GetComponent<MonsterInput>(); status = GetComponent<LocalMonsterStatus>(); abilities = GetComponent<MonsterAbilities>(); }
+    private void Awake() { body = GetComponent<Rigidbody>(); input = GetComponent<MonsterInput>(); status = GetComponent<LocalMonsterStatus>(); abilities = GetComponent<MonsterAbilities>(); attack=GetComponent<MonsterAttack>();
+        if(GetComponent<CharacterEquipment>()==null)gameObject.AddComponent<CharacterEquipment>(); }
     private void FixedUpdate()
     {
         var camera = Camera.main;
         Vector3 forward = camera != null ? Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized : Vector3.forward;
         Vector3 right = camera != null ? Vector3.ProjectOnPlane(camera.transform.right, Vector3.up).normalized : Vector3.right;
-        bool allowed = CanAct && (abilities == null || !abilities.IsBusy);
+        bool allowed = CanAct && (abilities == null || !abilities.IsBusy) && (attack==null || !attack.MovementBlocked);
         Direction = allowed ? Vector3.ClampMagnitude(forward * input.Move.y + right * input.Move.x, 1) : Vector3.zero;
         Running = allowed && input.Sprint && Direction.sqrMagnitude > 0.001f;
         var velocity = Direction * (Running ? runSpeed : walkSpeed); velocity.y = body.linearVelocity.y;

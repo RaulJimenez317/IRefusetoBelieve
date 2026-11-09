@@ -24,6 +24,9 @@ public sealed class FollowCamera : MonoBehaviour
 
     private SurvivorInput _survivorInput;
     private MonsterInput _monsterInput;
+    private SurvivorAbilities _abilities;
+    private Camera _camera;
+    private float _normalFov;
     private float _yaw;
     private float _currentDistance;
     private Renderer[] _targetRenderers;
@@ -38,7 +41,8 @@ public sealed class FollowCamera : MonoBehaviour
 
     private void OnEnable()
     {
-        if (!thirdPerson) return;
+        _abilities=target!=null?target.GetComponent<SurvivorAbilities>():null;
+        _camera=GetComponent<Camera>();if(_camera!=null)_normalFov=_camera.fieldOfView;
         _yaw = transform.eulerAngles.y;
         _currentDistance = distance;
         _targetRenderers = target != null ? target.GetComponentsInChildren<Renderer>() : new Renderer[0];
@@ -51,6 +55,7 @@ public sealed class FollowCamera : MonoBehaviour
 
     private void OnDisable()
     {
+        if(_camera!=null)_camera.fieldOfView=_normalFov;
 
         if (_targetRenderers != null)
             for (int i = 0; i < _targetRenderers.Length; i++)
@@ -59,7 +64,7 @@ public sealed class FollowCamera : MonoBehaviour
 
     private void Update()
     {
-        if (!thirdPerson || !Application.isFocused || (_survivorInput == null && _monsterInput == null)) return;
+        if ((!thirdPerson && !(_abilities!=null && _abilities.Aiming)) || !Application.isFocused || (_survivorInput == null && _monsterInput == null)) return;
         Vector2 look = _survivorInput != null ? _survivorInput.Look : _monsterInput.Look;
         bool stick = _survivorInput != null && _survivorInput.LookingWithGamepad;
         // Mouse look is free; scroll is reserved for inventory selection.
@@ -76,13 +81,18 @@ public sealed class FollowCamera : MonoBehaviour
             return;
         }
 
-        if (thirdPerson)
+        bool aiming=_abilities!=null && _abilities.Aiming;
+        if(_camera!=null)_camera.fieldOfView=Mathf.Lerp(_camera.fieldOfView,aiming?55f:_normalFov,1f-Mathf.Exp(-12f*Time.deltaTime));
+        if (thirdPerson || aiming)
         {
             Vector3 pivot = posturePivot != null ? posturePivot.position : target.position + Vector3.up * lookHeight;
             Quaternion rotation = Quaternion.Euler(pitch, _yaw, 0f);
             Vector3 backward = rotation * Vector3.back;
-            float safeDistance = distance;
-            foreach (var hit in Physics.SphereCastAll(pivot, collisionRadius, backward, distance,
+            // Sweep the whole shoulder boom from the posture pivot, including its lateral offset.
+            Vector3 boom=backward*(aiming?2.1f:distance)+(aiming?rotation*Vector3.right*.5f:Vector3.zero);
+            float desiredDistance=boom.magnitude;backward=boom.normalized;
+            float safeDistance = desiredDistance;
+            foreach (var hit in Physics.SphereCastAll(pivot, collisionRadius, backward, desiredDistance,
                          obstructionMask, QueryTriggerInteraction.Ignore))
             {
                 if (hit.collider.transform.IsChildOf(target)) continue;

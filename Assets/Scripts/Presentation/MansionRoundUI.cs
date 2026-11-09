@@ -19,6 +19,7 @@ public sealed class MansionRoundUI : MonoBehaviour
     private RectTransform survivorRoot,monsterRoot,hud,modal;
     private CanvasGroup dayGroup;
     private Image dayArt;
+    private TMP_Text aimReticle;
     private TMP_Text day,health,progress,context,skill,monsterSkill,trapSkill,score,objectiveTitle,portalHint;
     private readonly TMP_Text[] scoreNames=new TMP_Text[2],scoreValues=new TMP_Text[2],zoneNames=new TMP_Text[4];
     private readonly Image[] zoneCards=new Image[4],zoneMarks=new Image[4],slotFrames=new Image[3];
@@ -81,6 +82,7 @@ public sealed class MansionRoundUI : MonoBehaviour
             itemNames[i]=Text(card.transform,"",13,new Vector2(0,-24),new Vector2(82,30));
         }
         survivorIcon=AbilityDial(survivorRoot,"Survivor skill",new Vector2(-548,-277),theme.abilities[0],0,out skill);
+        aimReticle=Text(survivorRoot,"+",28,Vector2.zero,new Vector2(40,40));aimReticle.color=Color.white;aimReticle.raycastTarget=false;
         context=Text(survivorRoot,"Context",18,new Vector2(0,-180),new Vector2(650,62));context.color=Color.white;
         var shadow=context.gameObject.AddComponent<Shadow>();shadow.effectColor=Color.black;shadow.effectDistance=new Vector2(1,-1);
         monsterRoot=Node(hud,"Monster HUD",Vector2.zero,new Vector2(1280,720));
@@ -150,14 +152,17 @@ public sealed class MansionRoundUI : MonoBehaviour
             var ability=world.player.GetComponent<SurvivorAbilities>();var a=ability.State;
             survivorIcon.sprite=theme.abilities[(int)a.Ability];
             double remaining=a.Remaining(Time.timeAsDouble);
-            skill.text=$"Q · {a.Ability switch { SurvivorAbilityState.Kind.Parry=>"Parry",SurvivorAbilityState.Kind.Dodge=>"Evasión",_=>"Pistola" }}\n{(!ability.Allowed?"No disponible":a.Ability==SurvivorAbilityState.Kind.Pistol && a.Ammo==0?"Sin munición":remaining>0?$"{remaining:0.0} s":"Disponible")}"+(a.Ability==SurvivorAbilityState.Kind.Pistol?$" · {a.Ammo} balas":"");
+            skill.text=$"Q · {a.Ability switch { SurvivorAbilityState.Kind.Parry=>"Parry",SurvivorAbilityState.Kind.Dodge=>"Evasión",_=>"Pistola" }}\n{(!ability.Allowed?"No disponible":a.Ability==SurvivorAbilityState.Kind.Pistol && !a.UnlimitedAmmo && a.Ammo==0?"Sin munición":remaining>0?$"{remaining:0.0} s":"Disponible")}"+(a.Ability==SurvivorAbilityState.Kind.Pistol?" · ∞":"");
 
+            aimReticle.gameObject.SetActive(ability.Aiming);
+            if(ability.Aiming)skill.text="Q · Guardar\n"+(remaining>0?$"{remaining:0.0} s":"Clic · Disparar")+" · ∞";
             cooldowns[0].fillAmount=a.Cooldown>0?(float)(remaining/a.Cooldown):0;
             var pickup=world.Nearest(true);var target=world.Nearest(false);
             var restraint=world.player.GetComponent<SurvivorRestraint>();
             context.text=restraint!=null && restraint.IsTrapped?$"Mantén clic izquierdo para liberarte · {restraint.Progress:0.0} / 5 s"
                 :pickup!=null?"E · Recoger "+pickup.label:target!=null?"Clic izquierdo · "+target.label
                 :world.State.Has(MansionPuzzleState.Item.CodeNote) && world.Selected==MansionPuzzleState.Item.CodeNote?"NOTA · Código "+world.State.Code:world.Notice;
+            if(ability.Aiming)context.text=remaining>0?"Pistola en recarga · Q para guardar":"Clic izquierdo · Disparar | Q · Guardar";
             if(world.combat.MonsterStatus!=null && world.combat.MonsterStatus.IsStunned)context.text+=$"\nMonstruo aturdido {world.combat.MonsterStatus.Remaining:0.0}s";
         }
         else

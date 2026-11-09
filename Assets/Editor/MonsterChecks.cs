@@ -112,12 +112,32 @@ public static class MonsterChecks
         Check(Vector3.Distance(Camera.main.transform.position, monster.transform.Find("Camera pivot").position) < 1.6f
             && !Physics.CheckSphere(Camera.main.transform.position, 0.15f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore), "Shared camera pulls inward without crossing obstruction");
         follow.enabled = false; UnityEngine.Object.DestroyImmediate(wall);
+        var library=Resources.Load<CombatEquipmentLibrary>("CombatEquipment");
+        Check(library!=null && library.machete!=null && library.pistol!=null && library.dagger!=null && library.portal!=null && library.trap!=null,"all five imported equipment references are assigned");
+        Check(monster.GetComponent<CharacterEquipment>()!=null && monster.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.RightHand).Find("Machete(Clone)")!=null,"monster weapon binds to active rig");
+        var attack=monster.GetComponent<MonsterAttack>();
+        Check(attack.TryAttack(),"Empty swing starts movement timing test");Keys(Key.W);
+        yield return Wait(.3f);
+        Check(!attack.MovementBlocked && body.linearVelocity.z>.1f,"Monster can move in first half of swing");
+        double lockDeadline=Time.timeAsDouble+2;
+        while(!attack.MovementBlocked && Time.timeAsDouble<lockDeadline)yield return null;
+        double lockedAt=Time.timeAsDouble;yield return Wait(.2f);
+        Check(attack.MovementBlocked && new Vector2(body.linearVelocity.x,body.linearVelocity.z).magnitude<.01f,"Monster stops from animation midpoint");
+        CombatRevisionSetup.Capture(monster,"Monster-Contact");
+        while(attack.MovementBlocked && Time.timeAsDouble<lockedAt+1.5)yield return null;
+        yield return Wait(.08f);
+        Check(Time.timeAsDouble-lockedAt>=1 && body.linearVelocity.z>.1f,"Monster movement resumes after one second");
+        Keys();yield return Wait(.5f);ResetMonster(start);yield return Wait(.1f);
         targetBody.position = start + Vector3.forward * 1.2f; Physics.SyncTransforms();
+        float contactPhase=-1;combat.HitReceived+=()=>contactPhase=animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
         Held(true); yield return Wait(0.07f); Held(false); yield return Wait(0.35f);
+        Check(combat.State.HitsToday==0,"Melee windup does not apply an early hit");
+        yield return Wait(.95f);
         Check(combat.State.HitsToday == 1 && combat.State.Wounded, "Left click timed melee applies first wound through existing combat requests=" + monster.GetComponent<MonsterAttack>().Requests + " hits=" + combat.State.HitsToday + " monster=" + body.position + " target=" + targetBody.position);
+        Check(contactPhase>=.35f && contactPhase<.5f,"actual wound occurs during configured forward-swing contact phase t="+contactPhase);
         Check(animator.GetCurrentAnimatorStateInfo(0).IsName("Attack") && !monster.GetComponent<MonsterAttack>().TryAttack(), "Attack animation and repeated request recovery guard");
         if (SessionState.GetBool(Pending + ".Focused", false)) yield break;
-        yield return Wait(1.1f);
+        yield return Wait(1.3f);
         var ability = survivor.GetComponent<SurvivorAbilities>();
         Check(ability.TryActivate(), "Passive Duelista can request existing Parry for controlled defense test");
         combat.TryAttack(); var status = monster.GetComponent<LocalMonsterStatus>();
@@ -137,7 +157,7 @@ public static class MonsterChecks
         targetBody.position = start; ResetMonster(start + Vector3.forward * 4);
         Camera.main.transform.SetPositionAndRotation(start + new Vector3(0, 0.4f, -3), Quaternion.identity);
         yield return Wait(0.1f);
-        Check(ability.TryActivate() && status.IsStunned && status.Remaining > 5.8f && ability.State.Ammo == 2, "Police actual aimed shot hits monster, consumes ammo and stuns for six seconds");
+        Check(ability.TryActivate() && ability.Aiming && ability.TryFire() && status.IsStunned && status.Remaining > 5.8f && ability.State.UnlimitedAmmo, "Police aims then shoots and stuns monster for six seconds");
         yield return Wait(status.Remaining + 0.1f);
         Check(!status.IsStunned && motor.CanAct, "Police stun recovers automatically");
         // Revalidate all authored destinations against actual mansion collision, excluding actors at the destination.
@@ -186,6 +206,9 @@ public static class MonsterChecks
         ResetMonster(start); targetBody.position = start + Vector3.right * 12; Physics.SyncTransforms();
         Keys(Key.F); yield return Wait(0.08f); Keys();
         Check(abilities.IsBusy, "F input trap surface and placement request body=" + body.position + " transform=" + monster.transform.position); yield return Wait(1.65f);
+        var placed=UnityEngine.Object.FindObjectsByType<BearTrap>().FirstOrDefault(t=>t.Active);
+        Check(placed!=null && placed.transform.Find("BearTrapVisual(Clone)")!=null,"placed trap uses imported visual and existing physics trigger");
+        if(placed!=null)CombatRevisionSetup.Capture(placed.gameObject,"Imported-Trap");
         Check(abilities.ActiveTraps == 1 && abilities.TrapRemaining > 17.7f && !abilities.TryPlaceTrap(), "Trap placed with eighteen second cooldown active=" + abilities.ActiveTraps + " remaining=" + abilities.TrapRemaining + " notice=" + abilities.Notice + " body=" + body.position + " transform=" + monster.transform.position);
         MonsterSetup.Set(abilities, "trapCooldown", 0f);
         // Reuse a separate temporary ability instance to test the cap without advancing the real clock eighteen seconds.
@@ -220,10 +243,11 @@ public static class MonsterChecks
             Keys(); Held(true); yield return Wait(0.5f); Held(false); yield return Wait(0.1f);
             Check(restraint.Progress == 0 && restraint.IsTrapped, character + " partial left hold resets progress");
             Held(true); yield return Wait(5.1f); Held(false); yield return Wait(0.1f);
-            Check(!restraint.IsTrapped && !trap.Active, character + " five seconds actual held input releases and consumes trap");
+            Check(trap==null,character+" used trap GameObject disappears after release");
+            Check(!restraint.IsTrapped && (trap==null || !trap.Active), character + " five seconds actual held input releases and consumes trap");
             Keys(Key.W); yield return Wait(0.3f);
             Check(targetBody.linearVelocity.z > 0.1f && !survivorMotor.IsRestrained && ability.Allowed, character + " movement and abilities recover after release");
-            Keys(); UnityEngine.Object.DestroyImmediate(trap.gameObject); yield return Wait(0.1f);
+            Keys(); if(trap!=null)UnityEngine.Object.DestroyImmediate(trap.gameObject); yield return Wait(0.1f);
         }
         // All six actual monster clips must animate real skinned bones, not only advance state time.
         foreach (string file in new[] { "Monster_Iddle", "Monster_Walk", "Monster_Run", "Monster_Attack", "Monster_HitReaction", "Monster_Stunn" })

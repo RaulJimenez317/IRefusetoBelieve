@@ -43,7 +43,7 @@ public sealed class SurvivorAbilityPresentation : MonoBehaviour
         if (animator == null || animator.runtimeAnimatorController == null) return;
         bool captured=Captured;
         bool reacting = ReactingToHit;
-        bool presenting = !captured && ability.Presenting && !(ability.State == suppressedState && ability.State.Uses == suppressedUse) && !reacting;
+        bool presenting = !captured && ability.Presenting && (ability.State.Ability==SurvivorAbilityState.Kind.Pistol || !(ability.State == suppressedState && ability.State.Uses == suppressedUse)) && !reacting;
         // An empty Humanoid override state can still suppress the final base-layer pose.
         // Keep the layer completely out of the blend while locomotion owns presentation.
         if (layer >= 0) animator.SetLayerWeight(layer, captured || presenting || reacting ? 1f : 0f);

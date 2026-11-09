@@ -10,13 +10,15 @@ public sealed class SurvivorAbilities : MonoBehaviour
     [SerializeField, Min(0)] private float parryCooldown = 22f, parryStun = 1f;
     [SerializeField, Min(0.01f)] private float dodgeDuration = 0.4f;
     [SerializeField, Min(0)] private float dodgeCooldown = 24f, dodgeSpeed = 8f;
-    [SerializeField, Min(0)] private float pistolCooldown = 12f, pistolStun = 1.25f;
-    [SerializeField, Min(1)] private int pistolAmmo = 3;
+    [SerializeField, Min(0)] private float pistolStun = 1.25f;
     [SerializeField, Min(0.1f)] private float pistolRange = 20f;
     private SurvivorInteractor interactor;
     private LocalPlayerMovement motor;
     private LocalCombat combat;
     private LocalExploration exploration;
+    public const float PoliceCooldown = 90f;
+    public bool Aiming { get; private set; }
+    public bool MovementBlocked => Presenting && ability==SurvivorAbilityState.Kind.Parry;
     private double visualUntil;
     public SurvivorAbilityState State { get; private set; }
     public Vector3 DodgeDirection { get; private set; }
@@ -26,28 +28,30 @@ public sealed class SurvivorAbilities : MonoBehaviour
     public SurvivorAnimationSet AnimationSet => animationSet;
     public bool Allowed => isActiveAndEnabled && !motor.MovementLocked && !motor.IsRestrained && !(exploration != null && exploration.Completed)
         && (combat == null || combat.CanSurvivorAct);
-    public bool Presenting => Allowed && Time.timeAsDouble < visualUntil;
+    public bool Presenting => Allowed && (ability==SurvivorAbilityState.Kind.Pistol?Aiming:Time.timeAsDouble < visualUntil);
 
     private void Awake()
     {
         interactor = GetComponent<SurvivorInteractor>(); motor = GetComponent<LocalPlayerMovement>();
         combat = GetComponent<LocalCombat>(); exploration = GetComponent<LocalExploration>();
+        if(GetComponent<CharacterEquipment>()==null)gameObject.AddComponent<CharacterEquipment>();
         ResetState();
     }
-    private void OnEnable() { if (interactor != null) interactor.AbilityRequested += OnRequest; }
-    private void OnDisable() { if (interactor != null) interactor.AbilityRequested -= OnRequest; State?.CancelActive(); visualUntil = 0; }
+    private void OnEnable() { if (interactor != null) interactor.AbilityRequested += OnRequest; if(combat!=null)combat.HitReceived+=Interrupt; }
+    private void OnDisable() { if (interactor != null) interactor.AbilityRequested -= OnRequest; if(combat!=null)combat.HitReceived-=Interrupt;Interrupt(); }
+    private void Interrupt(){State?.CancelActive();visualUntil=0;Aiming=false;}
     private void OnRequest() => TryActivate();
     private void Update()
     {
-        if (!Allowed) { State.CancelActive(); visualUntil = 0; }
+        if (!Allowed) Interrupt();
         if (State.Ability == SurvivorAbilityState.Kind.Parry && State.Uses > 0 && !State.Active(Time.timeAsDouble) && !State.ParrySucceeded && Notice == "Parry preparado")
             Notice = "Parry fallido";
     }
     private void ResetState()
     {
-        State = new SurvivorAbilityState(ability, ability == SurvivorAbilityState.Kind.Parry ? parryCooldown : ability == SurvivorAbilityState.Kind.Dodge ? dodgeCooldown : pistolCooldown,
-            ability == SurvivorAbilityState.Kind.Parry ? parryWindow : ability == SurvivorAbilityState.Kind.Dodge ? dodgeDuration : 0.5f, pistolAmmo);
-        visualUntil = 0; Notice = "";
+        State = new SurvivorAbilityState(ability, ability == SurvivorAbilityState.Kind.Parry ? parryCooldown : ability == SurvivorAbilityState.Kind.Dodge ? dodgeCooldown : PoliceCooldown,
+            ability == SurvivorAbilityState.Kind.Parry ? parryWindow : ability == SurvivorAbilityState.Kind.Dodge ? dodgeDuration : 0.5f, 0, ability==SurvivorAbilityState.Kind.Pistol);
+        visualUntil = 0; Aiming=false; Notice = "";
     }
     // Character selection/setup only; never called on capture or at a day boundary.
     public void Configure(SurvivorAbilityState.Kind kind, SurvivorAnimationSet set)
@@ -56,8 +60,13 @@ public sealed class SurvivorAbilities : MonoBehaviour
     public bool TryActivate()
     {
         double now = Time.timeAsDouble;
-        if (!State.TryActivate(now, Allowed)) return false;
-        visualUntil = now + (ability == SurvivorAbilityState.Kind.Parry ? Mathf.Max(parryWindow, animationSet != null && animationSet.special != null ? animationSet.special.length : parryWindow) : State.Duration);
+        if(ability==SurvivorAbilityState.Kind.Pistol)
+        {
+            if(Aiming){Aiming=false;Notice="Pistola guardada";return true;}
+            if(!Allowed)return false;Aiming=true;Notice="Clic izquierdo · disparar | Q · guardar";return true;
+        }
+        if(Presenting || !State.TryActivate(now, Allowed))return false;
+        visualUntil = now + (ability == SurvivorAbilityState.Kind.Parry ? Mathf.Max(parryWindow, animationSet != null && animationSet.special != null ? animationSet.special.length : parryWindow) : Mathf.Max((float)State.Duration,animationSet!=null&&animationSet.special!=null?animationSet.special.length:0));
         if (ability == SurvivorAbilityState.Kind.Parry) Notice = "Parry preparado";
         else if (ability == SurvivorAbilityState.Kind.Dodge)
         {
@@ -71,7 +80,6 @@ public sealed class SurvivorAbilities : MonoBehaviour
             DodgeDirection = Vector3.ProjectOnPlane(requested.sqrMagnitude > 0.001f ? requested : forward, Vector3.up).normalized;
             Notice = "Evasión";
         }
-        else Fire();
         return true;
     }
     public bool TryDefend(bool blockable)
@@ -80,6 +88,11 @@ public sealed class SurvivorAbilities : MonoBehaviour
         combat.MonsterStatus?.Stun(parryStun);
         Notice = "Parry: monstruo aturdido";
         return true;
+    }
+    public bool TryFire()
+    {
+        if(!Aiming || !Allowed || Camera.main==null || !State.TryActivate(Time.timeAsDouble,true))return false;
+        Fire();return true;
     }
     private void Fire()
     {
@@ -90,9 +103,12 @@ public sealed class SurvivorAbilities : MonoBehaviour
         var aim = FirstHit(ray.origin, ray.direction, pistolRange);
         if (aim.HasValue) end = aim.Value.point;
         // A second ray from the survivor prevents firing through a wall beside the camera.
-        Vector3 origin = transform.position + Vector3.up * 0.3f;
+        Vector3 origin = GetComponent<CharacterEquipment>()?.Muzzle != null ? GetComponent<CharacterEquipment>().Muzzle.position : transform.position + Vector3.up * 0.3f;
         Vector3 delta = end - origin;
-        var hit = FirstHit(origin, delta.normalized, delta.magnitude + 0.01f);
+        Vector3 chest=transform.position+Vector3.up*.3f;
+        Vector3 barrel=origin-chest;
+        // A protruding weapon must not allow the muzzle to skip a wall next to the body.
+        var hit = FirstHit(chest,barrel.normalized,barrel.magnitude) ?? FirstHit(origin, delta.normalized, delta.magnitude + 0.01f);
         var target = hit.HasValue ? hit.Value.collider.GetComponentInParent<LocalMonsterStatus>() : null;
         bool valid = target != null && combat != null && target == combat.MonsterStatus;
         if (valid) target.Stun(pistolStun);

@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e996ecfe60dc4e4fab8576b54145e1c, type: 3}
+  m_Name: CombatEquipment
+  m_EditorClassIdentifier: Assembly-CSharp::CombatEquipmentLibrary
+  dagger: {fileID: 4620219604095402898, guid: 857d71ceb0360c54d8bf80a8bfdb245e, type: 3}
+  pistol: {fileID: 7932780289885532076, guid: a7e2100610a24d64387bc08d43d6569d, type: 3}
+  machete: {fileID: 1247303579077616088, guid: c214a96bc529bf34aa180dcc329f94ae, type: 3}
+  portal: {fileID: 2096863864885083806, guid: c05bdd05fbdfa654690bff4c2f35926f, type: 3}
+  trap: {fileID: 3392936152288028494, guid: 2eb8d1420e4191f41a0621339f10d256, type: 3}

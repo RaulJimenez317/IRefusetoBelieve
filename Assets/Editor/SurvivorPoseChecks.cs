@@ -147,7 +147,7 @@ public static class SurvivorPoseChecks
         float referenceError = !pose.Moving && stateName == "Pistol Idle" ? SurvivorPoseSample.ReferenceError(animator, ability.AnimationSet.model,
             expected, animator.GetCurrentAnimatorStateInfo(layer).normalizedTime) : -1;
         bool poseValid = pose.Moving || (stateName == "Pistol Idle" && referenceError >= 0 && referenceError < 1f);
-        Check(ability.State.Uses > 0 && correct && poseValid && animator.GetLayerWeight(layer) > 0.99f && !animator.applyRootMotion,
+        Check((ability.State.Uses > 0 || ability.Aiming) && correct && poseValid && animator.GetLayerWeight(layer) > 0.99f && !animator.applyRootMotion,
             $"Q {stateName} correctClip={correct}, finalPose={poseValid}, travel={pose.AngularTravel:F3}, restingReferenceError={referenceError:F3}, layerWeight={animator.GetLayerWeight(layer):F2}");
     }
     private static IEnumerator PreviewClip(AnimationClip clip, string name, bool requireMotion = true)
@@ -194,6 +194,7 @@ public static class SurvivorPoseChecks
                 Keys(Key.W, Key.LeftShift); yield return Wait(0.1f);
                 yield return SpecialPose("Pistol Run", ability.AnimationSet.specialRun, new[] { Key.W, Key.LeftShift });
             }
+            if(name=="police"){ability.TryFire();ability.TryActivate();}
             Keys(); double timeout = Time.timeAsDouble + ability.AnimationSet.special.length + 2;
             while (ability.Presenting && Time.timeAsDouble < timeout) yield return null;
             yield return Wait(0.2f);
@@ -211,6 +212,7 @@ public static class SurvivorPoseChecks
             ability.Configure(ability.State.Ability, ability.AnimationSet);
             yield return SpecialPose(name == "Duelista" ? "Parry" : name == "YoungBoy" ? "Dodge" : "Pistol Idle", ability.AnimationSet.special,
                 name == "YoungBoy" ? new[] { Key.W } : Array.Empty<Key>());
+            if(name=="police")ability.TryActivate();
             Keys(); yield return Wait(ability.AnimationSet.special.length + 0.3f);
             yield return StatePose(combat != null ? 6 : 1, "after repeated ability");
             Keys(); yield return Wait(0.2f);

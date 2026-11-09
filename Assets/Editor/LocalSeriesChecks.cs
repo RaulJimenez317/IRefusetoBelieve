@@ -121,8 +121,8 @@ public static class LocalSeriesChecks
                 && combat.GetComponent<SurvivorAbilities>().AnimationSet == AssetDatabase.LoadAssetAtPath<SurvivorAnimationSet>(SurvivorCharacterSetup.SetPath(character)), character + " uses own rig, animation set and ability within round");
         }
         var abilityBeforeReset = combat.GetComponent<SurvivorAbilities>();
-        Check(abilityBeforeReset.TryActivate() && abilityBeforeReset.State.Ammo == 2 && abilityBeforeReset.State.Uses == 1,
-            "real Police ability spends ammunition and starts cooldown before round reset");
+        Check(abilityBeforeReset.TryActivate() && abilityBeforeReset.TryFire() && abilityBeforeReset.State.UnlimitedAmmo && abilityBeforeReset.State.Uses == 1,
+            "real Police aimed shot starts cooldown before round reset");
         monster.GetComponent<LocalMonsterStatus>().Stun(6);
         var disposableTrap = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(MonsterSetup.Trap), root1.transform);
         disposableTrap.transform.position = Vector3.up * 100; // Isolated lifecycle fixture, not a gameplay placement assertion.
@@ -145,8 +145,8 @@ public static class LocalSeriesChecks
             && !session.RoundInstance.GetComponentInChildren<LocalMonsterStatus>().IsStunned && disposableTrap == null,
             "new round disposes old world, swaps roles, preserves scores, resets exploration/combat/abilities");
         SurvivorCharacterSetup.ApplyVisual(combat.gameObject, "police");
-        Check(combat.GetComponent<SurvivorAbilities>().State.Ammo == 3 && combat.GetComponent<SurvivorAbilities>().State.Remaining(Time.timeAsDouble) == 0,
-            "new survivor instance begins with full ammunition and no ability cooldown");
+        Check(combat.GetComponent<SurvivorAbilities>().State.UnlimitedAmmo && combat.GetComponent<SurvivorAbilities>().State.Remaining(Time.timeAsDouble) == 0,
+            "new survivor instance begins with unlimited ammunition and no ability cooldown");
         yield return CaptureThreeTimes(); yield return Wait(0.1f);
         Check(session.State.Current == SeriesState.Phase.RoundResult && session.State.Wins(firstSurvivor) == 2 && session.State.Winner == firstSurvivor,
             "three real captures in round two award same player a consecutive second win");

@@ -13,6 +13,7 @@ public sealed class LocalPlayerMovement : MonoBehaviour
 
     private Rigidbody _body;
     private SurvivorInput _input;
+    private SurvivorAbilities _abilities;
     [SerializeField] private float runSpeed = 6f; // Provisional.
     public Vector3 MoveDirection { get; private set; }
     public bool IsRunning { get; private set; }
@@ -28,7 +29,7 @@ public sealed class LocalPlayerMovement : MonoBehaviour
         _body = GetComponent<Rigidbody>();
         if (movementCamera == null) movementCamera = Camera.main;
         if (movementCamera == null) { Debug.LogError("Survivor motor requires a movement camera.", this); enabled = false; }
-        _input = GetComponent<SurvivorInput>();
+        _input = GetComponent<SurvivorInput>();_abilities=GetComponent<SurvivorAbilities>();
     }
 
     private void Update() => _moveInput = _input.Move;
@@ -46,7 +47,7 @@ public sealed class LocalPlayerMovement : MonoBehaviour
         Vector3 movement = right * _moveInput.x + forward * _moveInput.y;
         movement = Vector3.ClampMagnitude(movement, 1f);
 
-        bool locked = MovementLocked || IsRestrained;
+        bool locked = MovementLocked || IsRestrained || (_abilities!=null&&_abilities.MovementBlocked);
         MoveDirection = locked ? Vector3.zero : movement;
         Vector3 velocity = _body.linearVelocity;
         IsRunning = !locked && _input.Sprint && PostureSpeedMultiplier >= 1f;

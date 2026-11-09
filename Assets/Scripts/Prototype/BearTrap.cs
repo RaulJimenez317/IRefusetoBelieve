@@ -6,6 +6,14 @@ public sealed class BearTrap : MonoBehaviour
     [SerializeField] private Transform leftJaw, rightJaw;
     public bool Active { get; private set; } = true;
     private SurvivorRestraint captive;
+    private void Awake()
+    {
+        var library=Resources.Load<CombatEquipmentLibrary>("CombatEquipment");
+        if(library==null || library.trap==null)return;
+        // Preserve the original trigger and jaw anchors; only replace their presentation.
+        foreach(var renderer in GetComponentsInChildren<Renderer>())renderer.enabled=false;
+        Instantiate(library.trap,transform,false);
+    }
     public bool TryCatch(GameObject target)
     {
         if (!Active || captive != null || target == null || target.GetComponent<LocalPlayerMovement>() == null) return false;
@@ -19,11 +27,13 @@ public sealed class BearTrap : MonoBehaviour
     private void OnTriggerEnter(Collider other) { if (other.attachedRigidbody != null) TryCatch(other.attachedRigidbody.gameObject); }
     public void Deactivate()
     {
+        if(!Active)return;
         Active = false; var previous = captive; captive = null;
         if (previous != null && previous.IsTrapped) previous.Release();
         var trigger = GetComponent<Collider>(); if (trigger != null) trigger.enabled = false;
         if (leftJaw != null) leftJaw.localRotation = Quaternion.identity;
         if (rightJaw != null) rightJaw.localRotation = Quaternion.identity;
+        if(Application.isPlaying){gameObject.SetActive(false);Destroy(gameObject);}
     }
     private void OnDisable() => Deactivate();
 }

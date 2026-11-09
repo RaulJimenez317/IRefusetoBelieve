@@ -299,8 +299,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9b1a8cd4e8a16b49843110748a8660a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterAttack
-  impactDelay: 0.3
-  recovery: 1
+  contactNormalizedTime: 0.35
+  movementRecovery: 1
   attackClip: {fileID: -203655887218126122, guid: eef285c23c48b6e4a84c63027edcdaeb, type: 3}
 --- !u!114 &7705817254710376567
 MonoBehaviour:
