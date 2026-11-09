@@ -20,7 +20,7 @@ using UnityEngine;
         }
         if(!File.Exists(path))return;
         string command=File.ReadAllText(path).Trim();File.Delete(path);
-        string result=command=="abilities"?"Logs/SurvivorAbilityChecks.txt":command=="hit"?"Logs/SurvivorHitChecks.txt":command.Contains("Final Pose")?"Logs/SurvivorFinalPoseChecks.txt":command.Contains("Round Lifecycle")?"Logs/LocalSeriesChecks.txt":command.Contains("Days Inventory")?"Logs/MansionRoundChecks.txt":command.Contains("Puzzle And Round")?"Logs/MansionEscapeChecks.txt":"";
+        string result=command.Contains("Focused Play Mode Checks")?"Logs/GameplayPolishChecks.txt":command=="monster"?"Logs/MonsterChecks.txt":command=="abilities"?"Logs/SurvivorAbilityChecks.txt":command=="hit"?"Logs/SurvivorHitChecks.txt":command.Contains("Final Pose")?"Logs/SurvivorFinalPoseChecks.txt":command.Contains("Round Lifecycle")?"Logs/LocalSeriesChecks.txt":command.Contains("Days Inventory")?"Logs/MansionRoundChecks.txt":command.Contains("Puzzle And Round")?"Logs/MansionEscapeChecks.txt":"";
         SessionState.SetString("CombatRevision.LastReport",result);
         try
         {

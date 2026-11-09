@@ -92,6 +92,12 @@ public static class MansionEscapeSetup
     }
     private static void PlaceSafeReward(MansionPuzzleTarget safe)
     {
+        var presentation=safe.GetComponent<MansionSafePresentation>();
+        if(presentation!=null && presentation.rewardShelf!=null)
+        {
+            var bounds=safe.content.GetComponentsInChildren<Renderer>(true)[0].bounds;
+            safe.content.transform.position+=Vector3.up*(presentation.rewardShelf.bounds.max.y+.02f-bounds.min.y);return;
+        }
         var housing=safe.GetComponentsInChildren<Collider>().First(c=>c.name=="Housing").bounds;
         safe.content.transform.position=new Vector3(housing.center.x,housing.max.y+.02f,housing.center.z);
     }

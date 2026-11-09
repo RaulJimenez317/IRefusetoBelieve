@@ -77,6 +77,8 @@ public static class SurvivorHitChecks
     }
     private static IEnumerator SnapshotGroundedDeath(string label)
     {
+        if(!GameplayVerificationMedia.SaveScreenshots)yield break;
+        Directory.CreateDirectory("Docs/UI/Previews");
         float scale=Time.timeScale;Time.timeScale=0;var camera=Camera.main;var follow=camera.GetComponent<FollowCamera>();bool enabled=follow!=null&&follow.enabled;if(follow!=null)follow.enabled=false;
         var position=camera.transform.position;var rotation=camera.transform.rotation;var target=camera.targetTexture;
         var focus=player.GetComponent<Rigidbody>().position-Vector3.up*.7f;camera.transform.position=focus+new Vector3(3,1.6f,-3.4f);camera.transform.LookAt(focus);

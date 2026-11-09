@@ -477,3 +477,16 @@ Los tres Death importaban Root Transform Position Y sin Bake Into Pose, extrayen
 MansionEscapeScene añade dos antecámaras pequeñas tras los umbrales existentes: anchura libre 4 m, fondo 5 m, altura 3,2 m, suelo/paredes/techo con colisiones y una luz tenue cálida sin sombras por ruta. Usa dos copias oscuras de materiales ya importados. No cambia progresión, requisitos ni victoria. Los prf_lock_01 identificados como herrajes de esas puertas se incluyen en el mismo conjunto que se oculta al abrirlas, evitando piezas suspendidas.
 
 El configurador comprobó que los 10.454 Transforms originales conservaran posición, rotación y escala. Los mecanismos y muebles no se reubicaron. Ver Docs/UI/ExitAntechambersAndDeath.md y los informes Logs/DeathGrounding-*.txt y ExitAntechamberAuthoring.txt. La validación distingue muestras de esqueleto, física real y capturas de cámaras temporales de una partida humana completa.
+
+
+## Pulido de combate, inspección e inventario — 09/11/2026
+
+MonsterAttack separa el comienzo del bloqueo de movimiento (28 % de Attack) del impacto (35 %) y de la recuperación, que conserva un segundo desde la mitad del clip. No se alteran alcance, heridas, protecciones, captura ni velocidades. La configuración se guarda explícitamente en Monster.prefab.
+
+SurvivorInput expone ShoulderHeld para clic derecho mantenido. FollowCamera compone un único modo de hombro: inspección sin habilidad (2,4 m / 0,45 m / FOV 58) o apuntado del Policía con prioridad (2,1 m / 0,5 m / FOV 55). Soltar el clic derecho no cancela Q y cancelar Q mientras se mantiene el botón vuelve a inspección. Se mantiene el barrido físico y la restitución de cámara/FOV. Pistol Idle y Pistol Run tienen Loop Time y Loop Pose, sin cambios de Avatar, rig, fotogramas ni Root Motion.
+
+MansionRoundUI muestra código y finalidad del objeto seleccionado en blanco sobre los tres espacios inferiores derechos. Conserva las instrucciones contextuales en el centro. La nota tiene una copia de material rojo apagado e icono ligeramente rojizo, sin recolorear los documentos decorativos.
+
+MansionSafePresentation es presentación: la autoridad de llaves y cajas sigue en MansionPuzzleState. Las dos cajas de MansionEscapeScene conservan posición/rotación/escala raíz y tienen carcasa hueca con colliders por pared, repisa y puerta con bisagra lateral de 0,7 s. DoorParts vincula puerta/tirador/remaches en Awake de la instancia, preservando el prefab HomeSafe. La llave se revela al terminar y su punto coincide con el centro visible. Reach mantiene el radio de 2,2 m y la oclusión; para recogibles prueba dos alturas dentro de la cápsula, también agachado. No ignora cajas, muebles ni paredes.
+
+Ver Docs/GameplayPolish.md para archivos y pruebas: ocho suites, 910 aprobadas, cero fallos; 52/52 soportes y 11/11 accesos conservados. Son pruebas automatizadas y revisión de renders aislados; la partida humana y aprobación artística quedan pendientes. GameplayVerificationMedia hace optativa la exportación de imágenes, conservando las comprobaciones responsive sin llenar Previews.

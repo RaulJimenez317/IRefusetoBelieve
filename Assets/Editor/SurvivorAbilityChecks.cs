@@ -67,7 +67,7 @@ public static class SurvivorAbilityChecks
         mouse = InputSystem.AddDevice<Mouse>("AbilityValidationMouse");
         monster = (Transform)new SerializedObject(combat).FindProperty("monster").objectReferenceValue;
         ground = GameObject.CreatePrimitive(PrimitiveType.Cube); ground.name = "Runtime ability test floor";
-        ground.transform.position = new Vector3(0, -0.1f, 100); ground.transform.localScale = new Vector3(24, 0.2f, 24);
+        ground.transform.position = new Vector3(0, -0.1f, 100); ground.transform.localScale = new Vector3(60, 0.2f, 60);
         start = new Vector3(0, 1.05f, 100); body.position = start; body.linearVelocity = Vector3.zero;
         monster.position = start + Vector3.forward;
         Routines.Push(Suite()); EditorApplication.update += Tick;
@@ -184,7 +184,13 @@ public static class SurvivorAbilityChecks
         Check(!combat.MonsterStatus.IsStunned && ability.Notice == "Disparo fallido", "miss does not stun monster");
         yield return Wait(0.6f); ResetAbility(); yield return PressQ(Key.W, Key.LeftShift); yield return Wait(0.13f);
         Check(player.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(1).IsName("Pistol Run"), "existing Pistol Run while moving; Rigidbody remains the motor");
+        var runAnimator=player.GetComponentInChildren<Animator>();double runEnd=Time.timeAsDouble+ability.AnimationSet.specialRun.length*2.3;
+        var runPose=new SurvivorPoseSample(runAnimator);
+        while(Time.timeAsDouble<runEnd){runPose.Capture();yield return null;}
+        Check(ability.AnimationSet.specialRun.isLooping && runAnimator.GetCurrentAnimatorStateInfo(1).IsName("Pistol Run") && runAnimator.GetCurrentAnimatorStateInfo(1).normalizedTime>2 && runPose.Moving,"Pistol Run repeats beyond two full cycles while aiming");
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        yield return Wait(ability.AnimationSet.special.length*2.2f);
+        Check(ability.AnimationSet.special.isLooping && runAnimator.GetCurrentAnimatorStateInfo(1).IsName("Pistol Idle") && runAnimator.GetCurrentAnimatorStateInfo(1).normalizedTime>2,"Pistol Idle remains available over multiple aim cycles");
         yield return Wait(0.6f); ResetAbility(); int uses = ability.State.Uses;
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
         InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left)); yield return Wait(0.08f);

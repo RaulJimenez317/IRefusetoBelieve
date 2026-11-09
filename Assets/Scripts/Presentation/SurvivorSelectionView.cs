@@ -24,7 +24,7 @@ public sealed class SurvivorSelectionView : MonoBehaviour
     private static readonly string[] Descriptions = {
         "Bloquea a tiempo un golpe cuerpo a cuerpo y aturde brevemente al monstruo.",
         "Esquiva en la dirección del movimiento. Los obstáculos sólidos te detienen.",
-        "Apunta con la cámara y aturde al monstruo con un disparo. Munición limitada."
+        "Q: apuntar/guardar. Clic: disparar y aturdir. Munición ilimitada; recarga de 90 s."
     };
     private readonly Button[] cards = new Button[3];
     private readonly Image[] frames = new Image[3];

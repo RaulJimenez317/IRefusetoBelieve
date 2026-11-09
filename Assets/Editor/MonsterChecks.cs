@@ -121,12 +121,14 @@ public static class MonsterChecks
         Check(!attack.MovementBlocked && body.linearVelocity.z>.1f,"Monster can move in first half of swing");
         double lockDeadline=Time.timeAsDouble+2;
         while(!attack.MovementBlocked && Time.timeAsDouble<lockDeadline)yield return null;
-        double lockedAt=Time.timeAsDouble;yield return Wait(.2f);
-        Check(attack.MovementBlocked && new Vector2(body.linearVelocity.x,body.linearVelocity.z).magnitude<.01f,"Monster stops from animation midpoint");
+        double lockedAt=Time.timeAsDouble;
+        Check(animator.GetCurrentAnimatorStateInfo(0).normalizedTime>=.28f && animator.GetCurrentAnimatorStateInfo(0).normalizedTime<.35f,"movement stops before contact when arm starts forward swing");
+        yield return Wait(.2f);
+        Check(attack.MovementBlocked && new Vector2(body.linearVelocity.x,body.linearVelocity.z).magnitude<.01f,"Monster remains still during forward swing");
         CombatRevisionSetup.Capture(monster,"Monster-Contact");
-        while(attack.MovementBlocked && Time.timeAsDouble<lockedAt+1.5)yield return null;
+        while(attack.MovementBlocked && Time.timeAsDouble<lockedAt+2)yield return null;
         yield return Wait(.08f);
-        Check(Time.timeAsDouble-lockedAt>=1 && body.linearVelocity.z>.1f,"Monster movement resumes after one second");
+        Check(Time.timeAsDouble-lockedAt>=1 && body.linearVelocity.z>.1f,"Monster movement resumes after preserved strike recovery");
         Keys();yield return Wait(.5f);ResetMonster(start);yield return Wait(.1f);
         targetBody.position = start + Vector3.forward * 1.2f; Physics.SyncTransforms();
         float contactPhase=-1;combat.HitReceived+=()=>contactPhase=animator.GetCurrentAnimatorStateInfo(0).normalizedTime;

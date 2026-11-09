@@ -61,7 +61,7 @@ public static class MansionRoundChecks
         Check(world.Reach(target),"physical approach "+target.label);
     }
     private static IEnumerator Use(MansionPuzzleTarget target)
-    { yield return Approach(target);Check(world.TryUse(target),"use "+target.label);yield return Wait(.05f); }
+    { yield return Approach(target);Check(world.TryUse(target),"use "+target.label);yield return Wait(target.kind==MansionPuzzleTarget.Kind.Safe?target.GetComponent<MansionSafePresentation>()?.duration+.05f??.05f:.05f); }
     private static IEnumerator Capture()
     {
         var rb=world.player.GetComponent<Rigidbody>();var monster=session.RoundInstance.GetComponentInChildren<MonsterMotor>();var mb=monster.GetComponent<Rigidbody>();
@@ -239,7 +239,7 @@ public static class MansionRoundChecks
             string path="Docs/UI/Previews/HUDArtFinal-"+name+"-"+screen+".png";
             // Never overwrite a preview that may still be memory-mapped by a viewer.
             if(File.Exists(path))path="Docs/UI/Previews/HUDArtFinal-"+name+"-"+screen+"-"+captureRun+".png";
-            File.WriteAllBytes(path,image.EncodeToPNG());
+            if(GameplayVerificationMedia.SaveScreenshots){Directory.CreateDirectory("Docs/UI/Previews");File.WriteAllBytes(path,image.EncodeToPNG());}
             RenderTexture.active=previous;UnityEngine.Object.Destroy(image);camera.targetTexture=null;rt.Release();UnityEngine.Object.Destroy(rt);
         }
         canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.worldCamera=null;camera.targetTexture=originalTarget;Time.timeScale=oldScale;

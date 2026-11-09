@@ -7,7 +7,7 @@ public sealed class SurvivorInput : MonoBehaviour
 {
     private InputActionMap controls;
     private InputAction move, look, sprint, crouch, pickup, interact, ability, selection;
-    private InputAction releaseCursor;
+    private InputAction releaseCursor, shoulder;
     private bool cursorCaptured;
     private int captureFrame;
     public Vector2 Move => Active ? move.ReadValue<Vector2>() : Vector2.zero;
@@ -17,6 +17,7 @@ public sealed class SurvivorInput : MonoBehaviour
     public bool Crouch => Active && crouch.IsPressed();
     public bool PickupPressed => Active && pickup.WasPressedThisFrame();
     public bool InteractPressed => Active && interact.WasPressedThisFrame();
+    public bool ShoulderHeld => Active && shoulder.IsPressed();
     public bool InteractHeld => Active && interact.IsPressed();
     public bool AbilityPressed => Active && ability.WasPressedThisFrame();
     public float SelectionDelta => Active ? selection.ReadValue<Vector2>().y : 0f;
@@ -37,6 +38,7 @@ public sealed class SurvivorInput : MonoBehaviour
         interact = controls.AddAction("Interact", InputActionType.Button, "<Mouse>/leftButton");
         ability = controls.AddAction("Ability", InputActionType.Button, "<Keyboard>/q");
         selection = controls.AddAction("Selection", InputActionType.Value, "<Mouse>/scroll");
+        shoulder=controls.AddAction("ShoulderView",InputActionType.Button,"<Mouse>/rightButton");
         releaseCursor = controls.AddAction("ReleaseCursor", InputActionType.Button, "<Keyboard>/escape");
     }
     private void OnEnable()

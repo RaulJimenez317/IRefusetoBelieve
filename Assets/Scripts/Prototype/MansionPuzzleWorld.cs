@@ -161,12 +161,17 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
         MansionPuzzleTarget.Kind.Safe=>!State.SafeOpened(t.index), _=>true };
     public bool Reach(MansionPuzzleTarget target)
     {
-        Vector3 origin=player.transform.position + Vector3.up*.25f;
-        if ((target.Point-origin).sqrMagnitude > 2.2f*2.2f) return false;
-        foreach(var hit in Physics.RaycastAll(origin,(target.Point-origin).normalized,(target.Point-origin).magnitude,
-            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-            if (!MansionWalkability.Actor(hit.collider) && !hit.transform.IsChildOf(target.transform)) return false;
-        return true;
+        Vector3 chest=player.transform.position + Vector3.up*.25f;
+        if ((target.Point-chest).sqrMagnitude > 2.2f*2.2f) return false;
+        bool Visible(Vector3 origin,Vector3 point) => !Physics.RaycastAll(origin,(point-origin).normalized,Vector3.Distance(origin,point),
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore).Any(hit=>!MansionWalkability.Actor(hit.collider) && !hit.transform.IsChildOf(target.transform));
+        if(target.kind!=MansionPuzzleTarget.Kind.Pickup)return Visible(chest,target.Point);
+        // Both sight samples remain inside the real capsule, including while crouched.
+        // Preserve the existing 2.2 m interaction radius; do not ignore furniture or walls.
+        var capsule=player.GetComponent<CapsuleCollider>();
+        Vector3 bodySight=player.transform.TransformPoint(capsule.center+Vector3.up*Mathf.Min(.25f,capsule.height*.5f-.15f));
+        Vector3 eye=player.transform.TransformPoint(capsule.center+Vector3.up*(capsule.height*.5f-.15f));
+        return Visible(bodySight,target.Point)||Visible(eye,target.Point);
     }
     private void Pickup() { var t=Nearest(true); if(t!=null) TryUse(t); }
     private void Interact() { var t=Nearest(false); if(t!=null) TryUse(t); }
@@ -196,8 +201,13 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
                     Selected=target.item; Notice="Recogido: "+Name(target.item); } break;
             case MansionPuzzleTarget.Kind.Safe:
                 success=State.OpenSafe(target.index);
-                if(success) { target.content.SetActive(true); foreach(var b in target.blockers) b.transform.localRotation*=Quaternion.Euler(0,-65,0); }
-                Notice=success?"Caja abierta: recoge su llave con E":State.SafeOpened(target.index)?"Caja ya abierta":"Necesitas la llave "+(target.index+1); break;
+                if(success)
+                {
+                    var presentation=target.GetComponent<MansionSafePresentation>();
+                    if(presentation!=null)presentation.Open();
+                    else {target.content.SetActive(true);foreach(var b in target.blockers)b.transform.localRotation*=Quaternion.Euler(0,-65,0);}
+                }
+                Notice=success?"Caja desbloqueada":State.SafeOpened(target.index)?"Caja ya abierta":"Necesitas la llave "+(target.index+1); break;
             case MansionPuzzleTarget.Kind.Generator:
                 success=State.InsertFuse();
                 if(success)

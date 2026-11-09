@@ -24,7 +24,7 @@ Las herramientas optativas están en Tools > Combat Revision. Create Equipment V
 
 ## Validación
 
-Resultados finales se registran aquí al completar las suites. Una captura de un fixture o evaluación de esqueleto no constituye una partida humana completa.
+El cierre de validación y los ajustes posteriores aprobados del 09/11/2026 se documentan en `Docs/GameplayPolish.md`. Las ocho suites finales suman 910 comprobaciones aprobadas, sin fallos. El bloqueo empieza ahora al 28 % y las poses sostenidas de pistola tienen bucle; se conserva el contacto al 35 %. Una captura de un fixture o evaluación de esqueleto no constituye una partida humana completa.
 
 ## Revisión humana pendiente
 

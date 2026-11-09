@@ -315,3 +315,17 @@ Detalle y archivos: Docs/UI/CaptureDeath.md. Se conservan las modificaciones man
 
 Evidencias y archivos: Docs/UI/ExitAntechambersAndDeath.md. No se generan builds Windows ni pruebas de red en este bloque.
 - [x] Regresiones finales repetidas con la escena terminada: Death/impactos 48, interfaz/ronda 340, escape caminando 48 y acertijos 184; total 720 aprobadas sin fallos.
+
+
+### Pulido de combate, recogida y cámara · 09/11/2026
+
+- [x] Adelantar la inmovilización del monstruo al barrido frontal sin alterar contacto, daño ni recuperación; verificar movimiento/impacto con Animator y física reales.
+- [x] Integrar clic derecho de inspección en los tres supervivientes y probar su convivencia con Q del Policía, devolución de FOV y obstrucciones.
+- [x] Colocar descripción/código en blanco sobre el inventario y distinguir la nota con rojo apagado; comprobar texto y límites en cuatro resoluciones.
+- [x] Añadir bisagras reales, apertura progresiva e interior con repisa a las dos cajas; verificar recogida con una E desde varias posiciones y agachado, con oclusión externa activa.
+- [x] Cerrar los bucles sostenidos de Pistol Idle/Run y comprobar más de dos ciclos; conservar rigs/Avatars y Root Motion desactivado.
+- [x] Repetir ocho suites: GameplayPolishChecks 65, SurvivorAbilityChecks 46, MonsterChecks 80, SurvivorHitChecks 48, SurvivorFinalPoseChecks 67, LocalSeriesChecks 80, MansionRoundChecks 340, MansionEscapeChecks 184; total 910 aprobadas, sin fallos.
+- [x] Mantener 52/52 ubicaciones y 11/11 accesos, ambas rutas de escape y reinicio de objetos/serie; no regenerar la carpeta Previews.
+- [ ] Prueba humana del ritmo de ataque, apertura junto al jugador, lectura de nota y cámara de hombro en pasillos/desniveles/agachado; aprobación visual en el monitor del usuario.
+
+Detalle: Docs/GameplayPolish.md. No se instalaron paquetes, no se modificó el GDD y no se implementó red ni se realizaron commits.

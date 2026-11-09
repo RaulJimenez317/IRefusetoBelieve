@@ -19,7 +19,7 @@ public sealed class MansionRoundUI : MonoBehaviour
     private RectTransform survivorRoot,monsterRoot,hud,modal;
     private CanvasGroup dayGroup;
     private Image dayArt;
-    private TMP_Text aimReticle;
+    private TMP_Text aimReticle,itemDetails;
     private TMP_Text day,health,progress,context,skill,monsterSkill,trapSkill,score,objectiveTitle,portalHint;
     private readonly TMP_Text[] scoreNames=new TMP_Text[2],scoreValues=new TMP_Text[2],zoneNames=new TMP_Text[4];
     private readonly Image[] zoneCards=new Image[4],zoneMarks=new Image[4],slotFrames=new Image[3];
@@ -81,6 +81,10 @@ public sealed class MansionRoundUI : MonoBehaviour
             itemIcons[i]=Art(card.transform,"Item",null,new Vector2(0,10),new Vector2(43,43));
             itemNames[i]=Text(card.transform,"",13,new Vector2(0,-24),new Vector2(82,30));
         }
+        itemDetails=Text(survivorRoot,"",16,Vector2.zero,new Vector2(280,86));
+        itemDetails.name="Selected item details";itemDetails.color=Color.white;itemDetails.alignment=TextAlignmentOptions.TopLeft;itemDetails.raycastTarget=false;
+        Edge(itemDetails.rectTransform,new Vector2(1,0),new Vector2(-158,170));
+        var itemShadow=itemDetails.gameObject.AddComponent<Shadow>();itemShadow.effectColor=Color.black;itemShadow.effectDistance=new Vector2(1,-1);
         survivorIcon=AbilityDial(survivorRoot,"Survivor skill",new Vector2(-548,-277),theme.abilities[0],0,out skill);
         aimReticle=Text(survivorRoot,"+",28,Vector2.zero,new Vector2(40,40));aimReticle.color=Color.white;aimReticle.raycastTarget=false;
         context=Text(survivorRoot,"Context",18,new Vector2(0,-180),new Vector2(650,62));context.color=Color.white;
@@ -144,11 +148,12 @@ public sealed class MansionRoundUI : MonoBehaviour
             for(int i=0;i<3;i++)
             {
                 var item=world.State.Slot(i);itemIcons[i].gameObject.SetActive(item.HasValue);
-                if(item.HasValue)itemIcons[i].sprite=theme.items[(int)item.Value];
+                if(item.HasValue){itemIcons[i].sprite=theme.items[(int)item.Value];itemIcons[i].color=item.Value==MansionPuzzleState.Item.CodeNote?new Color32(224,151,141,255):Color.white;}
                 itemNames[i].text=item.HasValue?ShortName(item.Value):"VACÍO";
                 bool selected=item.HasValue&&item==world.Selected;
                 itemNames[i].color=selected?Gold:Ivory;slotFrames[i].color=selected?Gold:MutedGold;
             }
+            itemDetails.text=world.State.Has(world.Selected)?ItemDetails(world.Selected,world.State.Code):"";
             var ability=world.player.GetComponent<SurvivorAbilities>();var a=ability.State;
             survivorIcon.sprite=theme.abilities[(int)a.Ability];
             double remaining=a.Remaining(Time.timeAsDouble);
@@ -161,7 +166,7 @@ public sealed class MansionRoundUI : MonoBehaviour
             var restraint=world.player.GetComponent<SurvivorRestraint>();
             context.text=restraint!=null && restraint.IsTrapped?$"Mantén clic izquierdo para liberarte · {restraint.Progress:0.0} / 5 s"
                 :pickup!=null?"E · Recoger "+pickup.label:target!=null?"Clic izquierdo · "+target.label
-                :world.State.Has(MansionPuzzleState.Item.CodeNote) && world.Selected==MansionPuzzleState.Item.CodeNote?"NOTA · Código "+world.State.Code:world.Notice;
+                :world.Notice;
             if(ability.Aiming)context.text=remaining>0?"Pistola en recarga · Q para guardar":"Clic izquierdo · Disparar | Q · Guardar";
             if(world.combat.MonsterStatus!=null && world.combat.MonsterStatus.IsStunned)context.text+=$"\nMonstruo aturdido {world.combat.MonsterStatus.Remaining:0.0}s";
         }
@@ -183,6 +188,15 @@ public sealed class MansionRoundUI : MonoBehaviour
         if(key.StartsWith("code") && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)world.CloseCode();
         if(key.StartsWith("replace") && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)world.CancelReplacement();
     }
+    public static string ItemDetails(MansionPuzzleState.Item item,string code) => item switch
+    {
+        MansionPuzzleState.Item.Key1=>"Llave 1\nAbre la caja de la biblioteca.",
+        MansionPuzzleState.Item.Key2=>"Llave 2\nAbre la caja del estudio superior.",
+        MansionPuzzleState.Item.Key3=>"Llave final\nDesbloquea cada salida tras resolver sus mecanismos.",
+        MansionPuzzleState.Item.Hammer=>"Martillo\nRompe las tablas de las salidas.",
+        MansionPuzzleState.Item.Fuse=>"Fusible\nInstálalo en el generador para dar energía a ambos teclados.",
+        _=>"Nota con código\nCódigo: "+code+"\nÚsalo en cada teclado con energía."
+    };
     private string PlayerName(int seat)=>LocalStartFlow.Instance!=null?LocalStartFlow.Instance.PlayerName(seat):"Jugador "+seat;
     private void BuildModal(MansionPuzzleWorld world,string key)
     {

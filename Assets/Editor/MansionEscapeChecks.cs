@@ -64,7 +64,8 @@ public static class MansionEscapeChecks
             yield return Wait(.12f);InputSystem.QueueStateEvent(keyboard,new KeyboardState());InputSystem.QueueStateEvent(mouse,new MouseState());yield return Wait(.1f);
             Check(target.kind==MansionPuzzleTarget.Kind.Pickup?world.State.Has(target.item):world.State.BoardBroken(target.index),"Input System E / left click reaches actual interactor "+target.label);
         }
-        else Check(world.TryUse(target),"Use "+target.kind+" "+target.label);yield return null;
+        else Check(world.TryUse(target),"Use "+target.kind+" "+target.label);
+        if(target.kind==MansionPuzzleTarget.Kind.Safe)yield return Wait(target.GetComponent<MansionSafePresentation>()?.duration+.05f??.05f);yield return null;
     }
     private static MansionPuzzleTarget Mechanism(MansionPuzzleTarget.Kind kind,int index=0)=>world.mechanisms.First(t=>t.kind==kind && t.index==index);
     private static MansionPuzzleTarget Item(MansionPuzzleState.Item item)=>session.RoundInstance.GetComponentsInChildren<MansionPuzzleTarget>(true).First(t=>t.kind==MansionPuzzleTarget.Kind.Pickup && t!=world.pickupTemplate && t.item==item && t.gameObject.activeInHierarchy);

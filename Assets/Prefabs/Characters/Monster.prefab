@@ -300,6 +300,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterAttack
   contactNormalizedTime: 0.35
+  movementLockNormalizedTime: 0.28
   movementRecovery: 1
   attackClip: {fileID: -203655887218126122, guid: eef285c23c48b6e4a84c63027edcdaeb, type: 3}
 --- !u!114 &7705817254710376567

@@ -100,6 +100,7 @@ public static class CombatRevisionSetup
 
     public static void Capture(GameObject actor,string label)
     {
+        if(!GameplayVerificationMedia.SaveScreenshots)return;
         Directory.CreateDirectory("Logs/CombatRevisionViews");
         var cameraObject=new GameObject("Temporary combat capture");var camera=cameraObject.AddComponent<Camera>();
         var lamp=new GameObject("Temporary combat key light");var light=lamp.AddComponent<Light>();light.type=LightType.Directional;light.intensity=2;
