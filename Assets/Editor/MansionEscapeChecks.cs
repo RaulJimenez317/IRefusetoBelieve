@@ -157,7 +157,9 @@ public static class MansionEscapeChecks
             var survivorBody=world.player.GetComponent<Rigidbody>();survivorBody.position=keyPoint+Vector3.up*1.06f;Physics.SyncTransforms();yield return Wait(.12f);
             session.Observe(3-session.State.SurvivorPlayer);Check(!world.TryUse(key),"Monster observation cannot issue survivor pickup commands");session.Observe(session.State.SurvivorPlayer);
             var trap=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(MonsterSetup.Trap),new Vector3(0,100,0),Quaternion.identity).GetComponent<BearTrap>();
-            Check(trap.TryCatch(world.player.gameObject) && !world.TryUse(key),profile+" trap blocks puzzle interaction");
+            // This fixture isolates the interaction lock; physical pressure-plate coverage is tested by TrapRefinementChecks.
+            var trapLock=world.player.GetComponent<SurvivorRestraint>()??world.player.gameObject.AddComponent<SurvivorRestraint>();
+            Check(trapLock.TryCapture(trap) && !world.TryUse(key),profile+" trap blocks puzzle interaction");
             world.player.GetComponent<SurvivorRestraint>().Release();UnityEngine.Object.Destroy(trap.gameObject);
             yield return Use(key,null,round==0);
             Check(world.State.Has(MansionPuzzleState.Item.Key1) && !key.gameObject.activeSelf && !world.TryUse(key),"Key 1 no duplicate pickup");

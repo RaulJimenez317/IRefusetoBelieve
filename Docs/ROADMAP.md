@@ -329,3 +329,22 @@ Evidencias y archivos: Docs/UI/ExitAntechambersAndDeath.md. No se generan builds
 - [ ] Prueba humana del ritmo de ataque, apertura junto al jugador, lectura de nota y cámara de hombro en pasillos/desniveles/agachado; aprobación visual en el monitor del usuario.
 
 Detalle: Docs/GameplayPolish.md. No se instalaron paquetes, no se modificó el GDD y no se implementó red ni se realizaron commits.
+
+### Contacto y presentación de la trampa · 09/11/2026
+
+- [x] Sustituir la captura por proximidad de cápsula por contacto de suelas con la placa central; verificar paso lateral y presión en los tres perfiles, conservando la física del personaje.
+- [x] Mostrar progreso circular uGUI del mismo estado de liberación de cinco segundos, reinicio al soltar y recuperación; comprobar límites y texto en cuatro resoluciones.
+- [x] Animar cierre/apertura de las mandíbulas en copias propias del mesh, conservando el modelo importado y sus materiales; revisar renders abierto/cerrado.
+- [x] Añadir presentación procedural provisional de colocación, reacción y esfuerzo sobre los rigs; verificar continuidad, pies, cancelación por aturdimiento y retorno a locomoción, sin Root Motion ni clips nuevos.
+- [x] Ejecutar siete suites: trampa 66, monstruo 80, habilidades 46, impacto/Death 48, poses 67, acertijos 184 y HUD/ronda 340; 831 aprobadas en los informes finales. Repetir individualmente las dos suites de mansión tras detectar interferencia del lanzador.
+- [ ] Prueba humana de pisada/contacto fino, postura y manos con los tres personajes, captura agachado o en desniveles y encuadre del círculo durante persecuciones.
+- [ ] Evaluar clips específicos de colocación, atrapamiento y liberación para reemplazar las poses provisionales; no se encontraron estos clips ni se generaron animaciones definitivas.
+
+Detalle: Docs/TrapRefinement.md. Sin cambios guardados en escenas, muebles, reglas de combate, paquetes o controles. No se llenó Docs/UI/Previews ni se realizaron commits.
+
+#### Revisión de pisadas al correr y tamaño
+
+- [x] Ampliar uniformemente la trampa un 15 %, con trigger, región interior y comprobación de colocación acordes al modelo.
+- [x] Comprobar el barrido completo a altura válida y el apoyo estrecho del centro inferior de la cápsula; mantener seguros los pasos laterales y excluir teletransportes.
+- [x] Ejecutar 36 carreras de los tres perfiles desde cuatro direcciones, variando fase y giro de la trampa independientemente; 107 comprobaciones específicas y 80 de regresión del monstruo aprobadas, sin fallos.
+- [ ] Confirmar manualmente el nuevo tamaño y contacto durante persecuciones en MansionEscapeScene, especialmente junto a desniveles. No se acredita una partida humana mediante estas pruebas automatizadas.

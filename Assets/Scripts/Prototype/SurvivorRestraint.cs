@@ -8,13 +8,15 @@ public sealed class SurvivorRestraint : MonoBehaviour
     private SurvivorInput input;
     private LocalCombat combat;
     public bool IsTrapped => trap != null;
+    public BearTrap Trap=>trap;
+    public bool IsEscaping=>IsTrapped && input!=null && input.InteractHeld;
     public float Progress => escape?.Progress ?? 0;
-    private void Awake() { input = GetComponent<SurvivorInput>(); combat = GetComponent<LocalCombat>(); }
+    private void Awake() { input = GetComponent<SurvivorInput>(); combat = GetComponent<LocalCombat>(); if(GetComponent<TrapEscapeHUD>()==null)gameObject.AddComponent<TrapEscapeHUD>(); }
     public bool TryCapture(BearTrap source)
     {
         if (IsTrapped || source == null || input == null || (combat != null && !combat.CanSurvivorAct)) return false;
         trap = source; escape = new TrapEscapeState();
-        GetComponent<SurvivorAbilities>()?.State.CancelActive();
+        GetComponent<SurvivorAbilities>()?.CancelCurrentAction();
         return true;
     }
     private void Update()
@@ -26,6 +28,7 @@ public sealed class SurvivorRestraint : MonoBehaviour
     private void OnDisable() => Release();
     private void OnGUI()
     {
+        if(GetComponent<TrapEscapeHUD>()!=null)return;
         if(MansionRoundUI.OwnsPresentation)return;
         if (!IsTrapped || input == null || !input.enabled) return;
         float width = Mathf.Min(380, Screen.width - 24);

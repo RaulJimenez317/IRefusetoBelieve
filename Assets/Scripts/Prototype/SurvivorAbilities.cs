@@ -35,11 +35,13 @@ public sealed class SurvivorAbilities : MonoBehaviour
         interactor = GetComponent<SurvivorInteractor>(); motor = GetComponent<LocalPlayerMovement>();
         combat = GetComponent<LocalCombat>(); exploration = GetComponent<LocalExploration>();
         if(GetComponent<CharacterEquipment>()==null)gameObject.AddComponent<CharacterEquipment>();
+        if(GetComponent<TrapCharacterPresentation>()==null)gameObject.AddComponent<TrapCharacterPresentation>();
         ResetState();
     }
     private void OnEnable() { if (interactor != null) interactor.AbilityRequested += OnRequest; if(combat!=null)combat.HitReceived+=Interrupt; }
     private void OnDisable() { if (interactor != null) interactor.AbilityRequested -= OnRequest; if(combat!=null)combat.HitReceived-=Interrupt;Interrupt(); }
     private void Interrupt(){State?.CancelActive();visualUntil=0;Aiming=false;}
+    public void CancelCurrentAction()=>Interrupt();
     private void OnRequest() => TryActivate();
     private void Update()
     {

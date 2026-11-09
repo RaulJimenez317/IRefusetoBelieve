@@ -17,7 +17,8 @@ public sealed class MonsterMotor : MonoBehaviour
     public bool SessionLocked { get; set; }
     public bool CanAct => isActiveAndEnabled && !SessionLocked && !status.IsStunned && (Combat == null || Combat.CanSurvivorAct);
     private void Awake() { body = GetComponent<Rigidbody>(); input = GetComponent<MonsterInput>(); status = GetComponent<LocalMonsterStatus>(); abilities = GetComponent<MonsterAbilities>(); attack=GetComponent<MonsterAttack>();
-        if(GetComponent<CharacterEquipment>()==null)gameObject.AddComponent<CharacterEquipment>(); }
+        if(GetComponent<CharacterEquipment>()==null)gameObject.AddComponent<CharacterEquipment>();
+        if(GetComponent<TrapCharacterPresentation>()==null)gameObject.AddComponent<TrapCharacterPresentation>(); }
     private void FixedUpdate()
     {
         var camera = Camera.main;

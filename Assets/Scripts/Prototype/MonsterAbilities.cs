@@ -18,10 +18,15 @@ public sealed class MonsterAbilities : MonoBehaviour
     private Rigidbody body;
     private MonsterDestination pendingDestination;
     private Vector3 trapPosition;
+    private Quaternion trapRotation;
     private double portalReady, trapReady, finishAt;
     private int pending; // 0 none, 1 portal, 2 placement
     public int SelectedZone { get; private set; }
     public string Notice { get; private set; } = "";
+    public bool IsTrapPlacing=>pending==2;
+    public Vector3 TrapPlacementPosition=>trapPosition;
+    public Quaternion TrapPlacementRotation=>trapRotation;
+    public float TrapPlacementFraction=>pending==2?Mathf.Clamp01(1-(float)(finishAt-Time.timeAsDouble)/Mathf.Max(.01f,trapCastTime)):0;
     public bool IsPortalCasting => pending == 1;
     public int PendingPortalZone => pendingDestination != null ? (int)pendingDestination.zone : -1;
     public bool IsBusy => pending != 0;
@@ -62,7 +67,8 @@ public sealed class MonsterAbilities : MonoBehaviour
         if (!Physics.Raycast(hint + Vector3.up * 0.5f, Vector3.down, out var hit, 1, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
             || hit.normal.y < 0.95f) return false;
         position = hit.point + Vector3.up * 0.03f;
-        foreach (var collider in Physics.OverlapBox(position + Vector3.up * 0.22f, new Vector3(0.5f, 0.18f, 0.5f), Quaternion.identity,
+        var orientation=Quaternion.Euler(0,visual!=null?visual.transform.eulerAngles.y:transform.eulerAngles.y,0);
+        foreach (var collider in Physics.OverlapBox(position + Vector3.up * 0.22f, new Vector3(0.52f, 0.18f, 0.39f), orientation,
                      Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
             if (!collider.transform.IsChildOf(transform)) return false;
         foreach (Vector3 offset in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
@@ -74,6 +80,7 @@ public sealed class MonsterAbilities : MonoBehaviour
     {
         if (!Allowed || IsBusy || TrapRemaining > 0 || ActiveTraps >= maxActiveTraps || trapPrefab == null) return false;
         if (!TryTrapPosition(out trapPosition)) { Notice = "Superficie no válida"; return false; }
+        var visual=GetComponentInChildren<Animator>();trapRotation=Quaternion.Euler(0,visual!=null?visual.transform.eulerAngles.y:transform.eulerAngles.y,0);
         pending = 2; finishAt = Time.timeAsDouble + trapCastTime; Notice = "Colocando trampa"; return true;
     }
     private void Complete()
@@ -89,7 +96,7 @@ public sealed class MonsterAbilities : MonoBehaviour
         {
             if (ActiveTraps >= maxActiveTraps || !TryTrapPosition(out var position) || Vector3.Distance(position, trapPosition) > 0.3f)
             { Notice = "Colocación bloqueada"; return; }
-            traps.Add(Instantiate(trapPrefab, position, Quaternion.identity, transform.parent));
+            traps.Add(Instantiate(trapPrefab, position, trapRotation, transform.parent));
             trapReady = Time.timeAsDouble + trapCooldown; Notice = "Trampa activa";
         }
     }

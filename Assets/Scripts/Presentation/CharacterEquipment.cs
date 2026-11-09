@@ -29,7 +29,7 @@ public sealed class CharacterEquipment : MonoBehaviour
                     Muzzle=held.transform.Find("Muzzle");}
             }
         }
-        if(held!=null)held.SetActive(survivor==null || kind!=SurvivorAbilityState.Kind.Pistol || survivor.Aiming);
+        if(held!=null)held.SetActive(!(GetComponent<TrapCharacterPresentation>()?.HandBusy??false) && (survivor==null || kind!=SurvivorAbilityState.Kind.Pistol || survivor.Aiming));
         if(monster!=null && library.portal!=null)
         {
             if(portal==null){portal=Instantiate(library.portal,transform,false);var capsule=GetComponent<CapsuleCollider>();portal.transform.localPosition=capsule.center-Vector3.up*(capsule.height*.5f-.03f);}

@@ -164,7 +164,7 @@ public sealed class MansionRoundUI : MonoBehaviour
             cooldowns[0].fillAmount=a.Cooldown>0?(float)(remaining/a.Cooldown):0;
             var pickup=world.Nearest(true);var target=world.Nearest(false);
             var restraint=world.player.GetComponent<SurvivorRestraint>();
-            context.text=restraint!=null && restraint.IsTrapped?$"Mantén clic izquierdo para liberarte · {restraint.Progress:0.0} / 5 s"
+            context.text=restraint!=null && restraint.IsTrapped?""
                 :pickup!=null?"E · Recoger "+pickup.label:target!=null?"Clic izquierdo · "+target.label
                 :world.Notice;
             if(ability.Aiming)context.text=remaining>0?"Pistola en recarga · Q para guardar":"Clic izquierdo · Disparar | Q · Guardar";

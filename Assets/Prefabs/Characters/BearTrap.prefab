@@ -1567,6 +1567,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BearTrap
   leftJaw: {fileID: 7588736142666729324}
   rightJaw: {fileID: 7699530436560271031}
+  pressureCenter: {x: 0.20124999, y: 0.04025, z: -0.0023}
+  pressureHalfSize: {x: 0.207, y: 0.2645}
+  pressureCorner: 0.1265
+  soleRadius: 0.045
+  footHeight: 0.08
 --- !u!65 &6981438780698103982
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1586,5 +1591,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 0.4, z: 1}
-  m_Center: {x: 0, y: 0.2, z: 0}
+  m_Size: {x: 0.644, y: 0.253, z: 0.759}
+  m_Center: {x: 0.20124999, y: 0.09199999, z: -0.0023}
