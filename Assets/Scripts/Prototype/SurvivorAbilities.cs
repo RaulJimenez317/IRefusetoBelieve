@@ -113,7 +113,11 @@ public sealed class SurvivorAbilities : MonoBehaviour
         var hit = FirstHit(chest,barrel.normalized,barrel.magnitude) ?? FirstHit(origin, delta.normalized, delta.magnitude + 0.01f);
         var target = hit.HasValue ? hit.Value.collider.GetComponentInParent<LocalMonsterStatus>() : null;
         bool valid = target != null && combat != null && target == combat.MonsterStatus;
-        if (valid) target.Stun(pistolStun);
+        if (valid)
+        {
+            target.Stun(pistolStun);
+            CombatBloodEffect.Spawn(target.gameObject,hit.Value.point+hit.Value.normal*.015f,hit.Value.normal,CombatBloodEffect.Kind.MonsterShot);
+        }
         LastShotEnd = hit.HasValue ? hit.Value.point : end;
         Notice = valid ? "Impacto: monstruo aturdido" : "Disparo fallido";
     }

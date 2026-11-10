@@ -66,7 +66,13 @@ public sealed class LocalCombat : MonoBehaviour
         if(hitApplied && State.HitsToday>=2 && ability!=null && ability.AnimationSet!=null && ability.AnimationSet.death!=null)
             State.ExtendCapturePresentation(Time.timeAsDouble,ability.AnimationSet.death.length+.12);
         ApplyMovementState();
-        if (hitApplied) HitReceived?.Invoke();
+        if (hitApplied)
+        {
+            HitReceived?.Invoke();
+            var bodyCollider=survivor.GetComponent<Collider>();
+            Vector3 point=Vector3.Lerp(destination,bodyCollider!=null?bodyCollider.ClosestPoint(origin):destination,.65f);
+            CombatBloodEffect.Spawn(gameObject,point,(origin-point).normalized,CombatBloodEffect.Kind.SurvivorHit);
+        }
     }
 
     private void ApplyMovementState()

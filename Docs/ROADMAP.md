@@ -348,3 +348,37 @@ Detalle: Docs/TrapRefinement.md. Sin cambios guardados en escenas, muebles, regl
 - [x] Comprobar el barrido completo a altura válida y el apoyo estrecho del centro inferior de la cápsula; mantener seguros los pasos laterales y excluir teletransportes.
 - [x] Ejecutar 36 carreras de los tres perfiles desde cuatro direcciones, variando fase y giro de la trampa independientemente; 107 comprobaciones específicas y 80 de regresión del monstruo aprobadas, sin fallos.
 - [ ] Confirmar manualmente el nuevo tamaño y contacto durante persecuciones en MansionEscapeScene, especialmente junto a desniveles. No se acredita una partida humana mediante estas pruebas automatizadas.
+
+### Sangre estilizada de combate · 09/11/2026
+
+- [x] Añadir partículas URP únicamente a golpes confirmados, captura aceptada por trampa e impacto de pistola sobre el monstruo real; conservar daño, defensas, recargas y capturas.
+- [x] Crear recurso propio con alfa, tonos burdeos, gravedad, plano cosmético de suelo, desvanecimiento, máximo de ocho ráfagas y eliminación a los 1,6 s.
+- [x] Ejecutar 51 comprobaciones específicas, incluidas ausencia en fallos/defensas, sincronización del ataque animado, menor cantidad para Police y limpieza bajo estrés; revisar un render generado en Unity.
+- [x] Repetir regresiones de monstruo 80, habilidades 46 e impactos/Death 48; total 225 comprobaciones aprobadas sin fallos en los informes finales.
+- [ ] Aprobar visualmente el efecto desde las cámaras normales de MansionEscapeScene y revisar escaleras/esquinas; perfilar el coste en la mansión sobre el equipo objetivo. No se realizó una partida manual completa.
+
+Detalle: Docs/CombatBlood.md. No se modificaron escenas, prefabs existentes, FBX, paquetes, configuración general ni reglas de combate. Sin commits.
+
+#### Mayor presencia de sangre y rastro temporal
+
+- [x] Aumentar a 48 gotas visibles para machete y 32 para trampa, con estiramiento según velocidad, manteniendo las cinco pequeñas del disparo al monstruo.
+- [x] Añadir salpicadura inicial y gotas separadas sobre suelo validado; rechazar huecos, obstáculos y discontinuidades de altura sin agregar colliders ni cambiar el combate.
+- [x] Mantener cada mancha cuatro segundos y desvanecerla durante tres; limitar a 24 marcas y ocho emisores, con hasta seis marcas por impacto y limpieza con la ronda.
+- [x] Comprobar que la trampa deja una acumulación sin repetir marcas estando inmóvil y permite un rastro breve después de la liberación normal.
+- [x] Ejecutar 102 comprobaciones específicas y repetir monstruo 80, habilidades 46 e impactos/Death 48: 276 aprobadas. Revisar renders de salpicadura, rastro y acumulación de la trampa.
+- [ ] Aprobar cantidad, tamaños y contraste desde las cámaras normales de MansionEscapeScene; revisar suelos irregulares y rendimiento en la mansión. No se realizó una partida humana completa.
+
+Se corrigió MaterialPropertyBlock para inicializarlo en Awake y se repitió la prueba completa con vigilancia de errores. Detalle y recursos: Docs/CombatBlood.md. Se conservan los cambios anteriores; no se modifican escenas ni se instalan paquetes.
+
+
+#### Integración de sangre irregular — 09/11/2026
+
+- [x] Integrar las texturas aprobadas en el prefab compartido usado por MansionEscapeScene, con tres salpicaduras principales grandes y gotas irregulares; conservar las entradas de impacto confirmado sin otro sistema de combate.
+- [x] Reutilizar los PNG de suelo/pared y el rastro, validar superficies, mantener límites y caducidad sin alterar el Render Pipeline.
+- [x] Ejecutar CombatBloodChecks ampliado: 114 aprobadas, incluidas defensas, fallos, identidad de disparo, trampas, superficies y limpieza; corregir las mediciones temporales del arnés anterior.
+- [x] Ejecutar MansionBloodChecks: 14 aprobadas, con inicio real de ronda, golpe animado, efecto único, fallo sin sangre, suelo receptor y caducidad; revisar la captura del impacto en la mansión.
+- [ ] Aprobación humana de intensidad desde las cámaras normales de ambos roles, esquinas, desniveles y perfil de rendimiento en el equipo objetivo.
+
+Detalle y limitaciones: Docs/CombatBloodIntegration.md. Las evidencias son automatizadas de Play Mode y renders, no una partida humana completa. Se conserva el trabajo previo y no se guardan cambios en escenas.
+
+- [x] Repetir regresiones de monstruo 80, habilidades 46 e impactos/Death 48; con las dos suites de sangre, 302 comprobaciones aprobadas sin fallos finales.
