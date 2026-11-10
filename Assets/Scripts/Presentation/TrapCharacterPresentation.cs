@@ -33,7 +33,11 @@ public sealed class TrapCharacterPresentation : MonoBehaviour
         var current=GetComponentInChildren<Animator>();if(current==null||!current.isHuman)return;
         if(current!=animator){Restore();animator=current;wasWorking=false;}
         var left=Bone(HumanBodyBones.LeftFoot);var right=Bone(HumanBodyBones.RightFoot);if(left==null||right==null)return;
-        if(working&&!wasWorking){leftAnchor=left.position;rightAnchor=right.position;}
+        if(working&&!wasWorking)
+        {
+            leftAnchor=trapped?GroundAnchor(left,HumanBodyBones.LeftFoot):left.position;
+            rightAnchor=trapped?GroundAnchor(right,HumanBodyBones.RightFoot):right.position;
+        }
         wasWorking=working;
         // During recovery, follow locomotion's current foot locations rather than anchoring the player to the old trap.
         Vector3 leftTarget=trapped?leftAnchor:left.position,rightTarget=trapped?rightAnchor:right.position;
@@ -42,11 +46,13 @@ public sealed class TrapCharacterPresentation : MonoBehaviour
         float pulse=Mathf.Sin(Time.time*11)*.025f*effortBlend;
         float drop=placing?.42f:Mathf.Lerp(.12f,.38f,effortBlend);
         if(crouch!=null&&crouch.IsCrouched)drop=Mathf.Lerp(.02f,.08f,effortBlend);
+        if(trapped)drop=Mathf.Max(drop,.02f+Mathf.Max(RequiredDrop(HumanBodyBones.LeftUpperLeg,HumanBodyBones.LeftLowerLeg,HumanBodyBones.LeftFoot,leftTarget),RequiredDrop(HumanBodyBones.RightUpperLeg,HumanBodyBones.RightLowerLeg,HumanBodyBones.RightFoot,rightTarget)));
         var hips=Bone(HumanBodyBones.Hips);Remember(hips);hips.position-=Vector3.up*(drop+pulse)*weight;
         Rotate(Bone(HumanBodyBones.Spine),new Vector3((placing?22:Mathf.Lerp(9,25,effortBlend))*weight,0,0));
         var chest=Bone(HumanBodyBones.Chest);Rotate(chest,new Vector3((placing?10:Mathf.Lerp(4,12,effortBlend))*weight,0,0));
         Solve(HumanBodyBones.LeftUpperLeg,HumanBodyBones.LeftLowerLeg,HumanBodyBones.LeftFoot,leftTarget);
         Solve(HumanBodyBones.RightUpperLeg,HumanBodyBones.RightLowerLeg,HumanBodyBones.RightFoot,rightTarget);
+        if(trapped){LevelFoot(HumanBodyBones.LeftFoot,HumanBodyBones.LeftToes);LevelFoot(HumanBodyBones.RightFoot,HumanBodyBones.RightToes);}
         Vector3 hands;
         if(placing)
         {
@@ -66,6 +72,38 @@ public sealed class TrapCharacterPresentation : MonoBehaviour
             Solve(HumanBodyBones.LeftUpperArm,HumanBodyBones.LeftLowerArm,HumanBodyBones.LeftHand,hands-side,placing?1:effortBlend);
             Solve(HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,HumanBodyBones.RightHand,hands+side,placing?1:effortBlend);
         }
+    }
+    private Vector3 GroundAnchor(Transform foot,HumanBodyBones id)
+    {
+        var capsule=GetComponent<CapsuleCollider>();var body=GetComponent<Rigidbody>();
+        Vector3 correction=body!=null?body.position-transform.position:Vector3.zero;
+        Vector3 target=foot.position+correction;
+        // A captured sprint may have an airborne ankle far ahead of the pelvis. Settle into a reachable stance.
+        Vector3 centre=body!=null?body.position:transform.position;
+        Vector3 offset=Vector3.ClampMagnitude(Vector3.ProjectOnPlane(target-centre,Vector3.up),.28f);
+        target.x=centre.x+offset.x;target.z=centre.z+offset.z;
+        float floorY=transform.TransformPoint(capsule.center-Vector3.up*capsule.height*.5f).y+correction.y;
+        RaycastHit? floor=null;
+        foreach(var hit in Physics.RaycastAll(new Vector3(target.x,floorY+.55f,target.z),Vector3.down,.9f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            if(hit.normal.y>.65f&&hit.collider.GetComponentInParent<LocalPlayerMovement>()==null&&hit.collider.GetComponentInParent<MonsterMotor>()==null&&(!floor.HasValue||hit.distance<floor.Value.distance))floor=hit;
+        float bottom=(id==HumanBodyBones.LeftFoot?animator.leftFeetBottomHeight:animator.rightFeetBottomHeight)*Mathf.Abs(animator.transform.lossyScale.y);
+        target.y=(floor.HasValue?floor.Value.point.y:floorY)+bottom;
+        return target;
+    }
+    private float RequiredDrop(HumanBodyBones upperId,HumanBodyBones lowerId,HumanBodyBones endId,Vector3 target)
+    {
+        var upper=Bone(upperId);var lower=Bone(lowerId);var end=Bone(endId);if(upper==null||lower==null||end==null)return 0;
+        float reach=Vector3.Distance(upper.position,lower.position)+Vector3.Distance(lower.position,end.position)-.02f;
+        float horizontal=Vector3.ProjectOnPlane(target-upper.position,Vector3.up).sqrMagnitude;
+        float vertical=Mathf.Sqrt(Mathf.Max(0,reach*reach-horizontal));
+        return Mathf.Max(0,upper.position.y-target.y-vertical);
+    }
+    private void LevelFoot(HumanBodyBones footId,HumanBodyBones toesId)
+    {
+        var foot=Bone(footId);var toes=Bone(toesId);if(foot==null||toes==null)return;
+        Vector3 along=toes.position-foot.position,flat=Vector3.ProjectOnPlane(along,Vector3.up);
+        if(along.sqrMagnitude<.00001f||flat.sqrMagnitude<.00001f)return;
+        Remember(foot);foot.rotation=Quaternion.Slerp(foot.rotation,Quaternion.FromToRotation(along,flat)*foot.rotation,weight);
     }
     private void Solve(HumanBodyBones upperId,HumanBodyBones lowerId,HumanBodyBones endId,Vector3 target,float strength=1)
     {

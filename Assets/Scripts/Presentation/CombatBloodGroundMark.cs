@@ -43,7 +43,7 @@ public sealed class CombatBloodGroundMark : MonoBehaviour
     public static bool TryWall(GameObject victim,Vector3 impact,Vector3 direction,float size)
     {
         RaycastHit? nearest=null;
-        foreach(var hit in Physics.RaycastAll(impact,direction.normalized,2.5f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+        foreach(var hit in Physics.RaycastAll(impact,direction.normalized,3.5f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
             if(!hit.transform.IsChildOf(victim.transform)&&hit.rigidbody==null&&Mathf.Abs(hit.normal.y)<.4f&&(!nearest.HasValue||hit.distance<nearest.Value.distance))nearest=hit;
         if(!nearest.HasValue)return false;
         var centre=nearest.Value;var rotation=Quaternion.FromToRotation(Vector3.up,centre.normal)*Quaternion.Euler(0,(SpawnedCount*137.5f)%360,0);

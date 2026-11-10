@@ -7,15 +7,22 @@ public sealed class SurvivorRestraint : MonoBehaviour
     private TrapEscapeState escape;
     private SurvivorInput input;
     private LocalCombat combat;
+    private Rigidbody body;private RigidbodyConstraints previousConstraints;private bool anchored;
     public bool IsTrapped => trap != null;
     public BearTrap Trap=>trap;
     public bool IsEscaping=>IsTrapped && input!=null && input.InteractHeld;
     public float Progress => escape?.Progress ?? 0;
-    private void Awake() { input = GetComponent<SurvivorInput>(); combat = GetComponent<LocalCombat>(); if(GetComponent<TrapEscapeHUD>()==null)gameObject.AddComponent<TrapEscapeHUD>(); }
+    private void Awake() { body=GetComponent<Rigidbody>();input = GetComponent<SurvivorInput>(); combat = GetComponent<LocalCombat>(); if(GetComponent<TrapEscapeHUD>()==null)gameObject.AddComponent<TrapEscapeHUD>(); }
     public bool TryCapture(BearTrap source)
     {
         if (IsTrapped || source == null || input == null || (combat != null && !combat.CanSurvivorAct)) return false;
         trap = source; escape = new TrapEscapeState();
+        if(body!=null)
+        {
+            previousConstraints=body.constraints;anchored=true;
+            body.linearVelocity=Vector3.zero;body.angularVelocity=Vector3.zero;
+            body.constraints=previousConstraints|RigidbodyConstraints.FreezeAll;
+        }
         GetComponent<SurvivorAbilities>()?.CancelCurrentAction();
         return true;
     }
@@ -24,7 +31,7 @@ public sealed class SurvivorRestraint : MonoBehaviour
         if (!IsTrapped) return;
         if ((combat != null && !combat.CanSurvivorAct) || escape.Advance(input.InteractHeld, Time.deltaTime)) Release();
     }
-    public void Release() { var previous = trap; trap = null; escape = null; if (previous != null) previous.Deactivate(); }
+    public void Release() { if(anchored&&body!=null){body.constraints=previousConstraints;body.linearVelocity=Vector3.zero;body.angularVelocity=Vector3.zero;body.WakeUp();}anchored=false;var previous = trap; trap = null; escape = null; if (previous != null) previous.Deactivate(); }
     private void OnDisable() => Release();
     private void OnGUI()
     {

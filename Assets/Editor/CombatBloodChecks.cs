@@ -120,6 +120,10 @@ public static class CombatBloodChecks
         yield return GroundMarks();
         wall=GameObject.CreatePrimitive(PrimitiveType.Cube);wall.transform.position=player.transform.position+Vector3.right*2;wall.transform.localScale=new Vector3(.2f,3,3);Physics.SyncTransforms();
         Check(CombatBloodGroundMark.TryWall(player,player.transform.position,Vector3.right,.8f),"approved wall splash on a real supported receiving plane");
+        wall.transform.position=player.transform.position+Vector3.right*3.3f;Physics.SyncTransforms();
+        Check(CombatBloodGroundMark.TryWall(player,player.transform.position,Vector3.right,.8f),"wall splash reaches nearby surface beyond old 2.5 metre limit");
+        wall.transform.position=player.transform.position+Vector3.right*4;Physics.SyncTransforms();
+        Check(!CombatBloodGroundMark.TryWall(player,player.transform.position,Vector3.right,.8f),"wall splash still respects bounded 3.5 metre reach");
         Check(!CombatBloodGroundMark.TryWall(player,player.transform.position+Vector3.up*5,Vector3.right,.8f),"no floating wall splash without receiving geometry");
         Check(Resources.LoadAll<Material>("VFX/BloodSurfaces").Length==3,"all three approved surface variants are included in player resources");
         Check(runtimeErrors==0,"no runtime errors or exceptions during blood and ground-trail checks: "+firstError);

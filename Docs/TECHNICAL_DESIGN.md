@@ -519,3 +519,12 @@ Cada marca mantiene su lectura cuatro segundos y se desvanece durante tres más;
 CombatBloodEffect reutiliza las tres entradas de impactos confirmados existentes, con una ráfaga principal de tres imágenes BloodBurst y 48 gotas BloodBranches en el machete. La trampa añade dos salpicaduras menores a sus 32 gotas; Police conserva cinco gotas. CombatBloodGroundMark alterna los tres PNG aprobados sobre planos receptores validados de suelo/pared; el rastro se mantiene como único emisor del suelo. Se mantienen los límites de ocho ráfagas, 24 marcas y su limpieza temporal/por ronda.
 
 Para respetar la prohibición de modificar el Render Pipeline, la mansión utiliza materiales URP transparentes sobre parches planos validados; no se habilita DecalRendererFeature ni se cambia QualitySettings en producción. Los proyectores nativos aprobados permanecen en la escena de demostración aislada. No se modifican reglas, temporizadores de combate ni escenas guardadas. Detalle, archivos, limitaciones y evidencias: Docs/CombatBloodIntegration.md.
+
+
+## Apoyo de trampas y escala del monstruo — 10/11/2026
+
+SurvivorRestraint guarda y restaura Rigidbody.constraints, inmovilizando el cuerpo dinámico durante el atrapamiento para impedir arrastres por colisión. TrapCharacterPresentation obtiene apoyos del suelo, calcula alcance real de piernas y nivela pies; conserva la mezcla procedural y no añade clips. La regla de cinco segundos, captura, cámara y habilidades no cambian.
+
+Monster.prefab aumenta uniformemente un 5 % (aprox. 2,14 m), mantiene radio 0,5 m y fondo de cápsula, adapta altura/pivote de cámara y conserva Avatar, controlador y velocidades. MansionWalkability admite opcionalmente dimensiones de otra cápsula para la auditoría; sus llamadas anteriores conservan los valores existentes. Verificados 23 sectores por grafo y ocho recorridos físicos por escaleras en la mansión.
+
+TryWall de sangre alcanza 3,5 m, conservando validación de soporte y límites. Los ojos desalineados pertenecen ya al albedo/UV de los modelos originales; no existen huesos oculares. Su reparación artística permanece pendiente y no se modifican modelos ni materiales de supervivientes. Archivos, evidencias y limitaciones: Docs/CharacterPolish.md.

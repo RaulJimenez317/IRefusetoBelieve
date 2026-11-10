@@ -7,6 +7,21 @@ public sealed class MansionWalkability
     private readonly Dictionary<Vector2Int, List<Vector3>> floors = new();
     private readonly HashSet<Vector3> reachable = new();
     public int Count => reachable.Count;
+    private readonly bool customCapsule;private readonly float capsuleRadius,capsuleHeight;
+    // Keep the existing 12 cm lower sampling clearance over ramp/tread seams; extend upward for the real height.
+    private void Capsule(Vector3 floor,out Vector3 bottom,out Vector3 top,out float radius)
+    {
+        radius=customCapsule?capsuleRadius+.02f:.52f;
+        bottom=floor+Vector3.up*(customCapsule?.14f+capsuleRadius:.64f);
+        top=floor+Vector3.up*(customCapsule?.14f+capsuleHeight-capsuleRadius:1.68f);
+    }
+    private bool Fits(Vector3 floor)
+    {
+        if(!customCapsule)return Clear(floor);
+        Capsule(floor,out var a,out var b,out float radius);
+        foreach(var c in Physics.OverlapCapsule(a,b,radius,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))if(!Actor(c))return false;
+        return true;
+    }
     public static bool Actor(Collider c) => c.GetComponentInParent<LocalPlayerMovement>() != null || c.GetComponentInParent<MonsterMotor>() != null;
     public static bool Clear(Vector3 floor)
     {
@@ -14,16 +29,22 @@ public sealed class MansionWalkability
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) if (!Actor(c)) return false;
         return true;
     }
-    private static bool Link(Vector3 a, Vector3 b)
+    private bool Link(Vector3 a, Vector3 b)
     {
         Vector3 delta = b - a;
-        foreach (var h in Physics.CapsuleCastAll(a + Vector3.up * .64f, a + Vector3.up * 1.68f, .52f,
+        Capsule(a,out var lower,out var upper,out float radius);
+        foreach (var h in Physics.CapsuleCastAll(lower, upper, radius,
             delta.normalized, delta.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             if (!Actor(h.collider)) return false;
         return true;
     }
-    public MansionWalkability(Vector3 spawn, Bounds? configuredBounds = null)
+    public MansionWalkability(Vector3 spawn, Bounds? configuredBounds = null,CapsuleCollider traveller=null)
     {
+        if(traveller!=null)
+        {
+            if(traveller.direction!=1||(traveller.transform.lossyScale-Vector3.one).sqrMagnitude>.001f)throw new System.ArgumentException("Standing identity-scale capsule required");
+            customCapsule=true;capsuleRadius=traveller.radius;capsuleHeight=traveller.height;
+        }
         Physics.SyncTransforms();
         var bounds=configuredBounds ?? new Bounds(new Vector3(4.5f,2.5f,6),new Vector3(97,21,98));
         for (int x = Mathf.FloorToInt(bounds.min.x); x <= Mathf.CeilToInt(bounds.max.x); x++)
@@ -31,7 +52,7 @@ public sealed class MansionWalkability
         {
             var list = new List<Vector3>();
             foreach (var hit in Physics.RaycastAll(new Vector3(x, bounds.max.y, z), Vector3.down, bounds.size.y, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                if (!Actor(hit.collider) && hit.normal.y >= .65f && Clear(hit.point) && !list.Exists(v => Mathf.Abs(v.y-hit.point.y)<.1f)) list.Add(hit.point);
+                if (!Actor(hit.collider) && hit.normal.y >= .65f && Fits(hit.point) && !list.Exists(v => Mathf.Abs(v.y-hit.point.y)<.1f)) list.Add(hit.point);
             if (list.Count > 0) floors[new Vector2Int(x,z)] = list;
         }
         Vector3? start = Nearest(spawn, 2);
@@ -54,7 +75,7 @@ public sealed class MansionWalkability
     }
     public bool CanReach(Vector3 point)
     {
-        if (!Clear(point)) return false;
+        if (!Fits(point)) return false;
         foreach (var p in reachable) if ((p-point).sqrMagnitude < 2.5f && Link(p,point)) return true;
         return false;
     }

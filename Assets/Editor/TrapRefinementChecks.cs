@@ -123,7 +123,7 @@ public static class TrapRefinementChecks
             SurvivorCharacterSetup.ApplyVisual(survivor,profile);
             for(int side=0;side<4;side++)for(int phase=0;phase<3;phase++)
             {
-                InputSystem.QueueStateEvent(keyboard,new KeyboardState());Hold(false);
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());Hold(false);var savedConstraints=body.constraints;
                 var rotation=Quaternion.Euler(0,side*90,0);var direction=rotation*Vector3.forward;
                 Camera.main.transform.rotation=rotation;
                 body.position=start-direction*(1.5f+phase*.13f);body.linearVelocity=Vector3.zero;Physics.SyncTransforms();yield return Wait(.12f);
@@ -132,7 +132,20 @@ public static class TrapRefinementChecks
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.LeftShift));double until=Time.timeAsDouble+1.2;float fastest=0;
                 while(Time.timeAsDouble<until&&!trap.HasCaptive){fastest=Mathf.Max(fastest,Vector3.ProjectOnPlane(body.linearVelocity,Vector3.up).magnitude);yield return null;}
                 Check(trap.HasCaptive&&fastest>3,profile+" actual sprint approach="+side*90+" trapYaw="+(phase==2?45:0)+" stride="+phase+" speed="+fastest);
-                InputSystem.QueueStateEvent(keyboard,new KeyboardState());survivor.GetComponent<SurvivorRestraint>().Release();yield return Wait(.2f);
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return Wait(.35f);
+                var grounded=TrapFootContact.Read(survivor);
+                Check(Mathf.Abs(grounded.left.y)<.025f&&Mathf.Abs(grounded.right.y)<.025f,profile+" both running-stride soles settle on floor side="+side+" phase="+phase+" soles="+grounded.left.y+"/"+grounded.right.y);
+                Check((body.constraints&RigidbodyConstraints.FreezePosition)==RigidbodyConstraints.FreezePosition,profile+" restraint physically anchors all position axes");
+                if(side==0&&phase==0)
+                {
+                    var at=body.position;var pusher=GameObject.CreatePrimitive(PrimitiveType.Cube);pusher.transform.position=at-Vector3.forward*1.4f;pusher.transform.localScale=new Vector3(.8f,1.6f,.8f);
+                    var pushBody=pusher.AddComponent<Rigidbody>();pushBody.useGravity=false;pushBody.mass=100;pushBody.constraints=RigidbodyConstraints.FreezeRotation;pushBody.linearVelocity=Vector3.forward*5;Physics.SyncTransforms();
+                    body.AddForce(Vector3.right*200,ForceMode.Impulse);yield return Wait(.4f);
+                    Check(Vector3.Distance(at,body.position)<.005f,profile+" collision and impulse cannot drag trapped root away from grounded feet");UnityEngine.Object.Destroy(pusher);
+                    yield return Snapshot(profile+"-running-catch-grounded");
+                }
+                survivor.GetComponent<SurvivorRestraint>().Release();yield return Wait(.2f);
+                Check(body.constraints==savedConstraints,profile+" release restores exact previous Rigidbody constraints");
             }
             // Parallel pass within the broad body trigger, but outside the jaws and shoe allowance.
             Camera.main.transform.rotation=Quaternion.identity;body.position=start+Vector3.right*.7f-Vector3.forward*1.5f;body.linearVelocity=Vector3.zero;Physics.SyncTransforms();yield return Wait(.12f);
@@ -160,9 +173,11 @@ public static class TrapRefinementChecks
     static IEnumerator Snapshot(string name)
     {
         // Only two focused evidence frames, outside the user's Previews folder.
-        yield return Wait(.05f);var camera=Camera.main;var rt=RenderTexture.GetTemporary(1280,720,24);var previous=camera.targetTexture;var active=RenderTexture.active;
+        yield return Wait(.05f);var camera=Camera.main;var originalPosition=camera.transform.position;var originalRotation=camera.transform.rotation;
+        if(name.EndsWith("-running-catch-grounded")){camera.transform.position=body.position+new Vector3(-1.8f,.25f,-2.3f);camera.transform.LookAt(body.position-Vector3.up*.35f);}
+        var rt=RenderTexture.GetTemporary(1280,720,24);var previous=camera.targetTexture;var active=RenderTexture.active;
         try{camera.targetTexture=rt;camera.Render();RenderTexture.active=rt;var texture=new Texture2D(1280,720,TextureFormat.RGB24,false);texture.ReadPixels(new Rect(0,0,1280,720),0,0);texture.Apply();Directory.CreateDirectory("Logs/TrapRefinement");File.WriteAllBytes("Logs/TrapRefinement/"+name+".png",texture.EncodeToPNG());UnityEngine.Object.Destroy(texture);}
-        finally{camera.targetTexture=previous;RenderTexture.active=active;RenderTexture.ReleaseTemporary(rt);}
+        finally{camera.targetTexture=previous;camera.transform.SetPositionAndRotation(originalPosition,originalRotation);RenderTexture.active=active;RenderTexture.ReleaseTemporary(rt);}
     }
     static void Tick(){if(!EditorApplication.isPlaying)return;try{if(stack.Count==0){Finish();return;}var current=stack.Peek();if(!current.MoveNext())stack.Pop();else if(current.Current is IEnumerator nested)stack.Push(nested);}catch(Exception ex){report.AppendLine("EXCEPTION "+ex);Finish();}}
     static void Finish(){File.WriteAllText("Logs/TrapRefinementChecks.txt",report.ToString());Debug.Log("Trap refinement checks finished\n"+report);Cleanup();EditorApplication.isPlaying=false;}

@@ -382,3 +382,17 @@ Se corrigió MaterialPropertyBlock para inicializarlo en Awake y se repitió la 
 Detalle y limitaciones: Docs/CombatBloodIntegration.md. Las evidencias son automatizadas de Play Mode y renders, no una partida humana completa. Se conserva el trabajo previo y no se guardan cambios en escenas.
 
 - [x] Repetir regresiones de monstruo 80, habilidades 46 e impactos/Death 48; con las dos suites de sangre, 302 comprobaciones aprobadas sin fallos finales.
+
+
+### Apoyos, inmovilización y tamaño — 10/11/2026
+
+- [x] Extender manchas de pared a 3,5 m conservando seguridad y caducidad; 116 comprobaciones de sangre aprobadas.
+- [x] Corregir apoyo tras captura corriendo mediante suelo y alcance real de las piernas; bloquear empujes durante la trampa y restaurar restricciones al liberar. Suite de trampa: 218 aprobadas con tres perfiles y 36 carreras.
+- [x] Ampliar monstruo un 5 %, conservar proporciones, radio, velocidades y ataque, adaptar cápsula/cámara; verificar 23 sectores y 17 comprobaciones de Play Mode en MansionEscapeScene con ocho recorridos físicos de escaleras y cuatro destinos.
+- [x] Auditar ojos de los tres perfiles frente a Tripo y comprobar UV idénticas y ausencia de huesos oculares; conservar originales y comparativas.
+- [ ] Reparar artísticamente el albedo facial/UV de los ojos en copias, sin cambiar identidad ni vestuario. El defecto original no se da por solucionado.
+- [ ] Revisión humana de apoyo fino, desniveles y nueva escala desde las cámaras normales.
+
+Detalle: Docs/CharacterPolish.md. No se guardan escenas, no se instalan paquetes ni se hacen commits.
+
+- [x] Repetir regresiones finales: monstruo 80, Hit/Death 48 y habilidades 46. Total del bloque: 525 comprobaciones aprobadas en seis suites, además de 23 sectores auditados; ojos sin corrección artística aplicada.
