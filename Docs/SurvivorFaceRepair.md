@@ -61,3 +61,14 @@ Para revisar: abrir MansionEscapeScene, preparar una ronda local con cada superv
 Nuevos: este informe, los dos scripts Editor indicados, el shader, los tres recursos por perfil y sus `.meta`. Los renders e informes auxiliares permanecen en `Logs/FaceRepair`; no se añaden escenas de demostración.
 
 Git conserva los cambios de esta tarea sin commits. Se detectó también el nuevo audio `Assets/Music/Curacion.mp3` y su meta, ajenos al ajuste ocular; no se modificaron. El caché autogenerado de la fuente de TMP se devolvió a su contenido inicial para evitar cambios no relacionados.
+
+
+## Remate del ojo de Duelista bajo el flequillo — 10/11/2026
+
+La revisión del usuario detectó un iris residual pintado sobre un mechón. La exclusión anterior `p.x > .006 && p.y > .886` protegía también esa zona. Se sustituyó por una protección basada en profundidad para separar pelo frontal de piel visible. La pequeña región medida del mechón se limpia remuestreando pelo original adyacente; la piel visible usa la correspondencia del ojo despejado del propio modelo y se limpia la posición elevada anterior. No se modifica el ojo ya alineado ni las variantes de los otros supervivientes.
+
+Solo cambia la rama `_FACE_DUELIST` de SurvivorFaceLit.shader. No se regeneran FaceGeometry, SurfaceUVLookup, FaceMaterial, FBX, Avatars ni texturas originales. No se crean ojos alternativos mediante imágenes generadas.
+
+Vistas nativas de Unity en idéntico Idle, iluminación, foco y escala: `Logs/DuelistEye/Before-0.png`, `After-0.png`, pares de -35 y 35 grados y comparación `BeforeAfter.png`. Se inspeccionaron las tres vistas. La prueba comparativa tiene siete comprobaciones: encuadre equivalente, cambio de 4568 píxeles en el área del ojo/pelo, imágenes correspondientes y shader sin errores. La zona del ojo previamente corregido mantiene una diferencia máxima de un nivel por canal (1/255), dentro de la cuantización de GPU. La integración facial existente pasó sus 44 comprobaciones con los tres perfiles en MansionEscapeScene.
+
+La herramienta `Assets/Editor/DuelistEyeReview.cs` permite capturar vistas y repetir la comparación desde Tools/Face Repair/12, 13 y 14. La revisión humana del flequillo en la cámara de hombro y durante animaciones sigue siendo el siguiente paso; no se afirman parpadeo ni cambios anatómicos.

@@ -21,16 +21,20 @@ MonoBehaviour:
     volume: 0.18
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 1
     clip: {fileID: 8300000, guid: 853568a71e0a3c94bbfc6995ea2e5567, type: 3}
     spatial: 0
     randomOffset: 0
     gain: 0.41291043
-    volume: 0.18
+    volume: 0.28
     distance: 16
     maxSeconds: 0
+    startOffset: 3
     steps: []
+    excerpts: []
   - cue: 2
     clip: {fileID: 8300000, guid: 735d9d2f0903fb442974378dbe10a8a0, type: 3}
     spatial: 0
@@ -39,7 +43,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 3
     clip: {fileID: 8300000, guid: 47a52142372c61c46b048497a144239f, type: 3}
     spatial: 0
@@ -48,7 +54,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 2.8
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 4
     clip: {fileID: 8300000, guid: a5f786951c8b6844cabf703182ecc9ae, type: 3}
     spatial: 0
@@ -57,16 +65,20 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 5
     clip: {fileID: 8300000, guid: e72f3d0370c0abb48b89e5b271d2c142, type: 3}
     spatial: 0
     randomOffset: 0
     gain: 1.571657
-    volume: 0.24
+    volume: 0.12
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 6
     clip: {fileID: 8300000, guid: e47709077cdb71b4da21b0681a910f72, type: 3}
     spatial: 1
@@ -75,6 +87,7 @@ MonoBehaviour:
     volume: 0.11
     distance: 12
     maxSeconds: 0
+    startOffset: 0
     steps:
     - start: 0.265
       duration: 0.11500001
@@ -108,6 +121,7 @@ MonoBehaviour:
       duration: 0.125
     - start: 11.585
       duration: 0.18499947
+    excerpts: []
   - cue: 7
     clip: {fileID: 8300000, guid: 97c382443618ece42a64db213cfa9bf0, type: 3}
     spatial: 1
@@ -116,6 +130,7 @@ MonoBehaviour:
     volume: 0.11
     distance: 12
     maxSeconds: 0
+    startOffset: 0
     steps:
     - start: 0.055
       duration: 0.355
@@ -137,6 +152,7 @@ MonoBehaviour:
       duration: 0.35500002
     - start: 4.525
       duration: 0.38499975
+    excerpts: []
   - cue: 8
     clip: {fileID: 8300000, guid: cb3692c6c70cd0f44b0de52e5185550a, type: 3}
     spatial: 1
@@ -145,7 +161,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 9
     clip: {fileID: 8300000, guid: 25ff2e65145283f4584e20091672fd97, type: 3}
     spatial: 1
@@ -154,7 +172,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 10
     clip: {fileID: 8300000, guid: a73bfa98979af8f4297231a88dd428c2, type: 3}
     spatial: 1
@@ -163,7 +183,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 11
     clip: {fileID: 8300000, guid: 0bba93b54673b6a4ab507c82f01a8e7b, type: 3}
     spatial: 1
@@ -172,7 +194,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 12
     clip: {fileID: 8300000, guid: 199632e875cfa764c87648caf7305100, type: 3}
     spatial: 1
@@ -181,7 +205,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 13
     clip: {fileID: 8300000, guid: 3681c490cea594f4c940a3a97f791e8e, type: 3}
     spatial: 1
@@ -190,7 +216,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 14
     clip: {fileID: 8300000, guid: 4a14f8ab85c05ae43a522c291e60a367, type: 3}
     spatial: 1
@@ -199,7 +227,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 15
     clip: {fileID: 8300000, guid: fe4390a5ca3386248a9c5158c21de9fb, type: 3}
     spatial: 1
@@ -208,16 +238,20 @@ MonoBehaviour:
     volume: 0.5
     distance: 32
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 16
     clip: {fileID: 8300000, guid: d1f09b20dd147ad43aec4066e0dd8936, type: 3}
     spatial: 1
     randomOffset: 0
     gain: 2.1026695
-    volume: 0.45
+    volume: 0.48
     distance: 24
-    maxSeconds: 0
+    maxSeconds: 3.2
+    startOffset: 1
     steps: []
+    excerpts: []
   - cue: 17
     clip: {fileID: 8300000, guid: 3b9d74e455a522a4991609dd3e1b9153, type: 3}
     spatial: 1
@@ -226,7 +260,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 18
     clip: {fileID: 8300000, guid: fac13f24c896a534d9555523cf32a344, type: 3}
     spatial: 1
@@ -235,7 +271,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 19
     clip: {fileID: 8300000, guid: c8d7c9a5315ec0849b2d9e5c758f1b95, type: 3}
     spatial: 1
@@ -244,7 +282,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 20
     clip: {fileID: 8300000, guid: ce449ebd040d91043bdba2405abd8c4e, type: 3}
     spatial: 1
@@ -253,7 +293,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 21
     clip: {fileID: 8300000, guid: d80bb557ebb154148bede402f2d2728b, type: 3}
     spatial: 1
@@ -262,7 +304,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 22
     clip: {fileID: 8300000, guid: 5ef6d83d0ab7001478a939d24311a064, type: 3}
     spatial: 1
@@ -271,7 +315,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 23
     clip: {fileID: 8300000, guid: 5a9e93901280efa4a98daa76d63acdfb, type: 3}
     spatial: 1
@@ -280,7 +326,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 24
     clip: {fileID: 8300000, guid: abb73e55edc7c9e47bfc4a7d1db1cabb, type: 3}
     spatial: 1
@@ -289,7 +337,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 25
     clip: {fileID: 8300000, guid: b4ff36d5ece60cb40bc0743ccedc01d9, type: 3}
     spatial: 1
@@ -298,7 +348,9 @@ MonoBehaviour:
     volume: 0.45
     distance: 16
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 26
     clip: {fileID: 8300000, guid: b53c4137f3014764aa406640f17700ac, type: 3}
     spatial: 1
@@ -307,25 +359,43 @@ MonoBehaviour:
     volume: 0.35
     distance: 8
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []
   - cue: 27
     clip: {fileID: 8300000, guid: 2aa8525d844b9fe499a0ca446077fcf8, type: 3}
     spatial: 1
     randomOffset: 1
     gain: 1.2782009
-    volume: 0.12
+    volume: 0.2
     distance: 19
     maxSeconds: 6
+    startOffset: 0
     steps: []
+    excerpts:
+    - start: 25.1
+      duration: 6
+    - start: 18.1
+      duration: 6
+    - start: 11.1
+      duration: 6
   - cue: 28
     clip: {fileID: 8300000, guid: 077935425eb6ac144b4d6e900ad95c22, type: 3}
     spatial: 1
     randomOffset: 1
     gain: 0.49882156
-    volume: 0.12
+    volume: 0.2
     distance: 19
     maxSeconds: 6
+    startOffset: 0
     steps: []
+    excerpts:
+    - start: 28.300001
+      duration: 6
+    - start: 57.3
+      duration: 6
+    - start: 4
+      duration: 6
   - cue: 29
     clip: {fileID: 8300000, guid: 71cb46cb3e95b594a9332281953bbcd3, type: 3}
     spatial: 1
@@ -334,4 +404,6 @@ MonoBehaviour:
     volume: 0.16
     distance: 14
     maxSeconds: 0
+    startOffset: 0
     steps: []
+    excerpts: []

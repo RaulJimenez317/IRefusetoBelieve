@@ -197,7 +197,8 @@ public static class MansionEscapeChecks
                 && feedback.GetComponent<AudioSource>().spatialBlend==1 && !feedback.GetComponent<AudioSource>().loop
                 && feedback.GetComponent<AudioSource>().volume<=.3f,"Existing positional keypad sounds assigned with bounded volume; no looping");
             yield return Wait(.03f);
-            Check(feedback.GetComponent<AudioSource>().isPlaying,"Wrong code schedules actual keypad audio (not a subjective listening test)");
+            var deniedClip=GameAudio.Library?.Get(GameSound.CodeDenied)?.clip??feedback.denied;
+            Check(UnityEngine.Object.FindObjectsByType<AudioSource>().Any(a=>a.isPlaying&&a.clip==deniedClip&&Vector3.Distance(a.transform.position,feedback.transform.position)<.1f),"Wrong code plays actual positional keypad voice through shared audio (not subjective listening)");
             Check(world.SubmitCode(world.State.Code) && world.State.CodeAccepted(round%2) && world.CodeTarget==null && world.IsObservedSurvivor,"Correct note code accepted and input restored");
             Check(!world.State.CodeAccepted(1-round%2) && !world.State.DoorOpened(1-round%2),"Selected code leaves the other route pending in both directions");
             for(int route=0;route<2;route++)

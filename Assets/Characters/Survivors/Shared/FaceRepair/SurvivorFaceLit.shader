@@ -82,10 +82,26 @@ Shader "I Refuse To Believe/Survivor Face Lit"
                     float3 p=input.face.xyz;float2 query=p.xy;float mask=0;
                     float fill=0;float2 skinQuery=p.xy;
                     #if defined(_FACE_DUELIST)
+                    // The remaining iris is painted on the front lock, not on the face behind it.
+                    // Sample neighbouring original hair only within this measured bind-space patch.
+                    float hairPatch=1-smoothstep(.62,1.12,length((p.xy-float2(.022,.899))/float2(.014,.018)));
+                    hairPatch*=smoothstep(.085,.095,p.z);
+                    if(hairPatch>.0001)
+                    {
+                        float2 hairQuery=p.xy+float2(0,.036);
+                        float4 hairMapping=SAMPLE_TEXTURE2D(_EyeMapping,sampler_EyeMapping,(hairQuery-float2(-.12,.75))/float2(.24,.25));
+                        if(hairMapping.a>.5)
+                        {
+                            half3 hairColour=SAMPLE_TEXTURE2D_LOD(_BaseMap,sampler_BaseMap,hairMapping.xy*_BaseMap_ST.xy+_BaseMap_ST.zw,0).rgb;
+                            surface.albedo=lerp(surface.albedo,hairColour*_BaseColor.rgb,hairPatch);
+                        }
+                    }
                     mask=smoothstep(.856,.866,p.y)*(1-smoothstep(.918,.926,p.y));
-                    mask*=smoothstep(.008,.016,abs(p.x))*(1-smoothstep(.048,.071,abs(p.x)));
-                    if(p.x>.006&&p.y>.886)mask=0;
+                    mask*=(p.x>0?smoothstep(.001,.007,p.x):smoothstep(.008,.016,abs(p.x)))*(1-smoothstep(.048,.071,abs(p.x)));
+                    if(p.x>0)mask*=(1-smoothstep(.040,.055,p.x))*smoothstep(.025,.04,p.z);
+                    if(p.x>.006&&p.z>.08)mask=0;
                     query.y+=.0206;
+                    if(p.x>.006)query.x=-p.x; // Visible skin behind the lock uses the unobstructed matching eye.
                     fill=smoothstep(.895,.902,p.y);skinQuery=float2(-.02689,.87441);
                     #elif defined(_FACE_YOUNG)
                     mask=smoothstep(.811,.821,p.y)*(1-smoothstep(.872,.881,p.y));

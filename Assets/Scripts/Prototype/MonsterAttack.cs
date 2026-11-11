@@ -12,8 +12,8 @@ public sealed class MonsterAttack : MonoBehaviour
     private MonsterInput input;
     private Animator animator;
     private double startedAt, readyAt, visualUntil, movementUntil;
-    private bool pending, locked, recoveryStarted, swingInProgress;
-    public event System.Action SwingStarted;
+    private bool pending, locked, recoveryStarted, swingInProgress, swung;
+    public event System.Action SwingStarted, SwingCommitted;
     private int startFrame;
     public bool Presenting => motor != null && motor.CanAct && swingInProgress;
     public bool MovementBlocked => motor != null && motor.CanAct && locked && (!recoveryStarted || Time.timeAsDouble < movementUntil);
@@ -25,7 +25,7 @@ public sealed class MonsterAttack : MonoBehaviour
         double now=Time.timeAsDouble;
         if (!isActiveAndEnabled || !motor.CanAct || Combat==null || !Combat.State.CanAttack(now)
             || GetComponent<MonsterAbilities>().IsBusy || now<readyAt || pending || Presenting || MovementBlocked || AnimationStillAttacking()) return false;
-        swingInProgress=true;pending=true;locked=false;recoveryStarted=false;startedAt=now;startFrame=Time.frameCount;
+        swingInProgress=true;swung=false;pending=true;locked=false;recoveryStarted=false;startedAt=now;startFrame=Time.frameCount;
         float length=attackClip!=null?attackClip.length:1f;
         visualUntil=now+length+.08f;
         readyAt=System.Math.Max(visualUntil,now+length*.5f+movementRecovery+.08f);
@@ -49,6 +49,7 @@ public sealed class MonsterAttack : MonoBehaviour
         if(!animated && (animator==null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController==null))progress=(float)((Time.timeAsDouble-startedAt)/(attackClip!=null?attackClip.length:1f));
         if(!animated && animator!=null && animator.isActiveAndEnabled && animator.runtimeAnimatorController!=null && Time.timeAsDouble>visualUntil+.5)
         {pending=false;swingInProgress=false;return;}
+        if(!swung && progress>=movementLockNormalizedTime){swung=true;SwingCommitted?.Invoke();}
         if(!locked && progress>=movementLockNormalizedTime)locked=true;
         // Stop at the start of the forward swing; preserve the existing recovery end.
         if(locked && !recoveryStarted && progress>=.5f){recoveryStarted=true;movementUntil=Time.timeAsDouble+movementRecovery;readyAt=System.Math.Max(readyAt,movementUntil);}

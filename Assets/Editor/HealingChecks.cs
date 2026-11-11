@@ -111,9 +111,15 @@ public static class HealingChecks
             Check(world.State.Count==0&&!world.State.HealingUsed,"new round resets inventory and medical consumption");
             if(profile==LocalSeriesSession.Profile.Duelista)
             {
-                var nav=new MansionWalkability(world.player.GetComponent<Rigidbody>().position-Vector3.up,world.navigationBounds);
+                // Use the same canonical floor as RoundDaySpawns.ValidPoints, then verify the random arrival separately.
+                var daily=world.GetComponent<RoundDaySpawns>();
+                var seed=(Vector3)typeof(RoundDaySpawns).GetField("monsterFloor",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(daily);
+                var nav=new MansionWalkability(seed,world.navigationBounds);
                 int valid=world.points.Count(p=>p.IsValid()&&nav.CanReach(p.approach.position));
+                var capsule=world.player.GetComponent<CapsuleCollider>();var arrival=world.player.transform.TransformPoint(capsule.center-Vector3.up*capsule.height*.5f);
+                report.AppendLine("AUDIT canonical floor="+seed.ToString("F4")+" random arrival="+arrival.ToString("F4")+" graph="+nav.Count);
                 Check(valid==world.points.Length,"all "+valid+" original spawn points retain support, space and connectivity");
+                Check(nav.CanReach(arrival)&&MonsterDestination.TryPosition(arrival,capsule,out _),"actual random survivor arrival connects to canonical graph and has floor/capsule clearance");
                 Check(world.mechanisms.All(m=>nav.CanReach(m.approach.position)),"all "+world.mechanisms.Length+" mechanism approaches remain connected");
                 int[] masks=world.points.Select(p=>world.HealingDefinition.Fits(p)?p.EffectiveAllowedItems:p.EffectiveAllowedItems&~64).ToArray();
                 var items=new[]{MansionPuzzleState.Item.Key1,MansionPuzzleState.Item.Hammer,MansionPuzzleState.Item.Fuse,MansionPuzzleState.Item.CodeNote,MansionPuzzleState.Item.Healing};

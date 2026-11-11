@@ -39,6 +39,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
         if(GetComponent<TrapCharacterPresentation>()==null)gameObject.AddComponent<TrapCharacterPresentation>();
         ResetState();
         if(GetComponent<CharacterAudio>()==null)gameObject.AddComponent<CharacterAudio>();
+        if(GetComponent<PistolShotVisual>()==null)gameObject.AddComponent<PistolShotVisual>();
     }
     private void OnEnable() { if (interactor != null) interactor.AbilityRequested += OnRequest; if(combat!=null)combat.HitReceived+=Interrupt; }
     private void OnDisable() { if (interactor != null) interactor.AbilityRequested -= OnRequest; if(combat!=null)combat.HitReceived-=Interrupt;Interrupt(); }

@@ -410,3 +410,40 @@ Detalle: Docs/CharacterPolish.md. No se guardan escenas, no se instalan paquetes
 - [ ] Aprobación humana de ritmo de curación, volumen, visibilidad del botiquín y avisos durante persecuciones reales.
 
 Evidencias y límites: Docs/HealingAndTrapFeedback.md. No se afirma una partida humana completa ni una validación de networking.
+
+
+### Correcciones de audio e inventario tras prueba local — 10/11/2026
+
+- [x] Limitar el clic de interfaz a pulsaciones en menú principal y ceremonia, bajando su volumen y manteniendo hover/selección silenciosos.
+- [x] Comprobar música durante sorteo e intercambio reales, campana al final y fragmento audible del portal 3D por uso.
+- [x] Alternar los dos ambientes ocasionales mediante extractos medidos y emisores cercanos despejados, sin música continua de ronda.
+- [x] Sincronizar el movimiento sonoro del machete con su fase frontal, conservando impacto, daño y recuperación.
+- [x] Mostrar selección roja del inventario y una estela/destello breves del disparo ya resuelto, con limpieza y sin bala física adicional.
+- [x] Ejecutar la suite integrada de presentación: 366 comprobaciones, con paneo estéreo nativo y ambas salidas independientes.
+- [ ] Aprobación humana del volumen competitivo con auriculares y del aspecto/visibilidad del disparo durante persecuciones.
+
+Detalle y regresiones: Docs/PresentationAudioAndMenu.md. No se declara validación con dos clientes ni una partida humana completa.
+
+- [x] Completar las regresiones finales de monstruo (80), habilidades (47), acertijos/serie (184) y curación/trampas (321), conservando 52 soportes, 11 accesos y los hashes de la mansión guardada y MP3.
+
+
+### Continuidad de preparación y ojo residual de Duelista — 10/11/2026
+
+- [x] Conservar RoleMusic durante ceremonia, lectura y confirmaciones en MonsterBriefingScene y SurvivorSelectionScene, sin reiniciar la fuente; detenerla al cargar la mansión y recuperar MenuMusic al cancelar.
+- [x] Reproducir el sonido del portal una única vez al aceptar su apertura, con destino y recarga sin cambios.
+- [x] Corregir el iris residual del flequillo y el ojo parcialmente cubierto de Duelista, conservando geometría, rig, texturas originales y las otras variantes faciales.
+- [x] Ejecutar 391 comprobaciones integradas de presentación, 44 de integración facial y siete comparativas; inspeccionar vistas frontal y ±35 grados en Unity.
+- [ ] Revisión humana del flequillo en cámara de hombro y escucha del fondo durante la preparación local completa.
+
+Evidencias: Logs/PresentationUpgrade/Checks.txt, Logs/FaceRepair/Checks.txt, Logs/DuelistEye/Checks.txt y BeforeAfter.png. Sin cambios de escenas, reglas de serie, paquetes ni commits.
+
+
+### Cobertura de sangre en paredes — 11/11/2026
+
+- [x] Auditar 1220 escenarios de recepción en la mansión sin editar su distribución.
+- [x] Adaptar búsqueda y tamaño a paredes laterales, tramos estrechos e impactos bajos; mantener un máximo de una marca por solicitud y alcance de 3,5 m.
+- [x] Resolver superficie visible y pequeños relieves, con apoyo de 25 muestras y limpieza de la malla temporal; conservar recursos y pipeline.
+- [x] Ejecutar 127 comprobaciones de sangre y 14 de integración sin fallos, e inspeccionar un render sobre pared real. Validar hashes de escenas y recursos protegidos.
+- [ ] Revisión humana durante persecuciones junto a paredes, ventanas, escaleras y marcos; perfil de coste en build Windows si corresponde.
+
+Evidencia: Docs/WallBloodCoverage.md y Logs/WallBlood. Los 38 escenarios sin huella válida se rechazan, no se ocultan con una marca flotante.

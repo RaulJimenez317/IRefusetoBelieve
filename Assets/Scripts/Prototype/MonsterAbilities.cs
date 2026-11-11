@@ -59,6 +59,7 @@ public sealed class MonsterAbilities : MonoBehaviour
         if (destination == null || (int)destination.zone != zone || !destination.TryGetPosition(capsule, out _))
         { Notice = "Destino sin configurar o bloqueado"; return false; }
         pendingDestination = destination; pending = 1; finishAt = Time.timeAsDouble + portalCastTime;
+        GameAudio.Play(GameSound.Portal,body.worldCenterOfMass);
         Notice = "Abriendo portal"; return true;
     }
     private bool TryTrapPosition(out Vector3 position, out string reason)
@@ -103,9 +104,7 @@ public sealed class MonsterAbilities : MonoBehaviour
         if (kind == 1)
         {
             if (pendingDestination == null || !pendingDestination.TryGetPosition(capsule, out var position)) { Notice = "Llegada bloqueada; portal cancelado"; return; }
-            GameAudio.Play(GameSound.Portal,body.worldCenterOfMass);
             body.linearVelocity = Vector3.zero; body.angularVelocity = Vector3.zero; body.position = position;
-            GameAudio.Play(GameSound.Portal,body.worldCenterOfMass);
             portalReady = Time.timeAsDouble + portalCooldown; Notice = "Portal completado";
         }
         else

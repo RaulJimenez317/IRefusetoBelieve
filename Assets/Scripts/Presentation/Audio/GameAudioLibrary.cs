@@ -5,7 +5,7 @@ public enum GameSound { MenuMusic,RoleMusic,RoleBell,Day,Finish,UI,SurvivorSteps
 [Serializable] public sealed class GameSoundEntry
 {
     public GameSound cue;public AudioClip clip;public bool spatial=true,randomOffset;
-    public float gain=1,volume=.45f,distance=16,maxSeconds;public StepSlice[] steps;
+    public float gain=1,volume=.45f,distance=16,maxSeconds,startOffset;public StepSlice[] steps,excerpts;
 }
 public sealed class GameAudioLibrary : ScriptableObject
 {

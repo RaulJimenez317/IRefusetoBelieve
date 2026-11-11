@@ -41,6 +41,9 @@ public static class PresentationUpgradeChecks
             if(sound.clip.length>30)Check(importer.defaultSampleSettings.loadType==AudioClipLoadType.Streaming,"long resource streams "+sound.cue);
             if(sound.cue is GameSound.SurvivorSteps or GameSound.MonsterSteps)Check(sound.steps.Length>1&&sound.steps.All(p=>p.start>=0&&p.duration>0&&p.start+p.duration<=sound.clip.length+.01f),"actual isolated footfall regions "+sound.cue);
         }
+        Check(library.Get(GameSound.UI).volume<=.12f,"button click mix is reduced");
+        Check(library.Get(GameSound.RoleMusic).startOffset>=2&&library.Get(GameSound.Portal).startOffset>=.9f,"measured low-level introductions are skipped without editing MP3s");
+        foreach(var cue in new[]{GameSound.Ambient1,GameSound.Ambient2}){var e=library.Get(cue);Check(e.excerpts!=null&&e.excerpts.Length>=2&&e.excerpts.All(p=>p.start>=0&&p.start+p.duration<=e.clip.length+.01f),"audible bounded ambience excerpts "+cue);}
         var art=Resources.Load<PauseMenuTheme>("PauseMenu");Check(art!=null&&art.normal.Length==3&&art.hover.Length==3&&art.normal.All(s=>s!=null)&&art.hover.All(s=>s!=null),"pause reuses real normal/hover sprite pairs");
         foreach(var sprite in new[]{art.normal[0],art.hover[0]})
         {
@@ -60,7 +63,7 @@ public static class PresentationUpgradeChecks
     static IEnumerator Wait(float seconds){double end=Time.timeAsDouble+seconds;while(Time.timeAsDouble<end)yield return null;}
     static void Keys(params Key[] keys)=>InputSystem.QueueStateEvent(keyboard,new KeyboardState(keys));
     static IEnumerator Press(Key key){Keys(key);yield return Wait(.08f);Keys();yield return Wait(.08f);}
-    static void Click(bool held)=>InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,held));
+    static void Click(bool held)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=new Vector2(8,8)}.WithButton(MouseButton.Left,held));
     static void Arena()
     {
         var s=world.player.GetComponent<Rigidbody>();var m=session.RoundInstance.GetComponentInChildren<MonsterMotor>().GetComponent<Rigidbody>();
@@ -77,20 +80,42 @@ public static class PresentationUpgradeChecks
         typeof(GameAudio).GetField("nextMonster",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(GameAudio.Instance,Time.unscaledTimeAsDouble-.1);
         yield return Wait(.3f);Check(GameAudio.Count(GameSound.Ambient1)+GameAudio.Count(GameSound.Ambient2)==ambient+1&&GameAudio.Count(GameSound.MonsterOccasional)==vocal+1,"occasional ambience and monster voice are individual world-positioned events");yield return Wait(.3f);
         Check(GameAudio.Count(GameSound.Ambient1)+GameAudio.Count(GameSound.Ambient2)==ambient+1,"occasional cue does not loop or repeat every frame");
+        typeof(GameAudio).GetField("nextAmbient",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(GameAudio.Instance,Time.unscaledTimeAsDouble-.1);yield return Wait(.3f);
+        Check(GameAudio.Count(GameSound.Ambient1)>0&&GameAudio.Count(GameSound.Ambient2)>0,"both occasional tracks participate in alternating isolated events");
+        foreach(var cue in new[]{GameSound.Ambient1,GameSound.Ambient2})Check(Vector3.Distance(GameAudio.LastPosition(cue),GameAudio.ListenerPosition)<9,"ambient emitter remains within audible local room range "+cue);
         InGameMenu.Instance.Open();yield return Capture(InGameMenu.Instance.MenuCanvas,"InGameMenu");InGameMenu.Instance.Resume();
         floor=GameObject.CreatePrimitive(PrimitiveType.Cube);floor.name="Runtime presentation audit floor";floor.transform.position=new Vector3(0,-.1f,1000);floor.transform.localScale=new Vector3(36,.2f,36);Arena();yield return Wait(.2f);
         yield return Footsteps();yield return Spatial();yield return Melee();yield return Menus();yield return ActionAudio();yield return Puzzles();
         int results=session.State.Results.Count;yield return Wait(.2f);Check(session.State.Results.Count==results,"presentation does not record a second result");
         Check(GameAudio.Count(GameSound.Finish)>0,"real round result triggers finish audio after the outcome");
-        GameAudio.StartRoleCeremony();yield return Wait(.1f);Check(GameAudio.MusicCue==GameSound.RoleMusic,"ceremony music uses the actual role track");int bell=GameAudio.Count(GameSound.RoleBell);GameAudio.FinishRoleCeremony();Check(!GameAudio.MusicPlaying&&GameAudio.Count(GameSound.RoleBell)==bell+1,"role reveal stops the track and rings once without another role draw");
         Check(session.Advance()&&session.Advance()&&session.Advance(),"next round uses existing role exchange");world=session.Puzzles;session.Observe(session.State.SurvivorPlayer);yield return Wait(3.5f);
         var menu=InGameMenu.Instance;menu.Open();menu.ConfirmLeave();menu.LeaveMatch();yield return Wait(.7f);
         Check(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="MainMenuScene"&&!InGameMenu.BlocksGameplay,"confirmed leave returns to original main menu and releases input gate");
         Check(GameAudio.MusicCue==GameSound.MenuMusic,"main menu music restarts only in the menu");
-        var options=UnityEngine.Object.FindObjectsByType<Button>().Single(b=>b.name=="Opciones");options.onClick.Invoke();yield return Wait(.1f);
+        var options=UnityEngine.Object.FindObjectsByType<Button>().Single(b=>b.name=="Opciones");int uiClicks=GameAudio.Count(GameSound.UI);
+        UnityEngine.EventSystems.ExecuteEvents.Execute(options.gameObject,new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current),UnityEngine.EventSystems.ExecuteEvents.pointerEnterHandler);
+        options.Select();yield return Wait(.12f);Check(GameAudio.Count(GameSound.UI)==uiClicks,"main menu hover and keyboard focus are silent");options.onClick.Invoke();yield return Wait(.1f);Check(GameAudio.Count(GameSound.UI)==uiClicks+1,"main menu press plays exactly one quiet click");
         var settings=UnityEngine.Object.FindObjectsByType<Slider>();Check(settings.Length==2,"original main menu opens shared two-setting panel");settings.Single(s=>s.name=="Volumen general").value=.27f;Check(Mathf.Abs(LocalGamePreferences.Volume-.27f)<.01f,"original menu shared volume still updates preferences");
         yield return Press(Key.Escape);Check(UnityEngine.Object.FindObjectsByType<Slider>().Length==0,"original menu Escape still closes Options");
         LocalGamePreferences.SetVolume(originalVolume);LocalGamePreferences.SetLookMultiplier(originalLook);
+        UnityEngine.SceneManagement.SceneManager.LoadScene("RoleAssignmentScene");yield return Wait(.6f);
+        var ceremony=UnityEngine.Object.FindAnyObjectByType<RoleAssignmentView>();int clicks=GameAudio.Count(GameSound.UI);int bells=GameAudio.Count(GameSound.RoleBell);
+        Check(ceremony.ShowAssignment(1),"real role scene starts supplied assignment");yield return Wait(.2f);
+        var music=GameAudio.Instance.GetComponent<AudioSource>();Check(GameAudio.MusicCue==GameSound.RoleMusic&&music.isPlaying&&music.time>=3,"actual role roulette plays audible-offset music during animation");
+        yield return Wait(2.7f);Check(GameAudio.MusicPlaying&&GameAudio.Count(GameSound.RoleBell)==bells+1,"actual role reveal keeps preparation music and rings once");
+        var exchange=UnityEngine.Object.FindObjectsByType<Button>().Single(b=>b.name=="Intercambiar");
+        UnityEngine.EventSystems.ExecuteEvents.Execute(exchange.gameObject,new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current),UnityEngine.EventSystems.ExecuteEvents.pointerEnterHandler);exchange.Select();yield return Wait(.12f);Check(GameAudio.Count(GameSound.UI)==clicks,"role hover and focus are silent");
+        exchange.onClick.Invoke();yield return Wait(.1f);Check(GameAudio.Count(GameSound.UI)==clicks+1&&GameAudio.MusicCue==GameSound.RoleMusic,"role exchange press clicks once and keeps ceremony music");yield return Wait(1.1f);Check(GameAudio.MusicPlaying&&ceremony.RevealedSurvivorSeat==2,"exchange ends with correct supplied roles and preparation music");
+        int starts=GameAudio.Count(GameSound.RoleMusic);float musicBefore=music.time;
+        UnityEngine.SceneManagement.SceneManager.LoadScene("MonsterBriefingScene");yield return Wait(.8f);
+        Check(GameAudio.MusicCue==GameSound.RoleMusic&&music.isPlaying&&GameAudio.Count(GameSound.RoleMusic)==starts,"music continues into monster briefing without a restart");
+        Check(music.time>musicBefore,"music playback advances while monster reads the role");
+        var ready=UnityEngine.Object.FindObjectsByType<Button>().Single(b=>b.name=="ESTOY LISTO");ready.onClick.Invoke();yield return Wait(.1f);Check(!ready.interactable&&music.isPlaying&&GameAudio.Count(GameSound.RoleMusic)==starts,"monster ready confirmation keeps the same background track");
+        UnityEngine.SceneManagement.SceneManager.LoadScene("SurvivorSelectionScene");yield return Wait(.8f);
+        Check(GameAudio.MusicCue==GameSound.RoleMusic&&music.isPlaying&&GameAudio.Count(GameSound.RoleMusic)==starts,"music continues into survivor selection without a restart");
+        var confirm=UnityEngine.Object.FindObjectsByType<Button>().Single(b=>b.name=="Confirmar selección");confirm.onClick.Invoke();yield return Wait(.1f);Check(UnityEngine.Object.FindAnyObjectByType<SurvivorSelectionView>().IsConfirmed&&music.isPlaying&&GameAudio.Count(GameSound.RoleMusic)==starts,"survivor ready confirmation keeps the same background track");
+        UnityEngine.SceneManagement.SceneManager.LoadScene("MansionEscapeScene");yield return Wait(.8f);Check(!GameAudio.MusicPlaying,"preparation music stops on entering the mansion");
+        UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenuScene");yield return Wait(.5f);Check(GameAudio.MusicCue==GameSound.MenuMusic,"cancelling preparation restores only main menu music");
         Check(errors==0,"no runtime errors in integrated presentation audit");
     }
     static IEnumerator Footsteps()
@@ -116,7 +141,7 @@ public static class PresentationUpgradeChecks
     {
         Arena();var monster=session.RoundInstance.GetComponentInChildren<MonsterMotor>();var attack=monster.GetComponent<MonsterAttack>();var animator=monster.GetComponentInChildren<Animator>();
         int requests=attack.Requests,swings=GameAudio.Count(GameSound.MonsterAttack),impacts=GameAudio.Count(GameSound.MacheteHit);animator.speed=.55f;
-        Check(attack.TryAttack()&&!attack.TryAttack(),"same-frame duplicate swing request is rejected");double end=Time.timeAsDouble+3.3;while(Time.timeAsDouble<end){for(int i=0;i<5;i++)Check(!attack.TryAttack(),"spam request rejected during actual swing");yield return Wait(.05f);}
+        Check(attack.TryAttack()&&!attack.TryAttack(),"same-frame duplicate swing request is rejected");Check(GameAudio.Count(GameSound.MonsterAttack)==swings,"raising the arm does not play forward-swing sound early");yield return Wait(.2f);Check(GameAudio.Count(GameSound.MonsterAttack)==swings,"wind-up stays silent until actual forward phase");double end=Time.timeAsDouble+3.3;while(Time.timeAsDouble<end){for(int i=0;i<5;i++)Check(!attack.TryAttack(),"spam request rejected during actual swing");yield return Wait(.05f);}
         Check(attack.Requests==requests+1&&attack.Presenting&&world.combat.State.HitsToday==1,"slow actual animator outlives old wall deadline without a second hit or restart");Check(GameAudio.Count(GameSound.MonsterAttack)==swings+1&&GameAudio.Count(GameSound.MacheteHit)==impacts+1,"one accepted swing and confirmed contact produce one sound each");
         animator.speed=1;double timeout=Time.timeAsDouble+4;while(attack.Presenting&&Time.timeAsDouble<timeout)yield return null;yield return Wait(.15f);
         Check(attack.TryAttack(),"new attack accepted only after full swing and recovery");attack.enabled=false;
@@ -127,9 +152,9 @@ public static class PresentationUpgradeChecks
     static IEnumerator Menus()
     {
         Arena();var menu=InGameMenu.Instance;int player=session.ObservedPlayer;yield return Press(Key.F1);Check(!menu.IsOpen&&Cursor.lockState==CursorLockMode.None&&session.ObservedPlayer==player,"F1 releases testing cursor without changing the observed player");yield return Press(Key.F1);Check(Cursor.lockState==CursorLockMode.Locked,"F1 restores captured testing controls");
-        yield return Press(Key.Escape);Check(menu.IsOpen&&Cursor.visible&&Cursor.lockState==CursorLockMode.None&&Time.timeScale==1,"Escape opens overlay without pausing world time");double before=Time.timeAsDouble;Keys(Key.W,Key.Q,Key.F);var start=world.player.GetComponent<Rigidbody>().position;Click(true);yield return Wait(.25f);Keys();Click(false);
-        Check(Time.timeAsDouble>before+.2&&Vector3.Distance(start,world.player.GetComponent<Rigidbody>().position)<.05f,"menu blocks local gameplay while simulation continues");
-        yield return Press(Key.Tab);Check(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.name=="Opciones action","Tab navigates to menu Options");yield return Press(Key.Enter);Check(menu.OptionsOpen,"keyboard submit opens real Options action");var sliders=menu.MenuCanvas.GetComponentsInChildren<Slider>();sliders.Single(s=>s.name=="Volumen general").value=.31f;sliders.Single(s=>s.name=="Sensibilidad de cámara").value=1.35f;
+        yield return Press(Key.Escape);Check(menu.MenuCanvas.GetComponentsInChildren<UIAudioFeedback>().Length==0,"in-game menu has no global button click sounds");Check(menu.IsOpen&&Cursor.visible&&Cursor.lockState==CursorLockMode.None&&Time.timeScale==1,"Escape opens overlay without pausing world time");double before=Time.timeAsDouble;Keys(Key.W,Key.Q,Key.F);var start=world.player.GetComponent<Rigidbody>().position;Click(true);yield return Wait(.25f);Keys();Click(false);yield return Wait(.08f);
+        Check(menu.IsOpen&&Time.timeAsDouble>before+.2&&Vector3.Distance(start,world.player.GetComponent<Rigidbody>().position)<.05f,"menu blocks local gameplay while simulation continues");
+        menu.MenuCanvas.GetComponentsInChildren<Button>().Single(b=>b.name=="Continuar action").Select();yield return Press(Key.Tab);Check(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject!=null&&UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.name=="Opciones action","Tab navigates to menu Options");yield return Press(Key.Enter);Check(menu.OptionsOpen,"keyboard submit opens real Options action");var sliders=menu.MenuCanvas.GetComponentsInChildren<Slider>();sliders.Single(s=>s.name=="Volumen general").value=.31f;sliders.Single(s=>s.name=="Sensibilidad de cámara").value=1.35f;
         Check(Mathf.Abs(LocalGamePreferences.Volume-.31f)<.01f&&Mathf.Abs(AudioListener.volume-.31f)<.01f&&Mathf.Abs(LocalGamePreferences.LookMultiplier-1.35f)<.01f,"pause uses same live settings as main menu");LocalGamePreferences.SetVolume(originalVolume);LocalGamePreferences.SetLookMultiplier(originalLook);
         yield return Press(Key.Escape);Check(menu.IsOpen&&!menu.OptionsOpen,"Escape closes options before dismissing menu");yield return Capture(menu.MenuCanvas,"ValidationOnly");
         menu.ConfirmLeave();yield return Press(Key.Escape);Check(menu.IsOpen,"leave confirmation can be cancelled without abandoning round");
@@ -142,7 +167,7 @@ public static class PresentationUpgradeChecks
     {
         Arena();var monster=session.RoundInstance.GetComponentInChildren<MonsterMotor>();var abilities=monster.GetComponent<MonsterAbilities>();monster.GetComponent<Rigidbody>().position+=Vector3.right*4;monster.GetComponentInChildren<Animator>().transform.rotation=Quaternion.identity;Physics.SyncTransforms();yield return Wait(.15f);
         int placed=GameAudio.Count(GameSound.TrapPlace);Check(abilities.TryPlaceTrap(),"native trap placement remains valid");yield return Wait(1.8f);Check(GameAudio.Count(GameSound.TrapPlace)==placed+1,"trap creation plays metal cue only after accepted placement");
-        int portals=GameAudio.Count(GameSound.Portal);Check(abilities.TryPortal(2),"authored garden destination remains valid");yield return Wait(1.3f);Check(GameAudio.Count(GameSound.Portal)==portals+2,"portal emits at real departure and arrival points");
+        int portals=GameAudio.Count(GameSound.Portal);var departure=monster.GetComponent<Rigidbody>().worldCenterOfMass;Check(abilities.TryPortal(2),"authored garden destination remains valid");Check(GameAudio.Count(GameSound.Portal)==portals+1&&Vector3.Distance(GameAudio.LastPosition(GameSound.Portal),departure)<.01f,"portal opening immediately emits from actual departure");yield return Wait(1.3f);Check(GameAudio.Count(GameSound.Portal)==portals+1&&Vector3.Distance(monster.GetComponent<Rigidbody>().worldCenterOfMass,departure)>2,"portal teleports successfully with exactly one opening sound");
         Arena();monster.GetComponent<Rigidbody>().position+=Vector3.right*5;Physics.SyncTransforms();
         var prefab=(BearTrap)new SerializedObject(abilities).FindProperty("trapPrefab").objectReferenceValue;int caught=GameAudio.Count(GameSound.TrapCatch);var trap=UnityEngine.Object.Instantiate(prefab,new Vector3(0,.03f,1000),Quaternion.identity,session.RoundInstance.transform);yield return Wait(.1f);
         trap.TryCatch(world.player.gameObject);yield return Wait(.1f);Check(world.player.IsRestrained&&GameAudio.Count(GameSound.TrapCatch)==caught+1,"accepted foot contact produces one trap capture cue");Check(!trap.TryCatch(world.player.gameObject)&&GameAudio.Count(GameSound.TrapCatch)==caught+1,"holding trap contact cannot duplicate sound");placed=GameAudio.Count(GameSound.TrapPlace);Click(true);yield return Wait(5.2f);Click(false);Check(!world.player.IsRestrained&&GameAudio.Count(GameSound.TrapPlace)==placed+1,"successful five-second release plays disarming cue once");
@@ -150,7 +175,7 @@ public static class PresentationUpgradeChecks
         {
             SurvivorCharacterSetup.ApplyVisual(world.player.gameObject,profile);Arena();yield return Wait(.2f);var cue=profile=="YoungBoy"?GameSound.YoungHurt:GameSound.PoliceHurt;int hurt=GameAudio.Count(cue);world.combat.TryAttack(false);Check(GameAudio.Count(cue)==hurt+1,"confirmed hit uses own voice "+profile);yield return Wait(Mathf.Max(1.4f,(float)world.combat.State.DayTransitionRemaining(Time.timeAsDouble)+.2f));
         }
-        Arena();var ability=world.player.GetComponent<SurvivorAbilities>();int shots=GameAudio.Count(GameSound.Pistol);Check(ability.TryActivate()&&ability.TryFire(),"Police aiming and accepted shot remain functional");Check(GameAudio.Count(GameSound.Pistol)==shots+1&&!ability.TryFire()&&GameAudio.Count(GameSound.Pistol)==shots+1,"shot sounds once, cooldown clicks remain silent");ability.CancelCurrentAction();
+        Arena();var ability=world.player.GetComponent<SurvivorAbilities>();int shots=GameAudio.Count(GameSound.Pistol);var bullet=world.player.GetComponent<PistolShotVisual>();int bursts=bullet.Bursts;Check(ability.TryActivate()&&ability.TryFire(),"Police aiming and accepted shot remain functional");Check(GameAudio.Count(GameSound.Pistol)==shots+1&&!ability.TryFire()&&GameAudio.Count(GameSound.Pistol)==shots+1,"shot sounds once, cooldown clicks remain silent");Check(bullet.Bursts==bursts+1&&bullet.Visible&&Vector3.Distance(bullet.LastEnd,ability.LastShotEnd)<.001f,"one cosmetic bullet follows the resolved shot without a second hit query");yield return Wait(.25f);Check(!bullet.Visible&&bullet.GetComponentsInChildren<LineRenderer>().All(l=>!l.enabled),"bullet and muzzle glint disappear promptly");ability.CancelCurrentAction();
         var medical=world.Pickups.Single(p=>p.item==MansionPuzzleState.Item.Healing);yield return Use(medical);Click(true);yield return Wait(.2f);var healing=world.player.GetComponentsInChildren<AudioSource>().Single(s=>s.name=="Healing spatial audio");Check(world.IsHealing&&healing.isPlaying&&healing.spatialBlend==1&&healing.GetComponent<SpatialGameSound>()!=null,"existing healing channel owns one positional sound");InGameMenu.Instance.Open();yield return Wait(.1f);Check(!world.IsHealing&&!healing.isPlaying&&!world.State.HealingUsed,"opening menu cancels treatment without sound leak or consumption");InGameMenu.Instance.Resume();yield return Wait(.1f);Click(false);yield return Wait(.1f);Click(true);yield return Wait(5.2f);Click(false);Check(world.State.HealingUsed&&!world.combat.State.Wounded,"medical icon/audio changes preserve healing rules");
     }
     static IEnumerator Approach(MansionPuzzleTarget target)
@@ -164,7 +189,7 @@ public static class PresentationUpgradeChecks
     static IEnumerator Puzzles()
     {
         int locked=GameAudio.Count(GameSound.DoorLocked);var boards=Mechanism(MansionPuzzleTarget.Kind.Boards);yield return Approach(boards);Check(!world.TryUse(boards)&&GameAudio.Count(GameSound.DoorLocked)==locked+1,"blocked escape mechanism gives locked-door feedback without progress");
-        int safes=GameAudio.Count(GameSound.SafeDoor);yield return Use(Item(MansionPuzzleState.Item.Key1));yield return Use(Mechanism(MansionPuzzleTarget.Kind.Safe));yield return Use(Item(MansionPuzzleState.Item.Key2));yield return Use(Mechanism(MansionPuzzleTarget.Kind.Safe,1));yield return Use(Item(MansionPuzzleState.Item.Key3));Check(GameAudio.Count(GameSound.SafeDoor)==safes+2,"both actual safes sound once and retain key chain");
+        int safes=GameAudio.Count(GameSound.SafeDoor);yield return Use(Item(MansionPuzzleState.Item.Key1));var frames=(Image[])typeof(MansionRoundUI).GetField("slotFrames",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(UnityEngine.Object.FindAnyObjectByType<MansionRoundUI>());Check(frames.Any(f=>f.color.r>f.color.g*1.5f&&f.color.r>f.color.b*1.5f),"selected inventory frame is red rather than gold");yield return Use(Mechanism(MansionPuzzleTarget.Kind.Safe));yield return Use(Item(MansionPuzzleState.Item.Key2));yield return Use(Mechanism(MansionPuzzleTarget.Kind.Safe,1));yield return Use(Item(MansionPuzzleState.Item.Key3));Check(GameAudio.Count(GameSound.SafeDoor)==safes+2,"both actual safes sound once and retain key chain");
         yield return Use(Item(MansionPuzzleState.Item.Fuse));yield return Use(Mechanism(MansionPuzzleTarget.Kind.Generator));yield return Use(Item(MansionPuzzleState.Item.Hammer));yield return Use(Item(MansionPuzzleState.Item.CodeNote));
         for(int route=0;route<2;route++)
         {

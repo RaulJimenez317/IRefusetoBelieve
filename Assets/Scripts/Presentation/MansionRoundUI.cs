@@ -171,7 +171,7 @@ public sealed class MansionRoundUI : MonoBehaviour
                 if(item.HasValue){itemIcons[i].sprite=item.Value==MansionPuzzleState.Item.Healing?world.HealingDefinition.icon:theme.items[(int)item.Value];itemIcons[i].color=item.Value==MansionPuzzleState.Item.CodeNote?new Color32(224,151,141,255):Color.white;}
                 itemNames[i].text=item.HasValue?ShortName(item.Value):"VACÍO";
                 bool selected=item.HasValue&&item==world.Selected;
-                itemNames[i].color=selected?Gold:Ivory;slotFrames[i].color=selected?Gold:MutedGold;
+                itemNames[i].color=selected?Danger:Ivory;slotFrames[i].color=selected?Danger:MutedGold;
             }
             itemDetails.text=world.State.Has(world.Selected)?ItemDetails(world.Selected,world.State.Code):"";
             if(world.Selected==MansionPuzzleState.Item.Healing && world.HealingMessage!="")itemDetails.text=world.HealingMessage;

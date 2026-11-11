@@ -46,6 +46,54 @@ public static class GameAudioSetup
         var library=ScriptableObject.CreateInstance<GameAudioLibrary>();library.sounds=list.ToArray();AssetDatabase.CreateAsset(library,output);AssetDatabase.SaveAssets();
         Directory.CreateDirectory("Logs/PresentationUpgrade");File.WriteAllText("Logs/PresentationUpgrade/AudioMap.txt",string.Join("\n",list.Select(e=>e.cue+" -> "+AssetDatabase.GetAssetPath(e.clip)+" spatial="+e.spatial+" gain="+e.gain+" volume="+e.volume+" slices="+(e.steps?.Length??0))));
     }
+    [MenuItem("Tools/Presentation Upgrade/3 Audit Playback Envelopes")]
+    public static void InspectPlayback()=>AnalyzePlayback(false);
+    [MenuItem("Tools/Presentation Upgrade/6 Apply Audited Mix Corrections")]
+    public static void ApplyPlaybackMix()=>AnalyzePlayback(true);
+    static void AnalyzePlayback(bool apply)
+    {
+        var names=new[]{"MusicaDuranteSorteoCambioDeRol","MonstruoTelepor","MonsterAttack","SonidoOcasionalPartida","SonidoOcasionalPartida2"};
+        var library=AssetDatabase.LoadAssetAtPath<GameAudioLibrary>("Assets/Resources/GameAudio.asset");
+        int index=0;UnityEngine.Networking.UnityWebRequest request=null;var report=new System.Text.StringBuilder();
+        EditorApplication.CallbackFunction tick=null;
+        tick=()=>
+        {
+            try
+            {
+                if(request==null)
+                {
+                    if(index>=names.Length){if(apply){library.Get(GameSound.UI).volume=.12f;EditorUtility.SetDirty(library);AssetDatabase.SaveAssets();report.AppendLine("Applied audited offsets, quiet click and spatial ambience excerpts; source MP3/importers unchanged");}EditorApplication.update-=tick;Directory.CreateDirectory("Logs/PresentationUpgrade");File.WriteAllText("Logs/PresentationUpgrade/PlaybackEnvelopes.txt",report.ToString());Debug.Log("Playback envelopes inspected without changing source importers");return;}
+                    request=UnityEngine.Networking.UnityWebRequestMultimedia.GetAudioClip(new Uri(Path.GetFullPath("Assets/Music/"+names[index]+".mp3")).AbsoluteUri,AudioType.MPEG);
+                    ((UnityEngine.Networking.DownloadHandlerAudioClip)request.downloadHandler).streamAudio=false;request.SendWebRequest();return;
+                }
+                if(!request.isDone)return;
+                if(request.result!=UnityEngine.Networking.UnityWebRequest.Result.Success)throw new InvalidOperationException(request.error);
+                var clip=UnityEngine.Networking.DownloadHandlerAudioClip.GetContent(request);var data=new float[clip.samples*clip.channels];if(!clip.GetData(data,0))throw new InvalidOperationException("Local PCM unavailable");
+                int window=clip.frequency/10;var levels=new List<float>();
+                for(int f=0;f<clip.samples;f+=window){double sum=0;int count=0;for(int j=f*clip.channels;j<Math.Min(data.Length,(f+window)*clip.channels);j++){sum+=data[j]*data[j];count++;}levels.Add(Mathf.Sqrt((float)(sum/Math.Max(1,count))));}
+                report.AppendLine(names[index]+" length="+clip.length+" first="+string.Join(",",levels.Take(50).Select(v=>v.ToString("F4",System.Globalization.CultureInfo.InvariantCulture))));
+                var candidates=Enumerable.Range(0,Math.Max(1,levels.Count-60)).Select(n=>new{start=n*.1f,rms=levels.Skip(n).Take(60).Average()}).OrderByDescending(v=>v.rms).ToArray();
+                report.AppendLine("strongest 6s excerpt="+candidates[0].start+" rms="+candidates[0].rms);
+                if(apply)
+                {
+                    if(index==0){var entry=library.Get(GameSound.RoleMusic);entry.startOffset=3;entry.volume=.28f;}
+                    if(index==1){var entry=library.Get(GameSound.Portal);entry.startOffset=1;entry.volume=.48f;entry.maxSeconds=3.2f;}
+                    if(index>=3)
+                    {
+                        var entry=library.Get(index==3?GameSound.Ambient1:GameSound.Ambient2);var excerpts=new List<StepSlice>();
+                        foreach(var candidate in candidates)
+                            if(candidate.start+6<=entry.clip.length&&candidate.rms>=candidates[0].rms*.65f&&excerpts.All(e=>Mathf.Abs(e.start-candidate.start)>=6))
+                            {excerpts.Add(new StepSlice{start=candidate.start,duration=6});if(excerpts.Count==3)break;}
+                        if(excerpts.Count==0)throw new InvalidOperationException("No audible ambience excerpt");
+                        entry.excerpts=excerpts.ToArray();entry.volume=.20f;
+                        report.AppendLine("audible starts="+string.Join(",",entry.excerpts.Select(e=>e.start)));
+                    }
+                }
+                UnityEngine.Object.DestroyImmediate(clip);request.Dispose();request=null;index++;
+            }
+            catch(Exception e){request?.Dispose();EditorApplication.update-=tick;Debug.LogException(e);}
+        };EditorApplication.update+=tick;
+    }
     static StepSlice[] Steps(float[] data,int channels,int rate)
     {
         int window=Math.Max(1,rate/100),frames=data.Length/channels;var energy=new List<float>();

@@ -13,7 +13,7 @@ public sealed class CharacterAudio : MonoBehaviour
         GameAudio.RefreshListener();
         foot=GameAudio.Library?.Get(monster!=null?GameSound.MonsterSteps:GameSound.SurvivorSteps);if(foot==null){enabled=false;return;}
         var go=new GameObject("Positional footsteps");go.transform.SetParent(transform,false);steps=go.AddComponent<AudioSource>();steps.playOnAwake=false;steps.clip=foot.clip;steps.loop=false;steps.spatialBlend=1;steps.rolloffMode=AudioRolloffMode.Logarithmic;steps.minDistance=1.2f;spatial=go.AddComponent<SpatialGameSound>();previous=body.position;
-        if(combat!=null)combat.HitReceived+=Hurt;if(attack!=null)attack.SwingStarted+=Swing;if(status!=null)status.StunStarted+=Stun;
+        if(combat!=null)combat.HitReceived+=Hurt;if(attack!=null)attack.SwingCommitted+=Swing;if(status!=null)status.StunStarted+=Stun;
         if(ability!=null){ability.Parried+=Parry;ability.Shot+=Shot;}
     }
     void Hurt(){GameAudio.Play(ability!=null&&ability.State.Ability==SurvivorAbilityState.Kind.Dodge?GameSound.YoungHurt:ability!=null&&ability.State.Ability==SurvivorAbilityState.Kind.Pistol?GameSound.PoliceHurt:GameSound.DuelistHurt,body.worldCenterOfMass,transform);GameAudio.Play(GameSound.MacheteHit,body.worldCenterOfMass);}
@@ -42,5 +42,5 @@ public sealed class CharacterAudio : MonoBehaviour
         steps.Stop();steps.time=part.start;segmentEnd=part.start+part.duration;steps.Play();StepsPlayed++;
     }
     void OnDisable(){if(steps!=null)steps.Stop();}
-    void OnDestroy(){if(combat!=null)combat.HitReceived-=Hurt;if(attack!=null)attack.SwingStarted-=Swing;if(status!=null)status.StunStarted-=Stun;if(ability!=null){ability.Parried-=Parry;ability.Shot-=Shot;}}
+    void OnDestroy(){if(combat!=null)combat.HitReceived-=Hurt;if(attack!=null)attack.SwingCommitted-=Swing;if(status!=null)status.StunStarted-=Stun;if(ability!=null){ability.Parried-=Parry;ability.Shot-=Shot;}}
 }

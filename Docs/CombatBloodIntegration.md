@@ -14,7 +14,7 @@ No se cambian reglas, protecciones, alcance, contacto de ataque, recargas, herid
 
 ## Render Pipeline conservado
 
-PC_Renderer no habilita DecalRendererFeature. Para cumplir la restricción de no modificar el Render Pipeline, CombatBloodGroundMark reutiliza su mesh transparente con las texturas aprobadas. El parche se ajusta a la normal de la superficie real; para paredes se comprueban sus cuatro esquinas y la continuidad del plano receptor. Para el suelo se conservan las comprobaciones de soporte, obstáculos y bordes. No atraviesa puertas, no envuelve esquinas y rechaza superficies sin apoyo.
+PC_Renderer no habilita DecalRendererFeature. Para cumplir la restricción de no modificar el Render Pipeline, CombatBloodGroundMark reutiliza su mesh transparente con las texturas aprobadas. El parche se ajusta a la superficie real. Desde la revisión del 11/11/2026, para paredes se comprueban 25 apoyos sobre geometría visible, se adapta el tamaño y se admite un pequeño relieve mediante una malla temporal de 25 vértices. Para el suelo se conservan las comprobaciones de soporte, obstáculos y bordes. No se ignoran obstáculos o puertas cerradas y se rechazan las huellas sin apoyo.
 
 BloodImpactDemoScene y sus proyectores nativos permanecen intactos. No se activa su pipeline temporal en la mansión. La implementación real utiliza parches planos transparentes; no se presenta como Decal Projector nativo ni promete adaptación a superficies curvas. No se alteran Assets/Settings, ProjectSettings o escenas guardadas.
 
@@ -64,3 +64,10 @@ Aprobar intensidad y orientación desde las cámaras normales de ambos roles y p
 Son pruebas automatizadas en Play Mode y revisión visual de renders, no una partida manual completa con teclado y ratón. Se corrigió un error de compilación de la herramienta (RaycastHit.rigidbody) antes de ejecutar las suites finales; no se modificó código de gameplay para resolverlo.
 
 Regresiones finales repetidas: MonsterChecks 80, SurvivorAbilityChecks 46 y SurvivorHitChecks 48, sin FAIL ni EXCEPTION. Con 114 de sangre y 14 de integración en la mansión suman **302 comprobaciones aprobadas**. Unity compiló y ejecutó las cinco suites; no se ejecutó build Windows. Los PNG aprobados conservaron sus hashes. Git ya estaba modificado al comenzar y se conservaron esos cambios; no se hicieron commits.
+
+
+## Cobertura ampliada de paredes — 11/11/2026
+
+La búsqueda de rayo único y huella fija impedía muchas marcas. Se conserva el alcance de 3,5 m y la única llamada posterior al impacto válido; TryFindWall contempla salpicadura frontal/lateral y elevada secundaria, talla descendente y lectura de superficie visible mediante BloodWallSurface. Los parches planos siguen compartiendo quad; los que siguen un pequeño relieve destruyen su malla privada al caducar. No cambian texturas, cantidades de partículas, daño, tiempos o Render Pipeline.
+
+Auditoría comparativa de 1220 escenarios en MansionEscapeScene: 997 aceptados antes y 1182 ahora. Regresiones finales: 127 de sangre y 14 de integración, sin fallos. Archivos, límites, hashes y revisión humana pendiente: Docs/WallBloodCoverage.md.

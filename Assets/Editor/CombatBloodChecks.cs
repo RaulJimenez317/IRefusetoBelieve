@@ -125,8 +125,39 @@ public static class CombatBloodChecks
         wall.transform.position=player.transform.position+Vector3.right*4;Physics.SyncTransforms();
         Check(!CombatBloodGroundMark.TryWall(player,player.transform.position,Vector3.right,.8f),"wall splash still respects bounded 3.5 metre reach");
         Check(!CombatBloodGroundMark.TryWall(player,player.transform.position+Vector3.up*5,Vector3.right,.8f),"no floating wall splash without receiving geometry");
+        yield return WallCases();
         Check(Resources.LoadAll<Material>("VFX/BloodSurfaces").Length==3,"all three approved surface variants are included in player resources");
         Check(runtimeErrors==0,"no runtime errors or exceptions during blood and ground-trail checks: "+firstError);
+    }
+    static IEnumerator WallCases()
+    {
+        if(wall!=null)UnityEngine.Object.DestroyImmediate(wall);
+        Vector3 origin=player.transform.position;monster.GetComponent<Rigidbody>().position=origin+Vector3.right*12;monster.GetComponent<Rigidbody>().linearVelocity=Vector3.zero;
+        wall=GameObject.CreatePrimitive(PrimitiveType.Cube);wall.name="Runtime narrow receiver";wall.transform.position=origin+Vector3.forward*2;wall.transform.localScale=new Vector3(.5f,3,.12f);Physics.SyncTransforms();
+        Check(CombatBloodGroundMark.TryFindWall(player,origin,Vector3.forward,1.2f,out var fit)&&fit.size<1.2f,"narrow solid wall accepts a smaller fully supported stain");
+        Check(CombatBloodGroundMark.TryFindWall(player,origin-Vector3.up*.65f,(Vector3.forward-Vector3.up*.7f).normalized,1.2f,out _),"low crouched impact can reach a nearby wall through upward secondary spray");
+        UnityEngine.Object.DestroyImmediate(wall);wall=GameObject.CreatePrimitive(PrimitiveType.Cube);wall.name="Runtime oblique receiver";wall.transform.position=origin+Quaternion.Euler(0,35,0)*Vector3.forward*2;wall.transform.rotation=Quaternion.Euler(0,35,0);wall.transform.localScale=new Vector3(1.3f,3,.12f);Physics.SyncTransforms();
+        Check(!Physics.Raycast(origin,Vector3.forward,3.5f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&CombatBloodGroundMark.TryFindWall(player,origin,Vector3.forward,1.2f,out _),"spray fan reaches a side wall that the central ray misses");
+        UnityEngine.Object.DestroyImmediate(wall);wall=GameObject.CreatePrimitive(PrimitiveType.Cube);wall.name="Runtime lateral receiver";wall.transform.position=origin+Vector3.right*2.8f;wall.transform.localScale=new Vector3(.12f,3,1.5f);Physics.SyncTransforms();
+        Check(CombatBloodGroundMark.TryFindWall(player,origin,Vector3.forward,1.2f,out _),"lateral flecks reach a nearby side panel without a backward search");
+        wall.transform.position=origin+Vector3.back*2;wall.transform.rotation=Quaternion.identity;Physics.SyncTransforms();Check(!CombatBloodGroundMark.TryFindWall(player,origin,Vector3.forward,1.2f,out _),"forward spray never searches behind the victim");
+        UnityEngine.Object.DestroyImmediate(wall);wall=new GameObject("Runtime empty doorway");
+        foreach(int sign in new[]{-1,1}){var post=GameObject.CreatePrimitive(PrimitiveType.Cube);post.transform.SetParent(wall.transform);post.transform.position=origin+new Vector3(sign*.9f,0,2);post.transform.localScale=new Vector3(.18f,3,.12f);}Physics.SyncTransforms();
+        Check(!CombatBloodGroundMark.TryFindWall(player,origin,Vector3.forward,1.2f,out _),"open doorway and undersized posts never receive a bridging floating stain");
+        UnityEngine.Object.DestroyImmediate(wall);wall=GameObject.CreatePrimitive(PrimitiveType.Cube);wall.name="Runtime offset collision proxy";wall.transform.position=origin+Vector3.forward*2;wall.transform.localScale=new Vector3(3,3,.12f);wall.GetComponent<MeshRenderer>().enabled=false;
+        var skin=GameObject.CreatePrimitive(PrimitiveType.Cube);UnityEngine.Object.DestroyImmediate(skin.GetComponent<Collider>());skin.transform.SetParent(wall.transform,false);skin.transform.localPosition=Vector3.forward*.5f;Physics.SyncTransforms();
+        Check(CombatBloodGroundMark.TryFindWall(player,origin,Vector3.forward,1.2f,out fit)&&Mathf.Abs(fit.point.z-skin.GetComponent<Renderer>().bounds.min.z)<.002f,"stain resolves visible mesh instead of a mismatched collision proxy");
+        UnityEngine.Object.DestroyImmediate(wall);wall=GameObject.CreatePrimitive(PrimitiveType.Cube);wall.name="Runtime relief wall";wall.transform.position=origin+Vector3.forward*2;wall.transform.localScale=new Vector3(3,3,.1f);wall.GetComponent<MeshRenderer>().enabled=false;
+        skin=new GameObject("Runtime relief visual",typeof(MeshFilter),typeof(MeshRenderer));skin.transform.SetParent(wall.transform,false);
+        var mesh=new Mesh{name="Runtime relief fixture mesh"};var vertices=new Vector3[9];var uv=new Vector2[9];var triangles=new int[24];int cursor=0;
+        for(int y=0;y<3;y++)for(int x=0;x<3;x++){int i=y*3+x;float xx=x*.5f-.5f;vertices[i]=new Vector3(xx,y*.5f-.5f,-.5f+xx*xx*.8f);uv[i]=new Vector2(x*.5f,y*.5f);if(x<2&&y<2){triangles[cursor++]=i;triangles[cursor++]=i+3;triangles[cursor++]=i+1;triangles[cursor++]=i+1;triangles[cursor++]=i+3;triangles[cursor++]=i+4;}}
+        mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=triangles;mesh.RecalculateNormals();mesh.RecalculateBounds();skin.GetComponent<MeshFilter>().sharedMesh=mesh;skin.GetComponent<MeshRenderer>().sharedMaterial=wall.GetComponent<MeshRenderer>().sharedMaterial;Physics.SyncTransforms();
+        Check(CombatBloodGroundMark.TryFindWall(player,origin,Vector3.forward,1.2f,out fit)&&fit.vertices!=null,"small wall relief produces a supported conforming patch");
+        int before=CombatBloodGroundMark.SpawnedCount;Check(CombatBloodGroundMark.TryWall(player,origin,Vector3.forward,1.2f)&&CombatBloodGroundMark.SpawnedCount==before+1,"wall projection creates exactly one stain per request");
+        var mark=UnityEngine.Object.FindObjectsByType<CombatBloodGroundMark>().Single(m=>m.GetComponent<MeshFilter>().sharedMesh.name=="Temporary supported wall blood");var owned=mark.GetComponent<MeshFilter>().sharedMesh;
+        Check(owned.vertexCount==25&&mark.GetComponentsInChildren<Collider>().Length==0,"conforming mark uses only twenty-five visual vertices and no collider");
+        UnityEngine.Object.DestroyImmediate(wall);wall=null;UnityEngine.Object.DestroyImmediate(mesh);yield return Wait(7.3f);
+        Check(mark==null&&owned==null,"temporary wall mark and its private mesh expire together");
     }
     static IEnumerator MansionSuite()
     {

@@ -546,3 +546,28 @@ MansionPuzzleWorld canaliza cinco segundos de clic continuo sobre el objeto sele
 MonsterAbilities comunica obstáculos, falta de apoyo, recarga y límite mediante el HUD, conserva recursos al rechazar y valida también el segmento al destino para impedir colocar a través de un obstáculo fino. No cambian los tiempos, límites ni reglas de liberación.
 
 Verificados 632 casos en cuatro suites: curación/UI 320, acertijos 184, monstruo 80 e impacto/Death 48. Dos renders revisados y límites/textos comprobados en cuatro resoluciones; pendiente revisión humana y sonido. Detalles y archivos: Docs/HealingAndTrapFeedback.md.
+
+
+## Ajustes de audio y presentación tras prueba local — 10/11/2026
+
+La mezcla mantiene los 30 recursos existentes. GameSoundEntry añade startOffset y extractos de ambiente medidos desde el PCM local. Música de ceremonia desde 3 s (volumen 0,28); portal desde 1 s (0,48, hasta 3,2 s). No se modifican MP3 ni importadores en esta revisión. El portal emite una única vez al aceptar la apertura; no repite audio al llegar. Los dos ambientes alternan, sin música continua, con extractos de seis segundos y emisores despejados cercanos; primer intento a los 18–28 s y posteriores a los 35–55 s.
+
+UIAudioFeedback se limita a pulsaciones en MainMenuScene y RoleAssignmentScene, sin hover/selección y con volumen 0,12. SwingCommitted conserva los tiempos existentes y avisa a CharacterAudio cuando comienza el movimiento frontal del machete; no se retrasa el registro del impacto. El inventario usa Danger para la selección. PistolShotVisual escucha Shot, representa LastShotEnd con una estela/destello efímeros reutilizables y no aplica impactos ni modifica recargas.
+
+Verificados en Unity mediante la suite integrada de presentación (366 comprobaciones, incluida repetición de solicitudes de ataque), escenas reales de menú/ceremonia y salida estéreo nativa. Se conservan la versión guardada de la mansión y los MP3 por comprobación de hash. La escucha humana de mezcla y revisión estética de la estela quedan pendientes. Informe y rutas: Docs/PresentationAudioAndMenu.md.
+
+Regresiones finales de este bloque: monstruo 80, habilidades 47, acertijos/serie 184 y curación/trampas 321, además de las 366 de presentación. Todos los informes finales sin fallos. La auditoría de curación utiliza ahora la misma semilla canónica que los spawns diarios y comprueba por separado la llegada aleatoria; no cambia la navegación de producción.
+
+
+## Continuidad de preparación y ojo de Duelista — 10/11/2026
+
+GameAudio conserva la misma fuente y reproducción de RoleMusic entre RoleAssignmentScene, MonsterBriefingScene y SurvivorSelectionScene, incluidas lectura, confirmaciones locales y cuenta atrás. FinishRoleCeremony solo reproduce la campana. StartRoleCeremony es idempotente mientras esa música siga activa. Al cargar MansionEscapeScene se detiene; cancelar al menú recupera MenuMusic. No cambia LocalStartFlow ni SeriesState.
+
+La variante _FACE_DUELIST limpia el iris residual sobre el flequillo con albedo de pelo adyacente y corrige el ojo en la piel visible mediante la correspondencia del ojo despejado del mismo modelo. Se protegen profundidad y región del pelo; las variantes de YoungBoy y Police no cambian. Sin modificaciones de malla, skinning, UV0, materiales, albedos originales ni escenas. Herramienta de vistas/validación: Assets/Editor/DuelistEyeReview.cs. Evidencias: Logs/DuelistEye y Docs/SurvivorFaceRepair.md.
+
+
+## Sangre sobre paredes: apoyo visible adaptable — 11/11/2026
+
+CombatBloodGroundMark mantiene TryWall como única entrada del impacto confirmado. TryFindWall busca dentro del abanico frontal/lateral y gotas elevadas, respetando el primer sólido y el alcance de 3,5 m. BloodWallSurface lee y cachea mallas estáticas visibles, sin editar importadores ni crear colliders. La huella se reduce para tramos estrechos; 25 apoyos comprueban superficie, normal y profundidad. Los pequeños relieves utilizan una malla efímera de 25 vértices y las superficies planas el quad compartido. Se excluyen actores y otras manchas de la búsqueda.
+
+Se conservan las variantes PNG, los materiales, el límite conjunto de 24 marcas y su caducidad de siete segundos. No se altera CombatBloodEffect, LocalCombat, las reglas de daño, los colliders de la mansión ni el pipeline. Verificados 127 casos de sangre, 14 de integración y 1220 posiciones comparativas (997 aceptadas antes, 1182 después). Detalle y límites: Docs/WallBloodCoverage.md.
