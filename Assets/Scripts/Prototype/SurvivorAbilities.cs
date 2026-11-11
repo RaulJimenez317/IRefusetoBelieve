@@ -18,6 +18,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
     private LocalExploration exploration;
     public const float PoliceCooldown = 90f;
     public bool Aiming { get; private set; }
+    public event System.Action Parried,Shot;
     public bool MovementBlocked => Presenting && ability==SurvivorAbilityState.Kind.Parry;
     private double visualUntil;
     public SurvivorAbilityState State { get; private set; }
@@ -37,6 +38,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
         if(GetComponent<CharacterEquipment>()==null)gameObject.AddComponent<CharacterEquipment>();
         if(GetComponent<TrapCharacterPresentation>()==null)gameObject.AddComponent<TrapCharacterPresentation>();
         ResetState();
+        if(GetComponent<CharacterAudio>()==null)gameObject.AddComponent<CharacterAudio>();
     }
     private void OnEnable() { if (interactor != null) interactor.AbilityRequested += OnRequest; if(combat!=null)combat.HitReceived+=Interrupt; }
     private void OnDisable() { if (interactor != null) interactor.AbilityRequested -= OnRequest; if(combat!=null)combat.HitReceived-=Interrupt;Interrupt(); }
@@ -89,12 +91,13 @@ public sealed class SurvivorAbilities : MonoBehaviour
         if (!Allowed || !State.TryParry(Time.timeAsDouble, blockable)) return false;
         combat.MonsterStatus?.Stun(parryStun);
         Notice = "Parry: monstruo aturdido";
+        Parried?.Invoke();
         return true;
     }
     public bool TryFire()
     {
         if(!Aiming || !Allowed || Camera.main==null || !State.TryActivate(Time.timeAsDouble,true))return false;
-        Fire();return true;
+        Fire();Shot?.Invoke();return true;
     }
     private void Fire()
     {

@@ -22,7 +22,64 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
         && !player.MovementLocked && !State.Escaped;
     public bool IsObservedSurvivor => player != null && (player.GetComponent<SurvivorInput>().enabled || ReplacementTarget!=null);
     public MansionPuzzleState.Item Selected { get; private set; }
+    public const float HealingDuration = 5f;
+    public HealingPickupDefinition HealingDefinition { get; private set; }
+    public bool IsHealing { get; private set; }
+    public float HealingFraction => IsHealing ? Mathf.Clamp01((float)(Time.timeAsDouble-healingStarted)/HealingDuration) : 0;
+    public string HealingMessage => Time.timeAsDouble < healingMessageUntil ? healingMessage : "";
+    private double healingStarted, healingMessageUntil;
+    private string healingMessage = "";
+    private AudioSource healingAudio;
     private SurvivorInteractor interactor;
+    private bool CanUseHealing => Allowed && IsObservedSurvivor && Selected == MansionPuzzleState.Item.Healing
+        && State.Has(MansionPuzzleState.Item.Healing) && CodeTarget == null && ReplacementTarget == null
+        && player.GetComponent<SurvivorInput>().enabled
+        && !(player.GetComponent<SurvivorAbilities>()?.Presenting ?? false);
+    public bool TryBeginHealing()
+    {
+        if (IsHealing || !CanUseHealing) return false;
+        if (!combat.State.NeedsHealing) { HealingNotice("No necesitas curarte"); return false; }
+        IsHealing = true; healingStarted = Time.timeAsDouble;
+        HealingNotice("Mantén clic izquierdo para curarte");
+        if (HealingDefinition.useSound != null)
+        {
+            if (healingAudio == null)
+            {
+                var sound=new GameObject("Healing spatial audio");sound.transform.SetParent(player.transform,false);
+                healingAudio = sound.AddComponent<AudioSource>();
+                healingAudio.playOnAwake = false; healingAudio.spatialBlend = 1;
+                healingAudio.volume = .35f; healingAudio.minDistance = 1; healingAudio.maxDistance = 8;
+                healingAudio.rolloffMode=AudioRolloffMode.Logarithmic;healingAudio.dopplerLevel=0;
+                sound.AddComponent<SpatialGameSound>().BaseVolume=.35f;
+            }
+            healingAudio.clip = HealingDefinition.useSound; healingAudio.Play();
+        }
+        return true;
+    }
+    private void HealingNotice(string text)
+    { Notice = healingMessage = text; healingMessageUntil = Time.timeAsDouble + 4; }
+    public void CancelHealing()
+    {
+        if (!IsHealing) return;
+        IsHealing = false; if (healingAudio != null) healingAudio.Stop();
+        HealingNotice("Curación interrumpida");
+    }
+    private void UpdateHealing()
+    {
+        if (!IsHealing) return;
+        if (!CanUseHealing || !player.GetComponent<SurvivorInput>().InteractHeld || !combat.State.NeedsHealing)
+        { CancelHealing(); return; }
+        if (Time.timeAsDouble-healingStarted < HealingDuration) return;
+        // Both authorities are checked before the single inventory mutation; no parallel health counter.
+        if (combat.State.TryHeal())
+        {
+            State.ConsumeHealing(); IsHealing = false;
+            if (healingAudio != null) healingAudio.Stop();
+            HealingNotice("Curación completada");
+        }
+        else CancelHealing();
+    }
+    private void OnDisable() => CancelHealing();
     private Vector3 previousExitPosition;
     private bool trackingExit;
     private bool restoreInput;
@@ -83,12 +140,14 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
         if(player==null)return;
         interactor = player.GetComponent<SurvivorInteractor>();
         if(interactor==null)return;
+        if(combat!=null)combat.HitReceived += CancelHealing;
         interactor.PickupRequested += Pickup;
         interactor.InteractionRequested += Interact;
         interactor.SelectionRequested += Select;
     }
     private void OnDestroy()
     {
+        if(combat!=null)combat.HitReceived -= CancelHealing;
         if (interactor == null) return;
         interactor.PickupRequested -= Pickup; interactor.InteractionRequested -= Interact; interactor.SelectionRequested -= Select;
     }
@@ -96,6 +155,9 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     {
         if (Ready) return true;
         Physics.SyncTransforms();
+        HealingDefinition = Resources.Load<HealingPickupDefinition>("HealingPickup");
+        if(HealingDefinition == null || HealingDefinition.visual == null || HealingDefinition.icon == null)
+            return Fail("Falta el recurso de curación de la ronda");
         if (player == null || player.GetComponent<SurvivorInteractor>() == null || combat == null || pickupTemplate == null || itemVisuals == null || itemVisuals.Length != 6 || itemVisuals.Any(v=>v==null)
             || mechanisms == null || mechanisms.Any(m=>m==null || m.approach==null)) return Fail("Configuración incompleta de objetos o mecanismos");
         foreach(var kind in new[] { MansionPuzzleTarget.Kind.Safe, MansionPuzzleTarget.Kind.Boards, MansionPuzzleTarget.Kind.CodeLock, MansionPuzzleTarget.Kind.Door, MansionPuzzleTarget.Kind.Exit })
@@ -122,10 +184,10 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
         {
             return Fail("Acceso físico no comprobado: " + string.Join("; ", unreachable));
         }
-        var loose = new[] { MansionPuzzleState.Item.Key1, MansionPuzzleState.Item.Hammer, MansionPuzzleState.Item.Fuse, MansionPuzzleState.Item.CodeNote };
+        var loose = new[] { MansionPuzzleState.Item.Key1, MansionPuzzleState.Item.Hammer, MansionPuzzleState.Item.Fuse, MansionPuzzleState.Item.CodeNote, MansionPuzzleState.Item.Healing };
         var ids=points.Select(p=>p.room+"/"+p.name).ToArray();
         if(ids.Distinct().Count()!=ids.Length)return Fail("Los puntos necesitan identificadores únicos por habitación");
-        var plan=MansionSpawnPlan.Create(points.Select(p=>p.allowedItems).ToArray(),ids,loose,previousLayout,
+        var plan=MansionSpawnPlan.Create(points.Select(p=>HealingDefinition.Fits(p) ? p.EffectiveAllowedItems : p.EffectiveAllowedItems & ~(1 << (int)MansionPuzzleState.Item.Healing)).ToArray(),ids,loose,previousLayout,
             new System.Random(UnityEngine.Random.Range(0,int.MaxValue)));
         if(plan==null)return Fail("No existe una asignación válida para todos los objetos esenciales");
         var chosen=plan.Select(i=>points[i]).ToArray();
@@ -138,7 +200,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
         {
             var target=Instantiate(pickupTemplate,chosen[i].transform.position,chosen[i].transform.rotation,transform);
             target.name=Name(loose[i]); target.item=loose[i]; target.label=target.name;
-            var visual=Instantiate(itemVisuals[(int)loose[i]],target.transform); visual.SetActive(true);
+            var visual=Instantiate(loose[i]==MansionPuzzleState.Item.Healing?HealingDefinition.visual:itemVisuals[(int)loose[i]],target.transform); visual.SetActive(true);
             target.gameObject.SetActive(true); chosen[i].Occupant=target; list.Add(target);
         }
         pickups=list.ToArray(); Ready=true; Notice="Explora: busca la llave 1, el martillo, el fusible y la nota"; return true;
@@ -146,7 +208,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     private bool Fail(string reason) { Notice=reason; Debug.LogError("Mansion escape: "+reason,this); return false; }
     public static string Name(MansionPuzzleState.Item item) => item switch {
         MansionPuzzleState.Item.Key1=>"Llave 1 · caja fuerte 1", MansionPuzzleState.Item.Key2=>"Llave 2 · caja fuerte 2",
-        MansionPuzzleState.Item.Key3=>"Llave 3 · salidas", MansionPuzzleState.Item.Hammer=>"Martillo", MansionPuzzleState.Item.Fuse=>"Fusible", _=>"Nota con código" };
+        MansionPuzzleState.Item.Key3=>"Llave 3 · salidas", MansionPuzzleState.Item.Hammer=>"Martillo", MansionPuzzleState.Item.Fuse=>"Fusible", MansionPuzzleState.Item.Healing=>"Curación", _=>"Nota con código" };
     public MansionPuzzleTarget Nearest(bool pickup)
     {
         if (!Allowed || !IsObservedSurvivor) return null;
@@ -174,7 +236,11 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
         return Visible(bodySight,target.Point)||Visible(eye,target.Point);
     }
     private void Pickup() { var t=Nearest(true); if(t!=null) TryUse(t); }
-    private void Interact() { var t=Nearest(false); if(t!=null) TryUse(t); }
+    private void Interact()
+    {
+        if (Selected == MansionPuzzleState.Item.Healing && State.Has(Selected)) { TryBeginHealing(); return; }
+        var t=Nearest(false); if(t!=null) TryUse(t);
+    }
     private void Select(float direction)
     {
         if (!Allowed) return;
@@ -184,7 +250,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     }
     public bool TryUse(MansionPuzzleTarget target)
     {
-        if(!Allowed || !IsObservedSurvivor || CodeTarget!=null || ReplacementTarget!=null || target==null || !target.gameObject.activeInHierarchy || !Reach(target)
+        if(IsHealing || !Allowed || !IsObservedSurvivor || CodeTarget!=null || ReplacementTarget!=null || target==null || !target.gameObject.activeInHierarchy || !Reach(target)
             || (!mechanisms.Contains(target) && !pickups.Contains(target))) return false;
         bool success=false;
         switch(target.kind)
@@ -203,6 +269,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
                 success=State.OpenSafe(target.index);
                 if(success)
                 {
+                    GameAudio.Play(GameSound.SafeDoor,target.Point);
                     var presentation=target.GetComponent<MansionSafePresentation>();
                     if(presentation!=null)presentation.Open();
                     else {target.content.SetActive(true);foreach(var b in target.blockers)b.transform.localRotation*=Quaternion.Euler(0,-65,0);}
@@ -221,16 +288,17 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
                 OpenCode(target); success=true; break;
             case MansionPuzzleTarget.Kind.Boards:
                 success=State.BreakBoards(target.index);
-                if(success) { StartCoroutine(BoardReaction(target.blockers)); foreach(var b in target.blockers) b.SetActive(false); }
+                if(success) { GameAudio.Play(GameSound.Boards,target.Point);StartCoroutine(BoardReaction(target.blockers)); foreach(var b in target.blockers) b.SetActive(false); }
                 Notice=success?"Tablas retiradas con el martillo":"Necesitas el martillo"; break;
             case MansionPuzzleTarget.Kind.Door:
                 success=State.OpenDoor(target.index);
-                if(success) foreach(var b in target.blockers)b.SetActive(false);
+                if(success) {GameAudio.Play(GameSound.SafeDoor,target.Point);GameAudio.Play(GameSound.Door,target.Point);foreach(var b in target.blockers)b.SetActive(false);}
                 Notice=success?"Salida abierta: cruza la puerta para escapar":!State.BoardBroken(target.index)?"Retira las tablas con el martillo":"Faltan llaves, cajas fuertes, energía o código"; break;
             case MansionPuzzleTarget.Kind.Exit:
                 success=State.Escape(target.index);
                 if(success) CompleteEscape(); else Notice="Primero desbloquea esta salida"; break;
         }
+        if(!success && target.kind is MansionPuzzleTarget.Kind.Door or MansionPuzzleTarget.Kind.Boards)GameAudio.Play(GameSound.DoorLocked,target.Point);
         return success;
     }
     private void CompleteEscape()
@@ -302,6 +370,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     }
     private void Update()
     {
+        UpdateHealing();
         CheckExitCrossing();
         if(ReplacementTarget!=null && (!Allowed || !Reach(ReplacementTarget)))CancelReplacement();
         if(CodeTarget!=null && (!Allowed || !Reach(CodeTarget)))CloseCode();

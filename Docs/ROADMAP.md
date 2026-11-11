@@ -390,9 +390,23 @@ Detalle y limitaciones: Docs/CombatBloodIntegration.md. Las evidencias son autom
 - [x] Corregir apoyo tras captura corriendo mediante suelo y alcance real de las piernas; bloquear empujes durante la trampa y restaurar restricciones al liberar. Suite de trampa: 218 aprobadas con tres perfiles y 36 carreras.
 - [x] Ampliar monstruo un 5 %, conservar proporciones, radio, velocidades y ataque, adaptar cápsula/cámara; verificar 23 sectores y 17 comprobaciones de Play Mode en MansionEscapeScene con ocho recorridos físicos de escaleras y cuatro destinos.
 - [x] Auditar ojos de los tres perfiles frente a Tripo y comprobar UV idénticas y ausencia de huesos oculares; conservar originales y comparativas.
-- [ ] Reparar artísticamente el albedo facial/UV de los ojos en copias, sin cambiar identidad ni vestuario. El defecto original no se da por solucionado.
+- [x] Corregir la alineación ocular en copias de presentación de los tres perfiles, conservando FBX/albedo originales: 44 comprobaciones aprobadas en Editor/Play Mode, 67 regresiones de animación aprobadas y revisión de renders frontales/oblicuos. Ver Docs/SurvivorFaceRepair.md.
+- [ ] Aprobar visualmente la corrección ocular desde las cámaras normales y distintas luces; permanecen defectos originales de pelo y sombreado.
 - [ ] Revisión humana de apoyo fino, desniveles y nueva escala desde las cámaras normales.
 
 Detalle: Docs/CharacterPolish.md. No se guardan escenas, no se instalan paquetes ni se hacen commits.
 
-- [x] Repetir regresiones finales: monstruo 80, Hit/Death 48 y habilidades 46. Total del bloque: 525 comprobaciones aprobadas en seis suites, además de 23 sectores auditados; ojos sin corrección artística aplicada.
+- [x] Repetir regresiones finales: monstruo 80, Hit/Death 48 y habilidades 46. Total del bloque: 525 comprobaciones aprobadas en seis suites, además de 23 sectores auditados; los ojos seguían pendientes al cerrar ese bloque, antes del ajuste posterior.
+
+
+### Curación única y feedback de trampas — 10/11/2026
+
+- [x] Incorporar el modelo médico existente y su icono Sprite con alfa real, sin modificar los recursos originales ni las escenas.
+- [x] Generar un botiquín por ronda entre los 52 soportes normales, mantenerlo entre días y consumirlo una sola vez en el inventario de tres espacios.
+- [x] Canalizar cinco segundos de clic continuo con anillo verde; comprobar aviso sano, cancelación, recuperación de movilidad y de un golpe cuando corresponda, sin borrar capturas ni superar dos impactos pendientes.
+- [x] Restaurar movilidad al comenzar el Día 2; conservar el caso de herida persistente al Día 3.
+- [x] Mostrar el motivo del rechazo de trampa sin gastar recarga, conservando validación física y bloqueando colocaciones al otro lado de obstáculos finos.
+- [x] Ejecutar 632 comprobaciones finales sin fallos en cuatro suites; comprobar 52 puntos, 11 accesos, 200 distribuciones y HUD en cuatro resoluciones. Revisar dos capturas a 1920×1080.
+- [ ] Aprobación humana de ritmo de curación, volumen, visibilidad del botiquín y avisos durante persecuciones reales.
+
+Evidencias y límites: Docs/HealingAndTrapFeedback.md. No se afirma una partida humana completa ni una validación de networking.

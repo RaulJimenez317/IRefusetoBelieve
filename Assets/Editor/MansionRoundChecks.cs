@@ -176,7 +176,7 @@ public static class MansionRoundChecks
         yield return CaptureUI("SurvivorVictory");
         UnityEngine.Object.FindObjectsByType<Button>().Single(b=>b.name=="Ver otro jugador").onClick.Invoke();yield return null;Check(GameObject.Find("Outcome artwork").GetComponent<Image>().sprite==MansionRoundUI.Instance.theme.outcomes[0],"actual monster defeat sprite");yield return CaptureUI("MonsterDefeat");
         var old=world;session.Advance();session.Advance();session.Advance();world=session.Puzzles;yield return Wait(3.3f);
-        Check(old==null &&world.State.Count==0&&!world.State.Powered&&!world.State.SafeOpened(0)&&world.Pickups.Length==6,"new round discards dropped world and resets inventory/mechanisms");
+        Check(old==null &&world.State.Count==0&&!world.State.Powered&&!world.State.SafeOpened(0)&&world.Pickups.Length==7,"new round discards dropped world and resets inventory/mechanisms");
         session.Observe(3-session.State.SurvivorPlayer);yield return CaptureUI("MonsterHUD");
         var destinationRect=MansionRoundUI.Instance.transform.Find("Mansion round Canvas/Role HUD/Monster HUD/Portal destinations").GetComponent<RectTransform>();
         Check(destinationRect.anchorMin==new Vector2(1,0)&&destinationRect.anchorMax==new Vector2(1,0)&&destinationRect.anchoredPosition.x<0&&destinationRect.anchoredPosition.y>0,"portal destinations remain anchored bottom right like survivor inventory");

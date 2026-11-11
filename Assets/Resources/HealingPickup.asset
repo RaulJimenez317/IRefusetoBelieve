@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32087fe199ad033478bd9eeed4587726, type: 3}
+  m_Name: HealingPickup
+  m_EditorClassIdentifier: Assembly-CSharp::HealingPickupDefinition
+  visual: {fileID: 2247360094697854336, guid: 2426dc3a2e98c8644a9382e98050d318, type: 3}
+  icon: {fileID: 21300000, guid: 14bed7bbf9878f94c95ba1559b4fcc13, type: 3}
+  useSound: {fileID: 8300000, guid: b53c4137f3014764aa406640f17700ac, type: 3}
+  localBounds:
+    m_Center: {x: 0, y: 0.095, z: 0}
+    m_Extent: {x: 0.08695565, y: 0.08, z: 0.051076837}

@@ -9,10 +9,10 @@ public sealed class SeriesHUD : MonoBehaviour
     private void Awake() => session = GetComponent<LocalSeriesSession>();
     private void Update()
     {
-        if (Keyboard.current == null || session == null) return;
+        if (Keyboard.current == null || session == null || InGameMenu.BlocksGameplay) return;
         if(session.Puzzles!=null && (session.Puzzles.CodeTarget!=null || session.Puzzles.ReplacementTarget!=null))return;
-        if (Keyboard.current.f1Key.wasPressedThisFrame) session.Observe(1);
-        if (Keyboard.current.f2Key.wasPressedThisFrame) session.Observe(2);
+        if (Keyboard.current.f2Key.wasPressedThisFrame) session.Observe(1);
+        if (Keyboard.current.f3Key.wasPressedThisFrame) session.Observe(2);
         if (Keyboard.current.enterKey.wasPressedThisFrame) session.RequestOpponentAttack();
     }
     private void OnGUI()
@@ -28,7 +28,7 @@ public sealed class SeriesHUD : MonoBehaviour
         float width = Mathf.Min(380, Screen.width * 0.43f);
         float x = Screen.width - width - 10;
         string role = state.SurvivorPlayer == 0 ? "Sin asignar" : state.RoleOf(session.ObservedPlayer) == SeriesState.Role.Survivor ? "Superviviente" : "Monstruo";
-        GUI.Box(new Rect(x, 10, width, 80), $"Prueba local de dos jugadores — ronda {state.Round}/3\nJugador {session.ObservedPlayer}: {role} | F1/F2: alternar control\nVictorias: J1 {state.Wins(1)} — J2 {state.Wins(2)}");
+        GUI.Box(new Rect(x, 10, width, 80), $"Prueba local de dos jugadores — ronda {state.Round}/3\nJugador {session.ObservedPlayer}: {role} | F2/F3: alternar control\nVictorias: J1 {state.Wins(1)} — J2 {state.Wins(2)}");
         if (state.Current == SeriesState.Phase.Playing)
         {
             if (session.RoundInstance != null && session.RoundInstance.GetComponentInChildren<MansionPuzzleWorld>() != null) return;
@@ -86,7 +86,7 @@ public sealed class SeriesHUD : MonoBehaviour
             {
                 if (GUILayout.Button($"Controlar {PlayerName(3 - session.ObservedPlayer)}", actionButton, GUILayout.Height(26)))
                     session.Observe(3 - session.ObservedPlayer);
-                GUILayout.Label("Esc · recuperar el control", body);
+                GUILayout.Label("F1 · recuperar el control", body);
             }
             GUILayout.EndArea();
             return;

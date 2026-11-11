@@ -12,7 +12,7 @@ public sealed class MonsterInput : MonoBehaviour
     private int captureFrame;
     private bool attackArmed;
     public bool Active => isActiveAndEnabled && Application.isFocused && captured
-        && Cursor.lockState == CursorLockMode.Locked && Time.frameCount > captureFrame;
+        && !InGameMenu.BlocksGameplay && Cursor.lockState == CursorLockMode.Locked && Time.frameCount > captureFrame;
     public Vector2 Move => Active ? move.ReadValue<Vector2>() : Vector2.zero;
     public Vector2 Look => Active ? look.ReadValue<Vector2>() : Vector2.zero;
     public bool Sprint => Active && sprint.IsPressed();
@@ -33,17 +33,18 @@ public sealed class MonsterInput : MonoBehaviour
         attack = map.AddAction("Attack", InputActionType.Button, "<Mouse>/leftButton");
         portal = map.AddAction("Portal", InputActionType.Button, "<Keyboard>/q");
         trap = map.AddAction("Trap", InputActionType.Button, "<Keyboard>/f");
-        cancel = map.AddAction("Cursor", InputActionType.Button, "<Keyboard>/escape");
+        cancel = map.AddAction("Cursor", InputActionType.Button, "<Keyboard>/f1");
         zones = new InputAction[4];
         for (int i = 0; i < 4; i++) zones[i] = map.AddAction("Zone" + i, InputActionType.Button, "<Keyboard>/" + (i + 1));
     }
     private void OnEnable() { map?.Enable(); Capture(Application.isFocused); }
     private void Update()
     {
-        if (Application.isFocused && cancel.WasPressedThisFrame()) Capture(!captured);
+        if (!InGameMenu.BlocksGameplay && Application.isFocused && cancel.WasPressedThisFrame()) Capture(!captured);
         // A click used to enter/focus Game must be released before it can request an attack.
         if (Active && !attack.IsPressed()) attackArmed = true;
     }
+    public void CaptureGameplayCursor(bool value) => Capture(value);
     private void Capture(bool value) { captured = value; captureFrame = Time.frameCount; attackArmed = false; Cursor.lockState = value ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !value; }
     private void OnApplicationFocus(bool value) { if (!value) Capture(false); }
     private void OnDisable() { map?.Disable(); Capture(false); }

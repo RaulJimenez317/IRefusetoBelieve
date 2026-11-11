@@ -528,3 +528,21 @@ SurvivorRestraint guarda y restaura Rigidbody.constraints, inmovilizando el cuer
 Monster.prefab aumenta uniformemente un 5 % (aprox. 2,14 m), mantiene radio 0,5 m y fondo de cápsula, adapta altura/pivote de cámara y conserva Avatar, controlador y velocidades. MansionWalkability admite opcionalmente dimensiones de otra cápsula para la auditoría; sus llamadas anteriores conservan los valores existentes. Verificados 23 sectores por grafo y ocho recorridos físicos por escaleras en la mansión.
 
 TryWall de sangre alcanza 3,5 m, conservando validación de soporte y límites. Los ojos desalineados pertenecen ya al albedo/UV de los modelos originales; no existen huesos oculares. Su reparación artística permanece pendiente y no se modifican modelos ni materiales de supervivientes. Archivos, evidencias y limitaciones: Docs/CharacterPolish.md.
+
+
+## Alineación facial no destructiva — 10/11/2026
+
+Se corrige la posición del albedo ocular de los tres supervivientes con mallas de presentación copiadas, coordenadas UV3, atlas numérico de correspondencia y material URP Lit Forward+. SurvivorAnimationSet conserva los originales y expone referencias opcionales de presentación; SurvivorAnimationDriver las aplica al cambiar de visual/perfil. No se modifican geometría, skinning, Avatars, clips, escenas ni gameplay. La cámara no interviene en la corrección.
+
+Verificados 44 invariantes y casos automatizados, incluida una ronda de MansionEscapeScene con los tres perfiles, 67 regresiones de poses/habilidades en GameplayTestScene y vistas frontales/oblicuas en Unity. Queda pendiente la aprobación humana desde las cámaras normales y el pulido de defectos originales del pelo/sombreado. Detalle, rutas y evidencias en Docs/SurvivorFaceRepair.md.
+
+
+## Consumible médico y rechazo de trampas — 10/11/2026
+
+Regla confirmada posterior al valor provisional del GDD: un recurso de curación por ronda, en cualquiera de los 52 soportes normales válidos, nunca en cajas. Healing se añade al enum existente y utiliza los mismos tres espacios, reemplazo y mundo persistente. Una definición Resources aporta modelo, huella, icono y sonido sin reserializar escenas. El plan añade un quinto objeto suelto único y conserva las dos recompensas de llaves.
+
+MansionPuzzleWorld canaliza cinco segundos de clic continuo sobre el objeto seleccionado; cancela sin consumo al soltar, ser golpeado o perder las condiciones de uso. Al completar, LocalCombatState elimina la herida y resta un golpe diario si existe; nunca cambia capturas, protección o victoria ni concede más de dos impactos pendientes. MansionPuzzleState consume el recurso una sola vez. El Día 2 recupera movilidad normal al reanudarse; el Día 3 conserva la persistencia anterior. El anillo verde lee el plazo real, no un temporizador de UI.
+
+MonsterAbilities comunica obstáculos, falta de apoyo, recarga y límite mediante el HUD, conserva recursos al rechazar y valida también el segmento al destino para impedir colocar a través de un obstáculo fino. No cambian los tiempos, límites ni reglas de liberación.
+
+Verificados 632 casos en cuatro suites: curación/UI 320, acertijos 184, monstruo 80 e impacto/Death 48. Dos renders revisados y límites/textos comprobados en cuatro resoluciones; pendiente revisión humana y sonido. Detalles y archivos: Docs/HealingAndTrapFeedback.md.

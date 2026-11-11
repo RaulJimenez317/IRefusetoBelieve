@@ -109,8 +109,8 @@ public static class SurvivorHitChecks
             yield return Wait(1.4f);monster.position=body.position+Vector3.forward*1.2f;Physics.SyncTransforms();combat.TryAttack(false);
             Check(events==2 && combat.State.Captures==1 && combat.State.Transitioning,name+" second valid hit preserves immediate capture rules");
             yield return SampleDeath(name+" capture");
-            Check(combat.State.Day==2 && combat.State.HitsToday==0 && combat.State.Wounded && !player.GetComponent<SurvivorAbilityPresentation>().ReactingToHit
-                && animator.GetLayerWeight(animator.GetLayerIndex("Abilities"))<.001f,name+" new day cancels old hit and retains wound");
+            Check(combat.State.Day==2 && combat.State.HitsToday==0 && !combat.State.Wounded && !player.GetComponent<SurvivorAbilityPresentation>().ReactingToHit
+                && animator.GetLayerWeight(animator.GetLayerIndex("Abilities"))<.001f,name+" Day 2 cancels old hit and restores normal mobility");
             if(name=="Duelista")
             {
                 ability.Configure(SurvivorAbilityState.Kind.Parry,ability.AnimationSet);Check(ability.TryActivate(),"Parry activation after capture");

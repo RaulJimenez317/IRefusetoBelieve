@@ -77,6 +77,7 @@ public sealed class LocalSeriesSession : MonoBehaviour
         }
         if (menuCamera != null) menuCamera.gameObject.SetActive(false);
         roundInstance.SetActive(true);
+        GameAudio.RefreshListener();
         monster.Combat = combat;
         var puzzles = roundInstance.GetComponentInChildren<MansionPuzzleWorld>();
         Puzzles = puzzles;

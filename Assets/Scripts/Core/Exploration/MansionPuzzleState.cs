@@ -4,12 +4,14 @@ using System.Linq;
 /// <summary>Round-owned rules. No Unity, input, UI or network dependency.</summary>
 public sealed class MansionPuzzleState
 {
-    public enum Item { Key1, Key2, Key3, Hammer, Fuse, CodeNote }
+    public enum Item { Key1, Key2, Key3, Hammer, Fuse, CodeNote, Healing }
     public const int Capacity = 3;
     private readonly Item?[] slots = new Item?[Capacity];
     public Item? Slot(int index) => index >= 0 && index < Capacity ? slots[index] : null;
+    public bool HealingUsed { get; private set; }
     public int Count => slots.Count(s => s.HasValue);
-    private bool CanCollect(Item item) => (int)item >= 0 && (int)item <= 5 && !Escaped && !Has(item)
+    private bool CanCollect(Item item) => (int)item >= 0 && (int)item <= (int)Item.Healing && !Escaped && !Has(item)
+        && !(item == Item.Healing && HealingUsed)
         && !(item == Item.Fuse && Powered) && !(item == Item.Key1 && safes[0])
         && !(item == Item.Key2 && (!safes[0] || safes[1])) && !(item == Item.Key3 && !safes[1]);
     private readonly bool[] safes = new bool[2], boards = new bool[2], doors = new bool[2], codes = new bool[2];
@@ -43,6 +45,11 @@ public sealed class MansionPuzzleState
         int index = Array.FindIndex(slots, s => s == item);
         if (index < 0) return false;
         slots[index] = null; return true;
+    }
+    public bool ConsumeHealing()
+    {
+        if (Escaped || HealingUsed || !Consume(Item.Healing)) return false;
+        HealingUsed = true; return true;
     }
     public bool SafeOpened(int index) => index >= 0 && index < 2 && safes[index];
     public bool OpenSafe(int index)

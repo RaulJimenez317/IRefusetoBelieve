@@ -19,7 +19,12 @@ public sealed class MansionRoundUI : MonoBehaviour
     private RectTransform survivorRoot,monsterRoot,hud,modal;
     private CanvasGroup dayGroup;
     private Image dayArt;
-    private TMP_Text aimReticle,itemDetails;
+    private TMP_Text aimReticle,itemDetails,monsterContext,healingPercent;
+    private RectTransform healingRoot;
+    private Image healingFill;
+    public bool HealingVisible => healingRoot != null && healingRoot.gameObject.activeInHierarchy;
+    public float DisplayedHealingFraction => healingFill != null ? healingFill.fillAmount : 0;
+    public string DisplayedMonsterNotice => monsterContext != null ? monsterContext.text : "";
     private TMP_Text day,health,progress,context,skill,monsterSkill,trapSkill,score,objectiveTitle,portalHint;
     private readonly TMP_Text[] scoreNames=new TMP_Text[2],scoreValues=new TMP_Text[2],zoneNames=new TMP_Text[4];
     private readonly Image[] zoneCards=new Image[4],zoneMarks=new Image[4],slotFrames=new Image[3];
@@ -86,6 +91,17 @@ public sealed class MansionRoundUI : MonoBehaviour
         Edge(itemDetails.rectTransform,new Vector2(1,0),new Vector2(-158,170));
         var itemShadow=itemDetails.gameObject.AddComponent<Shadow>();itemShadow.effectColor=Color.black;itemShadow.effectDistance=new Vector2(1,-1);
         survivorIcon=AbilityDial(survivorRoot,"Survivor skill",new Vector2(-548,-277),theme.abilities[0],0,out skill);
+        healingRoot=Node(survivorRoot,"Healing medallion",Vector2.zero,new Vector2(210,150));
+        Edge(healingRoot,new Vector2(.5f,0),new Vector2(0,250));
+        Art(healingRoot,"Iron ring",circleSprite,Vector2.zero,new Vector2(94,94)).color=Iron;
+        healingFill=Art(healingRoot,"Healing progress",circleSprite,Vector2.zero,new Vector2(88,88));
+        healingFill.color=new Color32(83,192,113,255);healingFill.type=Image.Type.Filled;
+        healingFill.fillMethod=Image.FillMethod.Radial360;healingFill.fillOrigin=2;healingFill.fillClockwise=true;
+        Art(healingRoot,"Inner seal",circleSprite,Vector2.zero,new Vector2(70,70)).color=Iron;
+        healingPercent=Text(healingRoot,"0%",21,Vector2.zero,new Vector2(70,35));
+        Text(healingRoot,"CURANDO",17,new Vector2(0,65),new Vector2(200,30)).color=new Color32(143,223,161,255);
+        Text(healingRoot,"Mantén clic izquierdo",15,new Vector2(0,-66),new Vector2(240,35)).color=Color.white;
+        healingRoot.gameObject.SetActive(false);
         aimReticle=Text(survivorRoot,"+",28,Vector2.zero,new Vector2(40,40));aimReticle.color=Color.white;aimReticle.raycastTarget=false;
         context=Text(survivorRoot,"Context",18,new Vector2(0,-180),new Vector2(650,62));context.color=Color.white;
         var shadow=context.gameObject.AddComponent<Shadow>();shadow.effectColor=Color.black;shadow.effectDistance=new Vector2(1,-1);
@@ -93,8 +109,11 @@ public sealed class MansionRoundUI : MonoBehaviour
         AbilityDial(monsterRoot,"Portal",new Vector2(-548,-277),theme.abilities[3],1,out monsterSkill);
         AbilityDial(monsterRoot,"Trap",new Vector2(-365,-277),theme.abilities[4],2,out trapSkill);
         BuildPortalDestinations();
+        monsterContext=Text(monsterRoot,"",18,Vector2.zero,new Vector2(650,65));monsterContext.color=Color.white;
+        Edge(monsterContext.rectTransform,new Vector2(.5f,0),new Vector2(0,210));
+        var monsterShadow=monsterContext.gameObject.AddComponent<Shadow>();monsterShadow.effectColor=Color.black;monsterShadow.effectDistance=new Vector2(1,-1);
         Action(hud,"Alternar jugador",new Vector2(520,292),()=>session.Observe(3-session.ObservedPlayer),new Vector2(190,45));
-        Text(hud,"Esc · cursor",12,new Vector2(520,260),new Vector2(190,22));
+        Text(hud,"Esc · menú · F1 cursor",12,new Vector2(520,260),new Vector2(190,22));
         var dayRoot=Node(root.transform,"Day ceremony",Vector2.zero,new Vector2(1280,720));
         Art(dayRoot,"Darkness",null,Vector2.zero,new Vector2(4000,2000)).color=new Color32(16,14,14,255);
         Art(dayRoot,"Three leaf seal",theme.seal,new Vector2(0,190),new Vector2(70,70));
@@ -109,8 +128,9 @@ public sealed class MansionRoundUI : MonoBehaviour
 
         Edge(context.rectTransform,new Vector2(.5f,0),new Vector2(0,165));
         Edge(hud.Find("Alternar jugador").GetComponent<RectTransform>(),new Vector2(1,1),new Vector2(-117,-178));
-        Edge(hud.Find("Esc · cursor").GetComponent<RectTransform>(),new Vector2(1,1),new Vector2(-117,-218));
+        Edge(hud.Find("Esc · menú · F1 cursor").GetComponent<RectTransform>(),new Vector2(1,1),new Vector2(-117,-218));
         Built=true;
+        if(GetComponent<InGameMenu>()==null)gameObject.AddComponent<InGameMenu>();
     }
     private void OnDestroy() { if(Instance==this)Instance=null;if(circleSprite!=null){Destroy(circleSprite.texture);Destroy(circleSprite);} }
     public static int OutcomeIndex(SeriesState.Role role,bool won) => role==SeriesState.Role.Monster?(won?1:0):(won?3:2);
@@ -148,12 +168,15 @@ public sealed class MansionRoundUI : MonoBehaviour
             for(int i=0;i<3;i++)
             {
                 var item=world.State.Slot(i);itemIcons[i].gameObject.SetActive(item.HasValue);
-                if(item.HasValue){itemIcons[i].sprite=theme.items[(int)item.Value];itemIcons[i].color=item.Value==MansionPuzzleState.Item.CodeNote?new Color32(224,151,141,255):Color.white;}
+                if(item.HasValue){itemIcons[i].sprite=item.Value==MansionPuzzleState.Item.Healing?world.HealingDefinition.icon:theme.items[(int)item.Value];itemIcons[i].color=item.Value==MansionPuzzleState.Item.CodeNote?new Color32(224,151,141,255):Color.white;}
                 itemNames[i].text=item.HasValue?ShortName(item.Value):"VACÍO";
                 bool selected=item.HasValue&&item==world.Selected;
                 itemNames[i].color=selected?Gold:Ivory;slotFrames[i].color=selected?Gold:MutedGold;
             }
             itemDetails.text=world.State.Has(world.Selected)?ItemDetails(world.Selected,world.State.Code):"";
+            if(world.Selected==MansionPuzzleState.Item.Healing && world.HealingMessage!="")itemDetails.text=world.HealingMessage;
+            healingRoot.gameObject.SetActive(world.IsHealing);
+            healingFill.fillAmount=world.HealingFraction;healingPercent.text=Mathf.RoundToInt(world.HealingFraction*100)+"%";
             var ability=world.player.GetComponent<SurvivorAbilities>();var a=ability.State;
             survivorIcon.sprite=theme.abilities[(int)a.Ability];
             double remaining=a.Remaining(Time.timeAsDouble);
@@ -167,6 +190,8 @@ public sealed class MansionRoundUI : MonoBehaviour
             context.text=restraint!=null && restraint.IsTrapped?""
                 :pickup!=null?"E · Recoger "+pickup.label:target!=null?"Clic izquierdo · "+target.label
                 :world.Notice;
+            if(world.Selected==MansionPuzzleState.Item.Healing && world.State.Has(world.Selected) && pickup==null)context.text="";
+            if(world.IsHealing){context.text="";itemDetails.text="";}
             if(ability.Aiming)context.text=remaining>0?"Pistola en recarga · Q para guardar":"Clic izquierdo · Disparar | Q · Guardar";
             if(world.combat.MonsterStatus!=null && world.combat.MonsterStatus.IsStunned)context.text+=$"\nMonstruo aturdido {world.combat.MonsterStatus.Remaining:0.0}s";
         }
@@ -174,6 +199,7 @@ public sealed class MansionRoundUI : MonoBehaviour
         {
             var actor=session.RoundInstance.GetComponentInChildren<MonsterMotor>();var abilities=actor.GetComponent<MonsterAbilities>();var stun=actor.GetComponent<LocalMonsterStatus>();
             UpdatePortalDestinations(abilities,actor.CanAct);
+            monsterContext.text=abilities.PlacementFailureMessage;
             monsterSkill.text=$"Q · Portal\n{(!actor.CanAct?"No disponible":Available(abilities.PortalRemaining))}";
             trapSkill.text=$"F · Trampa\n{(!actor.CanAct?"No disponible":Available(abilities.TrapRemaining))}\n{abilities.ActiveTraps}/{abilities.TrapLimit} activas";
             if(stun.IsStunned)monsterSkill.text=$"Aturdido\n{stun.Remaining:0.0} s";
@@ -185,8 +211,8 @@ public sealed class MansionRoundUI : MonoBehaviour
             :world.ReplacementTarget!=null?"replace-"+world.ReplacementTarget.GetEntityId():world.CodeTarget!=null?"code-"+world.CodeTarget.GetEntityId():"";
         if(key!=modalKey) { modalKey=key;BuildModal(world,key); }
         modal.gameObject.SetActive(key!="");
-        if(key.StartsWith("code") && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)world.CloseCode();
-        if(key.StartsWith("replace") && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)world.CancelReplacement();
+        if(!InGameMenu.BlocksGameplay && key.StartsWith("code") && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)world.CloseCode();
+        if(!InGameMenu.BlocksGameplay && key.StartsWith("replace") && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)world.CancelReplacement();
     }
     public static string ItemDetails(MansionPuzzleState.Item item,string code) => item switch
     {
@@ -194,6 +220,7 @@ public sealed class MansionRoundUI : MonoBehaviour
         MansionPuzzleState.Item.Key2=>"Llave 2\nAbre la caja del estudio superior.",
         MansionPuzzleState.Item.Key3=>"Llave final\nDesbloquea cada salida tras resolver sus mecanismos.",
         MansionPuzzleState.Item.Hammer=>"Martillo\nRompe las tablas de las salidas.",
+        MansionPuzzleState.Item.Healing=>"Curación\nMantén clic izquierdo durante 5 segundos.",
         MansionPuzzleState.Item.Fuse=>"Fusible\nInstálalo en el generador para dar energía a ambos teclados.",
         _=>"Nota con código\nCódigo: "+code+"\nÚsalo en cada teclado con energía."
     };
@@ -232,7 +259,7 @@ public sealed class MansionRoundUI : MonoBehaviour
         }
         var first=modal.GetComponentsInChildren<Button>().FirstOrDefault(b=>b.interactable);if(first!=null)first.Select();
     }
-    public static string ShortName(MansionPuzzleState.Item item)=>item switch { MansionPuzzleState.Item.Key1=>"Llave 1",MansionPuzzleState.Item.Key2=>"Llave 2",MansionPuzzleState.Item.Key3=>"Llave 3",MansionPuzzleState.Item.Hammer=>"Martillo",MansionPuzzleState.Item.Fuse=>"Fusible",_=>"Nota" };
+    public static string ShortName(MansionPuzzleState.Item item)=>item switch { MansionPuzzleState.Item.Key1=>"Llave 1",MansionPuzzleState.Item.Key2=>"Llave 2",MansionPuzzleState.Item.Key3=>"Llave 3",MansionPuzzleState.Item.Hammer=>"Martillo",MansionPuzzleState.Item.Fuse=>"Fusible",MansionPuzzleState.Item.Healing=>"Curación",_=>"Nota" };
     private static string Available(float time)=>time>0?$"{time:0.0}s":"Lista";
     private RectTransform Plaque(Transform parent,string name,Vector2 anchor,Vector2 position,Vector2 size)
     {

@@ -487,9 +487,13 @@ PrefabInstance:
       value: Duelista animated model
       objectReference: {fileID: 0}
     - target: {fileID: 1197826636641890624, guid: dfa5fedd7934f364288bbbc4b2adad94, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: 4300000, guid: 9e84e4a0a15e06645a338baeab029857, type: 2}
+    - target: {fileID: 1197826636641890624, guid: dfa5fedd7934f364288bbbc4b2adad94, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 139cb3c483569ad4e8379bc3b64f4fc1, type: 2}
+      objectReference: {fileID: 2100000, guid: 4e00b17a4ccbdf34abed19a382531f99, type: 2}
     - target: {fileID: 5866666021909216657, guid: dfa5fedd7934f364288bbbc4b2adad94, type: 3}
       propertyPath: m_Controller
       value: 

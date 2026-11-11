@@ -12,6 +12,10 @@ public sealed class LocalMonsterInput : MonoBehaviour
     private void OnDestroy() => _attack?.Dispose();
     private void Update()
     {
-        if (combat != null && _attack.WasPressedThisFrame()) combat.TryAttack();
+        if (!InGameMenu.BlocksGameplay && combat != null && _attack.WasPressedThisFrame())
+        {
+            var animated=combat.MonsterStatus!=null?combat.MonsterStatus.GetComponent<MonsterAttack>():null;
+            if(animated!=null)animated.TryAttack();else combat.TryAttack();
+        }
     }
 }

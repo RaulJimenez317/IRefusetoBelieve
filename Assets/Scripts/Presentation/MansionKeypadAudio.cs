@@ -12,10 +12,12 @@ public sealed class MansionKeypadAudio : MonoBehaviour
     {
         if (Time.unscaledTime < nextClick) return;
         nextClick = Time.unscaledTime + .08f;
+        if(GameAudio.Play(GameSound.Keypad,transform.position,transform))return;
         if (click != null) source.PlayOneShot(click);
     }
     public void Result(bool success)
     {
+        if(GameAudio.Play(success?GameSound.CodeAccepted:GameSound.CodeDenied,transform.position,transform))return;
         var clip = success ? accepted : denied;
         if (clip != null) { source.Stop(); source.PlayOneShot(clip); }
     }

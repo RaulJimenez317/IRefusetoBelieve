@@ -23,6 +23,11 @@ public sealed class MonsterAbilities : MonoBehaviour
     private int pending; // 0 none, 1 portal, 2 placement
     public int SelectedZone { get; private set; }
     public string Notice { get; private set; } = "";
+    private double placementFailureUntil;
+    private string placementFailureMessage="";
+    public string PlacementFailureMessage => Time.timeAsDouble < placementFailureUntil ? placementFailureMessage : "";
+    private bool TrapFailure(string message)
+    { Notice=placementFailureMessage=message;placementFailureUntil=Time.timeAsDouble+3.5;return false; }
     public bool IsTrapPlacing=>pending==2;
     public Vector3 TrapPlacementPosition=>trapPosition;
     public Quaternion TrapPlacementRotation=>trapRotation;
@@ -56,21 +61,27 @@ public sealed class MonsterAbilities : MonoBehaviour
         pendingDestination = destination; pending = 1; finishAt = Time.timeAsDouble + portalCastTime;
         Notice = "Abriendo portal"; return true;
     }
-    private bool TryTrapPosition(out Vector3 position)
+    private bool TryTrapPosition(out Vector3 position, out string reason)
     {
         var visual = GetComponentInChildren<Animator>();
         var forward = visual != null ? visual.transform.forward : transform.forward;
         // Interpolated Transform can still show the previous zone immediately after teleportation.
         // Placement belongs to physics, so use the current Rigidbody position.
         Vector3 hint = body.position + capsule.center + Vector3.ProjectOnPlane(forward, Vector3.up).normalized * 1.4f - Vector3.up * capsule.height / 2;
-        position = default;
+        position = default;reason="No puedes colocar la trampa: necesitas suelo firme delante";
         if (!Physics.Raycast(hint + Vector3.up * 0.5f, Vector3.down, out var hit, 1, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
             || hit.normal.y < 0.95f) return false;
         position = hit.point + Vector3.up * 0.03f;
+        var chest=body.position+capsule.center;
+        var direction=position+Vector3.up*.22f-chest;
+        foreach(var obstruction in Physics.RaycastAll(chest,direction.normalized,direction.magnitude,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            if(!obstruction.transform.IsChildOf(transform))
+            { reason="No puedes colocar la trampa: hay un obstáculo delante";return false; }
         var orientation=Quaternion.Euler(0,visual!=null?visual.transform.eulerAngles.y:transform.eulerAngles.y,0);
         foreach (var collider in Physics.OverlapBox(position + Vector3.up * 0.22f, new Vector3(0.52f, 0.18f, 0.39f), orientation,
                      Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
-            if (!collider.transform.IsChildOf(transform)) return false;
+            if (!collider.transform.IsChildOf(transform)) { reason="No puedes colocar la trampa: hay un obstáculo delante";return false; }
         foreach (Vector3 offset in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
             if (!Physics.Raycast(position + offset * 0.45f + Vector3.up * 0.1f, Vector3.down, 0.22f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
@@ -78,8 +89,11 @@ public sealed class MonsterAbilities : MonoBehaviour
     }
     public bool TryPlaceTrap()
     {
-        if (!Allowed || IsBusy || TrapRemaining > 0 || ActiveTraps >= maxActiveTraps || trapPrefab == null) return false;
-        if (!TryTrapPosition(out trapPosition)) { Notice = "Superficie no válida"; return false; }
+        if (!Allowed || IsBusy || trapPrefab == null) return false;
+        if (TrapRemaining > 0) return TrapFailure("La trampa todavía está en recarga");
+        if (ActiveTraps >= maxActiveTraps) return TrapFailure("Ya alcanzaste el límite de trampas activas");
+        if (!TryTrapPosition(out trapPosition,out var reason)) return TrapFailure(reason);
+        placementFailureMessage="";
         var visual=GetComponentInChildren<Animator>();trapRotation=Quaternion.Euler(0,visual!=null?visual.transform.eulerAngles.y:transform.eulerAngles.y,0);
         pending = 2; finishAt = Time.timeAsDouble + trapCastTime; Notice = "Colocando trampa"; return true;
     }
@@ -89,14 +103,18 @@ public sealed class MonsterAbilities : MonoBehaviour
         if (kind == 1)
         {
             if (pendingDestination == null || !pendingDestination.TryGetPosition(capsule, out var position)) { Notice = "Llegada bloqueada; portal cancelado"; return; }
+            GameAudio.Play(GameSound.Portal,body.worldCenterOfMass);
             body.linearVelocity = Vector3.zero; body.angularVelocity = Vector3.zero; body.position = position;
+            GameAudio.Play(GameSound.Portal,body.worldCenterOfMass);
             portalReady = Time.timeAsDouble + portalCooldown; Notice = "Portal completado";
         }
         else
         {
-            if (ActiveTraps >= maxActiveTraps || !TryTrapPosition(out var position) || Vector3.Distance(position, trapPosition) > 0.3f)
-            { Notice = "Colocación bloqueada"; return; }
+            if (ActiveTraps >= maxActiveTraps) { TrapFailure("Ya alcanzaste el límite de trampas activas");return; }
+            if (!TryTrapPosition(out var position,out var reason)) { TrapFailure(reason);return; }
+            if (Vector3.Distance(position, trapPosition) > .3f) { TrapFailure("Colocación cancelada: cambió la posición");return; }
             traps.Add(Instantiate(trapPrefab, position, trapRotation, transform.parent));
+            GameAudio.Play(GameSound.TrapPlace,position);
             trapReady = Time.timeAsDouble + trapCooldown; Notice = "Trampa activa";
         }
     }

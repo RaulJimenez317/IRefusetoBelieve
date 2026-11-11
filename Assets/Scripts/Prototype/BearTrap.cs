@@ -35,6 +35,7 @@ public sealed class BearTrap : MonoBehaviour
         if(!left&&!right&&!support)return false;
         var restraint=target.GetComponent<SurvivorRestraint>()??target.AddComponent<SurvivorRestraint>();
         if(!restraint.TryCapture(this))return false;
+        GameAudio.Play(GameSound.TrapCatch,PressurePosition);
         CaughtLeftFoot=left;captive=restraint;visual?.SetCaught(true);
         CombatBloodEffect.Spawn(target,PressurePosition+Vector3.up*.04f,Vector3.up,CombatBloodEffect.Kind.Trap);
         if(leftJaw!=null)leftJaw.localRotation=Quaternion.Euler(0,0,-65);

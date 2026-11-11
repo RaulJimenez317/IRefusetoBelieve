@@ -8,13 +8,13 @@ public sealed class SurvivorInput : MonoBehaviour
     private InputActionMap controls;
     private InputAction move, look, sprint, crouch, pickup, interact, ability, selection;
     private InputAction releaseCursor, shoulder;
-    private bool cursorCaptured;
+    private bool cursorCaptured, lastCrouch;
     private int captureFrame;
     public Vector2 Move => Active ? move.ReadValue<Vector2>() : Vector2.zero;
     public Vector2 Look => Active ? look.ReadValue<Vector2>() : Vector2.zero;
     public bool LookingWithGamepad => look?.activeControl?.device is Gamepad;
     public bool Sprint => Active && sprint.IsPressed();
-    public bool Crouch => Active && crouch.IsPressed();
+    public bool Crouch => InGameMenu.BlocksGameplay ? lastCrouch : Active && crouch.IsPressed();
     public bool PickupPressed => Active && pickup.WasPressedThisFrame();
     public bool InteractPressed => Active && interact.WasPressedThisFrame();
     public bool ShoulderHeld => Active && shoulder.IsPressed();
@@ -22,7 +22,7 @@ public sealed class SurvivorInput : MonoBehaviour
     public bool AbilityPressed => Active && ability.WasPressedThisFrame();
     public float SelectionDelta => Active ? selection.ReadValue<Vector2>().y : 0f;
     private bool Active => isActiveAndEnabled && Application.isFocused && controls != null
-        && cursorCaptured && Cursor.lockState == CursorLockMode.Locked
+        && !InGameMenu.BlocksGameplay && cursorCaptured && Cursor.lockState == CursorLockMode.Locked
         && Time.frameCount > captureFrame;
 
     private void Awake()
@@ -39,7 +39,7 @@ public sealed class SurvivorInput : MonoBehaviour
         ability = controls.AddAction("Ability", InputActionType.Button, "<Keyboard>/q");
         selection = controls.AddAction("Selection", InputActionType.Value, "<Mouse>/scroll");
         shoulder=controls.AddAction("ShoulderView",InputActionType.Button,"<Mouse>/rightButton");
-        releaseCursor = controls.AddAction("ReleaseCursor", InputActionType.Button, "<Keyboard>/escape");
+        releaseCursor = controls.AddAction("ReleaseCursor", InputActionType.Button, "<Keyboard>/f1");
     }
     private void OnEnable()
     {
@@ -49,8 +49,9 @@ public sealed class SurvivorInput : MonoBehaviour
 
     private void Update()
     {
-        // Escape must remain available while gameplay input is suspended.
-        if (Application.isFocused && releaseCursor.WasPressedThisFrame())
+        // F1 is the local debug cursor. Escape belongs exclusively to the game menu.
+        if(Active)lastCrouch=crouch.IsPressed();
+        if (!InGameMenu.BlocksGameplay && Application.isFocused && releaseCursor.WasPressedThisFrame())
             SetCursorCaptured(!cursorCaptured);
     }
 
@@ -59,6 +60,7 @@ public sealed class SurvivorInput : MonoBehaviour
         if (!focused) SetCursorCaptured(false);
     }
 
+    public void CaptureGameplayCursor(bool captured) => SetCursorCaptured(captured);
     private void SetCursorCaptured(bool captured)
     {
         cursorCaptured = captured;

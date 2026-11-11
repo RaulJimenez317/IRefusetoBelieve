@@ -88,6 +88,7 @@ public static class SurvivorCharacterSetup
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         foreach (var renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>())
             renderer.sharedMaterials = renderer.sharedMaterials.Select(_ => set.bodyMaterial).ToArray();
+        set.ApplyFace(animator);
         var capsule = player.GetComponent<CapsuleCollider>();
         var bounds = BoundsOf(model);
         if (bounds.size.y < 0.01f) throw new InvalidOperationException("Invalid model height: " + character);
@@ -133,7 +134,7 @@ public static class SurvivorCharacterSetup
                     && body != null && !body.isKinematic && capsule != null && !capsule.isTrigger && capsule.height == 2f && capsule.radius == 0.5f
                     && !new SerializedObject(player.GetComponent<LocalCrouch>()).FindProperty("scaleProvisionalVisual").boolValue
                     && player.GetComponentsInChildren<Transform>(true).All(t => GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject) == 0)
-                    && animator.GetComponentsInChildren<SkinnedMeshRenderer>().All(r => r.sharedMesh != null && r.sharedMaterials.All(m => m == set.bodyMaterial))
+                    && animator.GetComponentsInChildren<SkinnedMeshRenderer>().All(r => r.sharedMesh != null && r.sharedMaterials.All(m => m == set.PresentationMaterial))
                     && set.locomotion.overridesCount >= 8;
                 report.AppendLine($"{(valid ? "PASS" : "FAIL")} {character}: prefab own model/avatar/controller/material, driver reference, inherited physics, no missing scripts, eight overrides");
             }

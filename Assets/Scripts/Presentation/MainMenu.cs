@@ -93,10 +93,7 @@ public sealed class MainMenu : MonoBehaviour
     {
         if (modal != null || loading) return;
         var card = OpenPanel("Opciones","Ajustes locales");
-        var volume = Setting(card,"Volumen general",35,0,1,LocalGamePreferences.Volume,LocalGamePreferences.SetVolume);
-        var look = Setting(card,"Sensibilidad de cámara",-40,.5f,2f,LocalGamePreferences.LookMultiplier,LocalGamePreferences.SetLookMultiplier);
-        var back = TextButton(card,"Volver",new Vector2(0,-117),ClosePanel);
-        FocusModal(volume,look,back);
+        FocusModal(LocalOptionsControls.Build(card,font,ClosePanel));
     }
 
     private void ConfirmExit()

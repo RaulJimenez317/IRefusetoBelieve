@@ -9,6 +9,14 @@ public sealed class LocalCombatState
     public bool Transitioning { get; private set; }
     public Result Winner { get; private set; }
     public bool CanAct => Winner == Result.None && !Transitioning;
+    public bool NeedsHealing => CanAct && (Wounded || HitsToday > 0);
+    public bool TryHeal()
+    {
+        if (!NeedsHealing) return false;
+        Wounded = false;
+        if (HitsToday > 0) HitsToday--;
+        return true;
+    }
     public float SpeedMultiplier => Wounded ? 0.8f : 1f;
 
     private double _nextAttack;
@@ -63,7 +71,11 @@ public sealed class LocalCombatState
         if (!Transitioning || Winner != Result.None || now < _resumeAt) return false;
         Transitioning = false;
         HitsToday = 0;
-        if(advanceDay) Day++;
+        if(advanceDay)
+        {
+            Day++;
+            if (Day == 2) Wounded = false;
+        }
         advanceDay=false;
         return true;
     }

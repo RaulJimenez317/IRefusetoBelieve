@@ -66,7 +66,8 @@ public sealed class LocalExploration : MonoBehaviour
                 ShowNotice(Notice.KeyCollected);
                 break;
             case Target.Door:
-                if (!HasKey) { ShowNotice(Notice.KeyRequired); break; }
+                if (!HasKey) { GameAudio.Play(GameSound.DoorLocked,door.transform.position);ShowNotice(Notice.KeyRequired); break; }
+                GameAudio.Play(GameSound.Door,door.transform.position);
                 DoorOpened = true;
                 door.SetActive(false);
                 ShowNotice(Notice.DoorOpened);

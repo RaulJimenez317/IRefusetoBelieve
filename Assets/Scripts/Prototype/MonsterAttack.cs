@@ -12,9 +12,10 @@ public sealed class MonsterAttack : MonoBehaviour
     private MonsterInput input;
     private Animator animator;
     private double startedAt, readyAt, visualUntil, movementUntil;
-    private bool pending, locked, recoveryStarted;
+    private bool pending, locked, recoveryStarted, swingInProgress;
+    public event System.Action SwingStarted;
     private int startFrame;
-    public bool Presenting => motor != null && motor.CanAct && Time.timeAsDouble < visualUntil;
+    public bool Presenting => motor != null && motor.CanAct && swingInProgress;
     public bool MovementBlocked => motor != null && motor.CanAct && locked && (!recoveryStarted || Time.timeAsDouble < movementUntil);
     public int Requests { get; private set; }
     public LocalCombat Combat { get => motor.Combat; set => motor.Combat = value; }
@@ -23,17 +24,17 @@ public sealed class MonsterAttack : MonoBehaviour
     {
         double now=Time.timeAsDouble;
         if (!isActiveAndEnabled || !motor.CanAct || Combat==null || !Combat.State.CanAttack(now)
-            || GetComponent<MonsterAbilities>().IsBusy || now<readyAt) return false;
-        pending=true;locked=false;recoveryStarted=false;startedAt=now;startFrame=Time.frameCount;
+            || GetComponent<MonsterAbilities>().IsBusy || now<readyAt || pending || Presenting || MovementBlocked || AnimationStillAttacking()) return false;
+        swingInProgress=true;pending=true;locked=false;recoveryStarted=false;startedAt=now;startFrame=Time.frameCount;
         float length=attackClip!=null?attackClip.length:1f;
         visualUntil=now+length+.08f;
         readyAt=System.Math.Max(visualUntil,now+length*.5f+movementRecovery+.08f);
-        Requests++;return true;
+        Requests++;SwingStarted?.Invoke();return true;
     }
     private void Update()
     {
         if(input.AttackPressed)TryAttack();
-        if(!motor.CanAct){pending=false;locked=false;recoveryStarted=false;visualUntil=0;return;}
+        if(!motor.CanAct){pending=false;locked=false;recoveryStarted=false;visualUntil=0;swingInProgress=false;return;}
         if(!Presenting || Time.frameCount==startFrame)return;
         float progress=0;
         bool animated=false;
@@ -45,11 +46,21 @@ public sealed class MonsterAttack : MonoBehaviour
             else if(current.IsName("Attack")){progress=current.normalizedTime;animated=true;}
         }
         // Non-animated fixtures still use the same clip-relative contact, never an early fixed delay.
-        if(!animated && animator==null)progress=(float)((Time.timeAsDouble-startedAt)/(attackClip!=null?attackClip.length:1f));
+        if(!animated && (animator==null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController==null))progress=(float)((Time.timeAsDouble-startedAt)/(attackClip!=null?attackClip.length:1f));
+        if(!animated && animator!=null && animator.isActiveAndEnabled && animator.runtimeAnimatorController!=null && Time.timeAsDouble>visualUntil+.5)
+        {pending=false;swingInProgress=false;return;}
         if(!locked && progress>=movementLockNormalizedTime)locked=true;
         // Stop at the start of the forward swing; preserve the existing recovery end.
         if(locked && !recoveryStarted && progress>=.5f){recoveryStarted=true;movementUntil=Time.timeAsDouble+movementRecovery;readyAt=System.Math.Max(readyAt,movementUntil);}
         if(pending && progress>=contactNormalizedTime){pending=false;Combat.TryAttack();}
+        if(progress>=1){pending=false;swingInProgress=false;}
     }
-    private void OnDisable(){pending=false;locked=false;recoveryStarted=false;visualUntil=0;}
+    private bool AnimationStillAttacking()
+    {
+        if(animator==null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController==null)return false;
+        if(animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).IsName("Attack"))return true;
+        var current=animator.GetCurrentAnimatorStateInfo(0);
+        return current.IsName("Attack") && current.normalizedTime<1;
+    }
+    private void OnDisable(){swingInProgress=false;pending=false;locked=false;recoveryStarted=false;visualUntil=0;}
 }

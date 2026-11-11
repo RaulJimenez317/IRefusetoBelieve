@@ -125,7 +125,7 @@ public static class MansionEscapeChecks
             Check(world.points.GroupBy(p=>p.room).All(g=>g.Count()>=2) && world.points.All(p=>p.IsValid()),"Two supported clear points per room including garden/basement");
             foreach(var group in world.points.GroupBy(p=>p.room))report.AppendLine("ROOM "+group.Key+" points="+group.Count());
             var loose=world.points.Where(p=>p.Occupant!=null).ToArray();
-            Check(loose.Length==4 && loose.Select(p=>p.Occupant.item).Distinct().Count()==4 && loose.Select(p=>p.transform.position).Distinct().Count()==4,"Four unique loose items, distinct supports; rewards remain inside safes");
+            Check(loose.Length==5 && loose.Select(p=>p.Occupant.item).Distinct().Count()==5 && loose.Select(p=>p.transform.position).Distinct().Count()==5 && loose.Count(p=>p.Occupant.item==MansionPuzzleState.Item.Healing)==1,"Five unique loose items including one medical supply, distinct supports; rewards remain inside safes");
             session.Observe(session.State.SurvivorPlayer);
             yield return Wait(.2f);
             var animator=world.player.GetComponent<SurvivorAnimationDriver>().VisualAnimator;
@@ -138,12 +138,12 @@ public static class MansionEscapeChecks
             Check(session.RoundInstance.GetComponentInChildren<MonsterMotor>().Combat==world.combat,profile+" monster shares actual combat");
             if (round == 0)
             {
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F1));
                 yield return Wait(.12f);
-                Check(Cursor.lockState == CursorLockMode.None, "Escape releases the cursor for the local player switch");
+                Check(Cursor.lockState == CursorLockMode.None, "F1 releases the cursor for the local player switch");
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 yield return Wait(.1f);
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F1));
                 yield return Wait(.12f);
                 Check(Cursor.lockState == CursorLockMode.Locked, "Escape returns control to the active player");
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());

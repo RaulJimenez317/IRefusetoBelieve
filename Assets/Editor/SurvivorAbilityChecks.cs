@@ -199,6 +199,7 @@ public static class SurvivorAbilityChecks
         var motor = player.GetComponent<LocalPlayerMovement>(); motor.MovementLocked = true;
         Check(!ability.TryActivate(), "movement lock blocks ability"); motor.MovementLocked = false;
         ability.TryActivate(); // Spend a round before the day-boundary persistence check.
+        Check(combat.State.Wounded,"ability uses do not heal prior wounds within the same day");
         monster.position = body.position + Vector3.forward; Physics.SyncTransforms(); combat.TryAttack();
         Check(combat.State.Transitioning && !ability.TryActivate(), "capture transition blocks ability");
         int ammoBeforeDay = ability.State.Ammo; double readyBeforeDay = ability.State.ReadyAt;
@@ -206,7 +207,7 @@ public static class SurvivorAbilityChecks
         Check(!combat.State.Transitioning && ability.State.Ammo == ammoBeforeDay && ability.State.ReadyAt == readyBeforeDay, "new day preserves ammunition and cooldown");
         var match = new LocalCombatState(); for (int day = 0; day < 3; day++) { match.TryAttack(day * 10, true); match.TryAttack(day * 10 + 2, true); match.Advance(day * 10 + 7); }
         Check(!match.CanAct && !new SurvivorAbilityState(SurvivorAbilityState.Kind.Pistol, 12, 0.5, 3).TryActivate(40, match.CanAct), "finished match blocks ability");
-        Check(combat.State.Wounded, "abilities preserve previous wounds");
+        Check(combat.State.Day==2 && !combat.State.Wounded && combat.State.HitsToday==0, "Day 2 restores approved mobility without changing ability persistence");
     }
     private static void Tick()
     {

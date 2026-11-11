@@ -15,6 +15,8 @@ MonoBehaviour:
   model: {fileID: 919132149155446097, guid: f9b83d0ace8ed494da11c540e6050e23, type: 3}
   locomotion: {fileID: 22100000, guid: 10219d82e09ef5d49985e7c2dd0c5bb6, type: 2}
   bodyMaterial: {fileID: 2100000, guid: 6e288fe9567bf234184c4d2b5aac5b16, type: 2}
+  faceMesh: {fileID: 4300000, guid: 5655377629bcaac41b76e9c201f4c1c7, type: 2}
+  faceMaterial: {fileID: 2100000, guid: f97a62d8c7429a14d8031a34d9291c01, type: 2}
   hit: {fileID: -203655887218126122, guid: 89ea3768017a1564792895959799fbf5, type: 3}
   death: {fileID: -203655887218126122, guid: 6b70d17c8358b0547ac2e6cfa60cfcfa, type: 3}
   special: {fileID: -203655887218126122, guid: 3a04b5d3839f22246afbb140d9127f7b, type: 3}

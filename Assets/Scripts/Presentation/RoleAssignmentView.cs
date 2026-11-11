@@ -136,6 +136,7 @@ public sealed class RoleAssignmentView : MonoBehaviour
 
     private IEnumerator AnimateAssignment(int result)
     {
+        GameAudio.StartRoleCeremony();
         SetBusy(true,"El sello gira · ambos roles se revelarán juntos");
         hasResult=false;
         int beat=0;
@@ -154,6 +155,7 @@ public sealed class RoleAssignmentView : MonoBehaviour
 
     private IEnumerator AnimateExchange(int result)
     {
+        GameAudio.StartRoleCeremony();
         SetBusy(true,"Intercambio · los jugadores conservan sus posiciones");
         hasResult=false;
         cards[0].SetSiblingIndex(cards[1].GetSiblingIndex());
@@ -175,6 +177,7 @@ public sealed class RoleAssignmentView : MonoBehaviour
 
     private void Reveal(int result,string message)
     {
+        GameAudio.FinishRoleCeremony();
         survivorSeat=result;
         MoveCards(Left,Right);
         SetFaces(result,true);
