@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 [DefaultExecutionOrder(-200)]
 public sealed class MonsterInput : MonoBehaviour
 {
+    public ActorControlFrame ExternalControl { get; set; }
     private InputActionMap map;
     private InputAction move, look, sprint, attack, portal, trap, cancel;
     private InputAction[] zones;
@@ -13,15 +14,15 @@ public sealed class MonsterInput : MonoBehaviour
     private bool attackArmed;
     public bool Active => isActiveAndEnabled && Application.isFocused && captured
         && !InGameMenu.BlocksGameplay && Cursor.lockState == CursorLockMode.Locked && Time.frameCount > captureFrame;
-    public Vector2 Move => Active ? move.ReadValue<Vector2>() : Vector2.zero;
-    public Vector2 Look => Active ? look.ReadValue<Vector2>() : Vector2.zero;
-    public bool Sprint => Active && sprint.IsPressed();
-    public bool AttackPressed => Active && attackArmed && attack.WasPressedThisFrame();
-    public bool PortalPressed => Active && portal.WasPressedThisFrame();
-    public bool TrapPressed => Active && trap.WasPressedThisFrame();
+    public Vector2 Move => ExternalControl != null ? ExternalControl.Move : Active ? move.ReadValue<Vector2>() : Vector2.zero;
+    public Vector2 Look => ExternalControl != null ? ExternalControl.Look : Active ? look.ReadValue<Vector2>() : Vector2.zero;
+    public bool Sprint => ExternalControl != null ? ExternalControl.Sprint : Active && sprint.IsPressed();
+    public bool AttackPressed => ExternalControl != null ? ExternalControl.TakeAttack() : Active && attackArmed && attack.WasPressedThisFrame();
+    public bool PortalPressed => ExternalControl != null ? ExternalControl.TakePortal() : Active && portal.WasPressedThisFrame();
+    public bool TrapPressed => ExternalControl != null ? ExternalControl.TakeTrap() : Active && trap.WasPressedThisFrame();
     public int RequestedZone
     {
-        get { if (Active) for (int i = 0; i < zones.Length; i++) if (zones[i].WasPressedThisFrame()) return i; return -1; }
+        get { if(ExternalControl!=null)return ExternalControl.Zone; if (Active) for (int i = 0; i < zones.Length; i++) if (zones[i].WasPressedThisFrame()) return i; return -1; }
     }
     private void Awake()
     {

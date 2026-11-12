@@ -4,6 +4,12 @@ using UnityEngine;
 public sealed class LocalCombat : MonoBehaviour
 {
     public event System.Action HitReceived;
+    [SerializeField] private bool externalBinding;
+    public Vector3 LastImpactPoint {get;private set;}
+    public Vector3 LastImpactNormal {get;private set;}
+    public bool HoldAfterCapture { get; set; }
+    public void PresentRemoteHit() { if(!enabled)HitReceived?.Invoke(); }
+    public void BindOnline(Transform opponent) { monster=opponent;survivor=GetComponent<Rigidbody>();movement=GetComponent<LocalPlayerMovement>();_spawnPosition=survivor.position;_spawnRotation=survivor.rotation; }
     [SerializeField] private Transform monster;
     [SerializeField] private Rigidbody survivor;
     [SerializeField] private LocalPlayerMovement movement;
@@ -21,20 +27,21 @@ public sealed class LocalCombat : MonoBehaviour
     private void Awake()
     {
         State = new LocalCombatState();
-        if (monster == null || survivor == null || movement == null || exploration == null)
+        if (!externalBinding && (monster == null || survivor == null || movement == null || exploration == null))
         {
             Debug.LogError("LocalCombat: faltan referencias de combate.", this);
             enabled = false;
             return;
         }
+        if(externalBinding){survivor=GetComponent<Rigidbody>();movement=GetComponent<LocalPlayerMovement>();}
         _spawnPosition = survivor.position;
         _spawnRotation = survivor.rotation;
     }
 
     private void Update()
     {
-        if (exploration.Completed) State.FinishEscape();
-        if (State.Advance(Time.timeAsDouble))
+        if (exploration != null && exploration.Completed) State.FinishEscape();
+        if (!HoldAfterCapture && State.Advance(Time.timeAsDouble))
         {
             if(DayRespawn!=null)
             {
@@ -53,7 +60,7 @@ public sealed class LocalCombat : MonoBehaviour
     {
         if (!CanSurvivorAct) return;
         if (MonsterStatus != null && MonsterStatus.IsStunned) return;
-        if (exploration.Completed) State.FinishEscape();
+        if (exploration != null && exploration.Completed) State.FinishEscape();
         Vector3 origin = monster.position;
         Vector3 destination = survivor.worldCenterOfMass;
         bool reachable = Vector3.Distance(origin, destination) <= attackRange;
@@ -68,10 +75,11 @@ public sealed class LocalCombat : MonoBehaviour
         ApplyMovementState();
         if (hitApplied)
         {
-            HitReceived?.Invoke();
             var bodyCollider=survivor.GetComponent<Collider>();
             Vector3 point=Vector3.Lerp(destination,bodyCollider!=null?bodyCollider.ClosestPoint(origin):destination,.65f);
-            CombatBloodEffect.Spawn(gameObject,point,(origin-point).normalized,CombatBloodEffect.Kind.SurvivorHit);
+            LastImpactPoint=point;LastImpactNormal=(origin-point).normalized;
+            HitReceived?.Invoke();
+            CombatBloodEffect.Spawn(gameObject,point,LastImpactNormal,CombatBloodEffect.Kind.SurvivorHit);
         }
     }
 

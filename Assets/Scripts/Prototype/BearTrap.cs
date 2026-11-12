@@ -4,6 +4,9 @@ using UnityEngine;
 /// <summary>Single-use trap. Its broad trigger only finds candidates for narrow ground/sole contact.</summary>
 public sealed class BearTrap : MonoBehaviour
 {
+    public bool PresentationOnly;
+    public System.Action<BearTrap> NetworkRelease;
+    public void PresentRemote(bool caught,float progress) { visual?.SetCaught(caught);visual?.SetEscapeProgress(progress); }
     [SerializeField] private Transform leftJaw,rightJaw;
     [SerializeField] private Vector3 pressureCenter=new(.20125f,.04025f,-.0023f);
     [SerializeField] private Vector2 pressureHalfSize=new(.207f,.2645f);
@@ -25,7 +28,7 @@ public sealed class BearTrap : MonoBehaviour
     }
     public bool TryCatch(GameObject target)
     {
-        if(!Active || captive!=null || target==null || target.GetComponent<LocalPlayerMovement>()==null || target.GetComponent<CapsuleCollider>()==null)return false;
+        if(PresentationOnly || !Active || captive!=null || target==null || target.GetComponent<LocalPlayerMovement>()==null || target.GetComponent<CapsuleCollider>()==null)return false;
         var feet=TrapFootContact.Read(target);var before=previousFeet.TryGetValue(target,out var cached)?cached:feet;previousFeet[target]=feet;
         bool Touch(Vector3 a,Vector3 b)=>TrapFootContact.Touches(transform.InverseTransformPoint(a),transform.InverseTransformPoint(b),pressureCenter,pressureHalfSize,pressureCorner,soleRadius,footHeight);
         bool left=Touch(before.left,feet.left),right=Touch(before.right,feet.right);
@@ -53,9 +56,9 @@ public sealed class BearTrap : MonoBehaviour
         Active=false;var previous=captive;captive=null;previousFeet.Clear();
         if(previous!=null&&previous.IsTrapped)previous.Release();
         var trigger=GetComponent<Collider>();if(trigger!=null)trigger.enabled=false;
-        if(Application.isPlaying){gameObject.SetActive(false);Destroy(gameObject);}
+        if(Application.isPlaying){if(NetworkRelease!=null)NetworkRelease(this);else{gameObject.SetActive(false);Destroy(gameObject);}}
     }
-    private void OnDisable()=>Deactivate();
+    private void OnDisable(){if(!PresentationOnly)Deactivate();}
     private void OnDrawGizmosSelected()
     {
         Gizmos.matrix=transform.localToWorldMatrix;Gizmos.color=new Color(.9f,.25f,.15f,.8f);

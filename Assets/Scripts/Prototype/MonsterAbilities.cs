@@ -11,6 +11,13 @@ public sealed class MonsterAbilities : MonoBehaviour
     [SerializeField, Min(0)] private float portalCastTime = 1, trapCastTime = 1.5f;
     [SerializeField, Min(1)] private int maxActiveTraps = 2;
     [SerializeField] private Renderer portalSignal;
+    public event System.Action Teleported;
+    public System.Func<Vector3,Quaternion,Transform,BearTrap> TrapFactory { get; set; }
+    public bool RemotePortal, RemotePlacing;
+    public float RemotePlacementFraction;
+    public Vector3 RemotePlacementPosition;
+    public Quaternion RemotePlacementRotation;
+    public void BindDestinations(MonsterDestination[] anchors) => destinations=anchors;
     private readonly List<BearTrap> traps = new();
     private MonsterMotor motor;
     private MonsterInput input;
@@ -28,11 +35,11 @@ public sealed class MonsterAbilities : MonoBehaviour
     public string PlacementFailureMessage => Time.timeAsDouble < placementFailureUntil ? placementFailureMessage : "";
     private bool TrapFailure(string message)
     { Notice=placementFailureMessage=message;placementFailureUntil=Time.timeAsDouble+3.5;return false; }
-    public bool IsTrapPlacing=>pending==2;
-    public Vector3 TrapPlacementPosition=>trapPosition;
-    public Quaternion TrapPlacementRotation=>trapRotation;
-    public float TrapPlacementFraction=>pending==2?Mathf.Clamp01(1-(float)(finishAt-Time.timeAsDouble)/Mathf.Max(.01f,trapCastTime)):0;
-    public bool IsPortalCasting => pending == 1;
+    public bool IsTrapPlacing=>pending==2 || RemotePlacing;
+    public Vector3 TrapPlacementPosition=>!enabled?RemotePlacementPosition:trapPosition;
+    public Quaternion TrapPlacementRotation=>!enabled?RemotePlacementRotation:trapRotation;
+    public float TrapPlacementFraction=>!enabled?RemotePlacementFraction:pending==2?Mathf.Clamp01(1-(float)(finishAt-Time.timeAsDouble)/Mathf.Max(.01f,trapCastTime)):0;
+    public bool IsPortalCasting => pending == 1 || RemotePortal;
     public int PendingPortalZone => pendingDestination != null ? (int)pendingDestination.zone : -1;
     public bool IsBusy => pending != 0;
     public bool Allowed => isActiveAndEnabled && motor.CanAct && !GetComponent<MonsterAttack>().Presenting;
@@ -105,14 +112,14 @@ public sealed class MonsterAbilities : MonoBehaviour
         {
             if (pendingDestination == null || !pendingDestination.TryGetPosition(capsule, out var position)) { Notice = "Llegada bloqueada; portal cancelado"; return; }
             body.linearVelocity = Vector3.zero; body.angularVelocity = Vector3.zero; body.position = position;
-            portalReady = Time.timeAsDouble + portalCooldown; Notice = "Portal completado";
+            Teleported?.Invoke();portalReady = Time.timeAsDouble + portalCooldown; Notice = "Portal completado";
         }
         else
         {
             if (ActiveTraps >= maxActiveTraps) { TrapFailure("Ya alcanzaste el límite de trampas activas");return; }
             if (!TryTrapPosition(out var position,out var reason)) { TrapFailure(reason);return; }
             if (Vector3.Distance(position, trapPosition) > .3f) { TrapFailure("Colocación cancelada: cambió la posición");return; }
-            traps.Add(Instantiate(trapPrefab, position, trapRotation, transform.parent));
+            traps.Add(TrapFactory!=null?TrapFactory(position,trapRotation,transform.parent):Instantiate(trapPrefab, position, trapRotation, transform.parent));
             GameAudio.Play(GameSound.TrapPlace,position);
             trapReady = Time.timeAsDouble + trapCooldown; Notice = "Trampa activa";
         }

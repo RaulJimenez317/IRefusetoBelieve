@@ -37,6 +37,7 @@ public sealed class SurvivorSelectionView : MonoBehaviour
     private System.Action<int> localConfirmed;
     private string localPlayer;
     private bool chosen;
+    private bool online;
 
     private void Start()
     {
@@ -81,9 +82,15 @@ public sealed class SurvivorSelectionView : MonoBehaviour
 
     public void PrepareLocal(string player, System.Action<int> confirmed)
     {
+        online=false;
         localPlayer=player; localConfirmed=confirmed; chosen=false;
         confirm.interactable=false;
         notice.text=player+" · selecciona un personaje · local sin red";
+    }
+    public void PrepareOnline(string player, System.Action<int> confirmed)
+    {
+        PrepareLocal(player,confirmed); online=true;
+        notice.text=player+" · selecciona tu superviviente · online";
     }
 
     private void BuildCard(int index,float aspect)
@@ -127,7 +134,7 @@ public sealed class SurvivorSelectionView : MonoBehaviour
         description.text=Descriptions[index];
         confirm.interactable=!IsConfirmed && (localConfirmed==null || chosen);
         confirmLabel.text=IsConfirmed?"SELECCIÓN CONFIRMADA":"CONFIRMAR SELECCIÓN";
-        if(localConfirmed!=null) { notice.richText=false; notice.text=localPlayer+" \u00b7 "+(IsConfirmed?"listo local":"elige y confirma \u00b7 local sin red"); return; }
+        if(localConfirmed!=null) { notice.richText=false; notice.text=localPlayer+" \u00b7 "+(online?(IsConfirmed?"confirmación enviada al Host":"elige y confirma · online"):(IsConfirmed?"listo local":"elige y confirma \u00b7 local sin red")); return; }
         notice.text=IsConfirmed?"Selección confirmada · demostración local":"Puedes cambiar de personaje";
     }
 

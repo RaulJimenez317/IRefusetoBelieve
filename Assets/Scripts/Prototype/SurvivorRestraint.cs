@@ -3,6 +3,9 @@ using UnityEngine;
 /// <summary>Independent temporary trap lock. Does not overwrite combat's MovementLocked.</summary>
 public sealed class SurvivorRestraint : MonoBehaviour
 {
+    public bool PresentationOnly { get; set; }
+    private float remoteProgress;private bool remoteHeld;
+    public void PresentRemote(BearTrap source,float progress,bool held) { if(!PresentationOnly)return;trap=source;remoteProgress=progress;remoteHeld=held; }
     private BearTrap trap;
     private TrapEscapeState escape;
     private SurvivorInput input;
@@ -10,12 +13,12 @@ public sealed class SurvivorRestraint : MonoBehaviour
     private Rigidbody body;private RigidbodyConstraints previousConstraints;private bool anchored;
     public bool IsTrapped => trap != null;
     public BearTrap Trap=>trap;
-    public bool IsEscaping=>IsTrapped && input!=null && input.InteractHeld;
-    public float Progress => escape?.Progress ?? 0;
+    public bool IsEscaping=>PresentationOnly?IsTrapped&&remoteHeld:IsTrapped && input!=null && input.InteractHeld;
+    public float Progress => PresentationOnly?remoteProgress:escape?.Progress ?? 0;
     private void Awake() { body=GetComponent<Rigidbody>();input = GetComponent<SurvivorInput>(); combat = GetComponent<LocalCombat>(); if(GetComponent<TrapEscapeHUD>()==null)gameObject.AddComponent<TrapEscapeHUD>(); }
     public bool TryCapture(BearTrap source)
     {
-        if (IsTrapped || source == null || input == null || (combat != null && !combat.CanSurvivorAct)) return false;
+        if (PresentationOnly || IsTrapped || source == null || input == null || (combat != null && !combat.CanSurvivorAct)) return false;
         trap = source; escape = new TrapEscapeState();
         if(body!=null)
         {
@@ -28,10 +31,10 @@ public sealed class SurvivorRestraint : MonoBehaviour
     }
     private void Update()
     {
-        if (!IsTrapped) return;
+        if (PresentationOnly || !IsTrapped) return;
         if ((combat != null && !combat.CanSurvivorAct) || escape.Advance(input.InteractHeld, Time.deltaTime)) Release();
     }
-    public void Release() { if(trap!=null && escape!=null && escape.Progress>=TrapEscapeState.Duration)GameAudio.Play(GameSound.TrapPlace,trap.PressurePosition);if(anchored&&body!=null){body.constraints=previousConstraints;body.linearVelocity=Vector3.zero;body.angularVelocity=Vector3.zero;body.WakeUp();}anchored=false;var previous = trap; trap = null; escape = null; if (previous != null) previous.Deactivate(); }
+    public void Release() { if(PresentationOnly){trap=null;return;} if(trap!=null && escape!=null && escape.Progress>=TrapEscapeState.Duration)GameAudio.Play(GameSound.TrapPlace,trap.PressurePosition);if(anchored&&body!=null){body.constraints=previousConstraints;body.linearVelocity=Vector3.zero;body.angularVelocity=Vector3.zero;body.WakeUp();}anchored=false;var previous = trap; trap = null; escape = null; if (previous != null) previous.Deactivate(); }
     private void OnDisable() => Release();
     private void OnGUI()
     {

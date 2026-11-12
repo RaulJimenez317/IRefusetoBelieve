@@ -36,11 +36,11 @@ public sealed class LocalPlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        Vector3 forward = movementCamera.transform.forward;
+        Vector3 forward = _input.ExternalControl != null ? _input.ExternalControl.Forward : movementCamera.transform.forward;
         forward.y = 0f;
         forward.Normalize();
 
-        Vector3 right = movementCamera.transform.right;
+        Vector3 right = _input.ExternalControl != null ? Vector3.Cross(Vector3.up,forward) : movementCamera.transform.right;
         right.y = 0f;
         right.Normalize();
 

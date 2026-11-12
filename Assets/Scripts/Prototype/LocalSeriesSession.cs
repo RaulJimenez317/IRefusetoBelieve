@@ -18,6 +18,7 @@ public sealed class LocalSeriesSession : MonoBehaviour
         profiles[player - 1] = profile;
         return true;
     }
+    public GameObject RoundTemplate => roundTemplate;
     private GameObject roundInstance;
     private LocalCombat combat;
     private LocalPlayerMovement survivor;
@@ -33,6 +34,8 @@ public sealed class LocalSeriesSession : MonoBehaviour
     public string Notice { get; private set; } = "";
     private void Awake()
     {
+        if(OnlineSessionController.Instance!=null && OnlineSessionController.Instance.GameplayRequested)
+        { foreach(var component in GetComponents<MonoBehaviour>())component.enabled=false;return; }
         if (LocalStartFlow.Instance != null && LocalStartFlow.Instance.Current == LocalStartFlow.Step.Gameplay)
         {
             State = LocalStartFlow.Instance.State;

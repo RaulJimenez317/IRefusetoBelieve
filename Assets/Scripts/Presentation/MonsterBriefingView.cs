@@ -20,6 +20,7 @@ public sealed class MonsterBriefingView : MonoBehaviour
     private TMP_Text readyLabel, status;
     private bool leaving;
     private Action localReady, localCancel;
+    private bool online;
 
     private void Start()
     {
@@ -53,8 +54,14 @@ public sealed class MonsterBriefingView : MonoBehaviour
 
     public void PrepareLocal(string player, Action onReady, Action onCancel)
     {
+        online=false;
         localReady=onReady; localCancel=onCancel;
         status.text=player+" · Monstruo · preparación local sin red";
+    }
+    public void PrepareOnline(string player, Action onReady, Action onCancel)
+    {
+        PrepareLocal(player,onReady,onCancel); online=true;
+        status.text=player+" · Monstruo · conectado online";
     }
 
     private void MarkReady()
@@ -62,7 +69,7 @@ public sealed class MonsterBriefingView : MonoBehaviour
         if (!ready.interactable || leaving) return;
         readyLabel.text = "LISTO";
         ready.interactable = false;
-        status.text = "Esperando al otro jugador. Modo de demostración sin conexión.";
+        status.text = online ? "Confirmación enviada al Host. Esperando al otro jugador." : "Esperando al otro jugador. Modo de demostración sin conexión.";
         events.SetSelectedGameObject(cancel.gameObject);
         localReady?.Invoke();
     }

@@ -20,7 +20,7 @@ public sealed class MainMenu : MonoBehaviour
     private static readonly Color Ink = new(.065f,.046f,.055f,1f);
     private static readonly Color Gold = new(.80f,.65f,.49f);
     private static readonly Color Paper = new(.95f,.89f,.82f);
-    private readonly Button[] buttons = new Button[3];
+    private readonly Button[] buttons = new Button[4];
     private CanvasGroup main;
     private CanvasGroup modal;
     private Button returnFocus;
@@ -56,8 +56,9 @@ public sealed class MainMenu : MonoBehaviour
         Label(main.transform,"SERIE LOCAL", 13, Gold, new Vector2(0,108),new Vector2(210,22));
         string[] labels = { "Jugar", "Opciones", "Salir" };
         Action[] actions = { Play, Options, ConfirmExit };
-        for(int i=0;i<buttons.Length;i++)
+        for(int i=0;i<3;i++)
             buttons[i] = SpriteButton(main.transform,labels[i],normal[i],hover[i],54-i*62,actions[i]);
+        buttons[3] = TextButton(main.transform,"Multijugador",new Vector2(0,174),()=>OnlineSessionController.Open());
         Wire(buttons);
         events.firstSelectedGameObject = buttons[0].gameObject;
         events.SetSelectedGameObject(buttons[0].gameObject);
@@ -67,6 +68,7 @@ public sealed class MainMenu : MonoBehaviour
 
     private void Update()
     {
+        if (OnlineSessionController.Instance != null && OnlineSessionController.Instance.GetComponent<OnlineLobbyView>().Visible) return;
         if (loading || Keyboard.current == null) return;
         if (Keyboard.current.escapeKey.wasPressedThisFrame)
         {
@@ -83,7 +85,7 @@ public sealed class MainMenu : MonoBehaviour
 
     private void Play()
     {
-        if (modal != null || loading) return;
+        if (modal != null || loading || OnlineSessionController.Instance != null && OnlineSessionController.Instance.Runner != null) return;
         loading = true;
         main.interactable = false;
         LocalStartFlow.BeginNew();

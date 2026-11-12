@@ -447,3 +447,16 @@ Evidencias: Logs/PresentationUpgrade/Checks.txt, Logs/FaceRepair/Checks.txt, Log
 - [ ] Revisión humana durante persecuciones junto a paredes, ventanas, escaleras y marcos; perfil de coste en build Windows si corresponde.
 
 Evidencia: Docs/WallBloodCoverage.md y Logs/WallBlood. Los 38 escenarios sin huella válida se rechazan, no se ocultan con una marca flotante.
+
+
+### Photon Fusion Host Mode · bloque 1 (salas y preparación) — 11/11/2026
+
+- [x] Añadir Multijugador conservando Jugar local, con salas Host/Client de dos plazas, código y región explícita.
+- [x] Verificar con procesos independientes conexión, identidades A/B, roles del Host en ambos sentidos, confirmaciones, bloqueo por falta de disponibilidad y cuenta regresiva.
+- [x] Conservar una única instancia autoritativa de SeriesState en el Host; comprobar reglas de intercambio y decisiva mediante pruebas puras, sin activar gameplay de red.
+- [x] Comprobar sala inexistente, sala llena, cancelación, desconexión del Host, limpieza y creación de otra sala sin Runner duplicado.
+- [x] Repetir el flujo local hasta MansionEscapeScene y su inicialización con 52 soportes; conservar identidad de SeriesState y ausencia de Runner local.
+- [ ] Aprobar visualmente la nueva entrada y lobby desde el monitor del usuario; probar teclado y nombres en dos equipos físicos y redes diferentes.
+- [ ] Bloque 2: personajes y combate online. No iniciado; la preparación termina en una espera coordinada y no carga la mansión online.
+
+Detalle y límites: Docs/Networking/FusionBlock1.md. Evidencias: Logs/OnlineBlock1; los resultados de red provienen de ejecutables independientes conectados a Photon, con botones/API automatizados, no de una partida humana ni de una simulación de dos jugadores dentro del mismo Runner.

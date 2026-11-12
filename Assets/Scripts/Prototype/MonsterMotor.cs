@@ -11,6 +11,7 @@ public sealed class MonsterMotor : MonoBehaviour
     private LocalMonsterStatus status;
     private MonsterAbilities abilities;
     private MonsterAttack attack;
+    public Transform VisualRoot => visual;
     public Vector3 Direction { get; private set; }
     public bool Running { get; private set; }
     public LocalCombat Combat { get; set; }
@@ -23,8 +24,8 @@ public sealed class MonsterMotor : MonoBehaviour
     private void FixedUpdate()
     {
         var camera = Camera.main;
-        Vector3 forward = camera != null ? Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized : Vector3.forward;
-        Vector3 right = camera != null ? Vector3.ProjectOnPlane(camera.transform.right, Vector3.up).normalized : Vector3.right;
+        Vector3 forward = input.ExternalControl != null ? input.ExternalControl.Forward : camera != null ? Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized : Vector3.forward;
+        Vector3 right = input.ExternalControl != null ? Vector3.Cross(Vector3.up,forward) : camera != null ? Vector3.ProjectOnPlane(camera.transform.right, Vector3.up).normalized : Vector3.right;
         bool allowed = CanAct && (abilities == null || !abilities.IsBusy) && (attack==null || !attack.MovementBlocked);
         Direction = allowed ? Vector3.ClampMagnitude(forward * input.Move.y + right * input.Move.x, 1) : Vector3.zero;
         Running = allowed && input.Sprint && Direction.sqrMagnitude > 0.001f;

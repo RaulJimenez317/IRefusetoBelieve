@@ -5,21 +5,22 @@ using UnityEngine.InputSystem;
 [DefaultExecutionOrder(-200)]
 public sealed class SurvivorInput : MonoBehaviour
 {
+    public ActorControlFrame ExternalControl { get; set; }
     private InputActionMap controls;
     private InputAction move, look, sprint, crouch, pickup, interact, ability, selection;
     private InputAction releaseCursor, shoulder;
     private bool cursorCaptured, lastCrouch;
     private int captureFrame;
-    public Vector2 Move => Active ? move.ReadValue<Vector2>() : Vector2.zero;
-    public Vector2 Look => Active ? look.ReadValue<Vector2>() : Vector2.zero;
+    public Vector2 Move => ExternalControl != null ? ExternalControl.Move : Active ? move.ReadValue<Vector2>() : Vector2.zero;
+    public Vector2 Look => ExternalControl != null ? ExternalControl.Look : Active ? look.ReadValue<Vector2>() : Vector2.zero;
     public bool LookingWithGamepad => look?.activeControl?.device is Gamepad;
-    public bool Sprint => Active && sprint.IsPressed();
-    public bool Crouch => InGameMenu.BlocksGameplay ? lastCrouch : Active && crouch.IsPressed();
+    public bool Sprint => ExternalControl != null ? ExternalControl.Sprint : Active && sprint.IsPressed();
+    public bool Crouch => ExternalControl != null ? ExternalControl.Crouch : InGameMenu.BlocksGameplay ? lastCrouch : Active && crouch.IsPressed();
     public bool PickupPressed => Active && pickup.WasPressedThisFrame();
     public bool InteractPressed => Active && interact.WasPressedThisFrame();
-    public bool ShoulderHeld => Active && shoulder.IsPressed();
-    public bool InteractHeld => Active && interact.IsPressed();
-    public bool AbilityPressed => Active && ability.WasPressedThisFrame();
+    public bool ShoulderHeld => ExternalControl != null ? ExternalControl.Shoulder : Active && shoulder.IsPressed();
+    public bool InteractHeld => ExternalControl != null ? ExternalControl.Held : Active && interact.IsPressed();
+    public bool AbilityPressed => ExternalControl != null ? ExternalControl.TakeAbility() : Active && ability.WasPressedThisFrame();
     public float SelectionDelta => Active ? selection.ReadValue<Vector2>().y : 0f;
     private bool Active => isActiveAndEnabled && Application.isFocused && controls != null
         && !InGameMenu.BlocksGameplay && cursorCaptured && Cursor.lockState == CursorLockMode.Locked

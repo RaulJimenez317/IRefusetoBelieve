@@ -38,7 +38,7 @@ En `Tools > Quality Review` están la auditoría de escenas, la ejecución de re
 - Plataforma objetivo: PC con Windows.
 - Lenguaje: C#.
 - Este documento describe una arquitectura inicial alineada con `Docs/GDD.md` y `Docs/ROADMAP.md`.
-- La solución de red no está seleccionada. Photon Fusion 2 sigue siendo candidato sujeto a evaluación.
+- Photon Fusion 2.0.13 Host Mode es la solución aprobada. El bloque inicial integra salas y preparación; la sincronización de gameplay permanece pendiente.
 - La estructura propuesta es incremental; no requiere renombrar ni eliminar recursos existentes.
 
 ## Estructura de carpetas propuesta
@@ -571,3 +571,10 @@ La variante _FACE_DUELIST limpia el iris residual sobre el flequillo con albedo 
 CombatBloodGroundMark mantiene TryWall como única entrada del impacto confirmado. TryFindWall busca dentro del abanico frontal/lateral y gotas elevadas, respetando el primer sólido y el alcance de 3,5 m. BloodWallSurface lee y cachea mallas estáticas visibles, sin editar importadores ni crear colliders. La huella se reduce para tramos estrechos; 25 apoyos comprueban superficie, normal y profundidad. Los pequeños relieves utilizan una malla efímera de 25 vértices y las superficies planas el quad compartido. Se excluyen actores y otras manchas de la búsqueda.
 
 Se conservan las variantes PNG, los materiales, el límite conjunto de 24 marcas y su caducidad de siete segundos. No se altera CombatBloodEffect, LocalCombat, las reglas de daño, los colliders de la mansión ni el pipeline. Verificados 127 casos de sangre, 14 de integración y 1220 posiciones comparativas (997 aceptadas antes, 1182 después). Detalle y límites: Docs/WallBloodCoverage.md.
+
+
+## Photon Fusion Host Mode · bloque 1
+
+Se añade una ruta Multijugador sin sustituir Jugar local. OnlineSessionController conserva un Runner por proceso y una autoridad de preparación en el Host; OnlinePreparationState conserva una única instancia de SeriesState. Los Clients reciben snapshots de lectura mediante Reliable Data del SDK instalado. Las identidades A/B son independientes de los roles. Las pantallas aprobadas reciben confirmaciones online sin cambiar sus recursos ni las reglas de la serie.
+
+La confirmación de ambos participantes conduce a una cuenta regresiva y al límite Preparación completada. No se inicia la mansión online ni se sincronizan personajes en este bloque. Abandonar durante la preparación cierra la sesión sin adjudicar victorias; reconexión y migración de Host quedan pendientes. Detalle, límites y pruebas: Docs/Networking/FusionBlock1.md.

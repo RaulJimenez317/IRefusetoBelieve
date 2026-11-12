@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3eed1a3a7023f4497d41416a0f4b5c, type: 3}
+  m_Name: OnlineActorCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::OnlineActorCatalog
+  actors:
+  - {fileID: 4447351483230762916, guid: 2940898bdfc39dd4e993860b4b871e47, type: 3}
+  - {fileID: 7833338495481852432, guid: d838289c0fd39c0469d582ad173177a9, type: 3}
+  - {fileID: 3099740939337586313, guid: 34261d86abedcfe4b8fc75c2910408b6, type: 3}
+  - {fileID: 8212809318441830594, guid: 76a8f429f5f93844193f1d38533c2ac7, type: 3}
+  trap: {fileID: 4970707512171725597, guid: d9fccc9f6dc37234aaaa7f8081f53069, type: 3}
+  actorGuids:
+  - 2940898bdfc39dd4e993860b4b871e47
+  - d838289c0fd39c0469d582ad173177a9
+  - 34261d86abedcfe4b8fc75c2910408b6
+  - 76a8f429f5f93844193f1d38533c2ac7
+  trapGuid: d9fccc9f6dc37234aaaa7f8081f53069

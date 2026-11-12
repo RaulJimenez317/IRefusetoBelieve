@@ -122,11 +122,13 @@ public sealed class GameAudio : MonoBehaviour
     }
     static bool ClearSoundPath(Vector3 from,Vector3 to)
     {return !Physics.RaycastAll(from,(to-from).normalized,Vector3.Distance(from,to),Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore).Any(h=>!MansionWalkability.Actor(h.collider));}
+    public static Transform LocalActorOverride;
     void LateUpdate()
     {
         var camera=Camera.main;Transform actor=null;
         if(session!=null&&session.RoundInstance!=null&&session.RoundInstance.activeInHierarchy&&session.Combat!=null)
             actor=session.State.RoleOf(session.ObservedPlayer)==SeriesState.Role.Survivor?session.Combat.transform:session.RoundInstance.GetComponentInChildren<MonsterMotor>()?.transform;
+        if(LocalActorOverride!=null)actor=LocalActorOverride;
         if(actor==null){if(fallbackSurvivor!=null&&fallbackSurvivor.enabled)actor=fallbackSurvivor.transform;else if(fallbackMonster!=null&&fallbackMonster.enabled)actor=fallbackMonster.transform;}
         if(actor!=null){var capsule=actor.GetComponent<CapsuleCollider>();ear.position=actor.TransformPoint(capsule.center+Vector3.up*(capsule.height*.5f-.18f));}
         else ear.position=camera!=null?camera.transform.position:Vector3.zero;

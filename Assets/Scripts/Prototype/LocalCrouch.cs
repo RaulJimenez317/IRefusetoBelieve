@@ -54,6 +54,7 @@ public sealed class LocalCrouch : MonoBehaviour
         return true;
     }
 
+    public void PresentRemote(bool crouched) { if(!enabled)Apply(crouched); }
     private void Apply(bool crouched)
     {
         IsCrouched = crouched;

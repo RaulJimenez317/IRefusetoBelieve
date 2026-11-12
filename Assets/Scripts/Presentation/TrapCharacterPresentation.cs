@@ -20,10 +20,11 @@ public sealed class TrapCharacterPresentation : MonoBehaviour
     private void Remember(Transform bone){if(bone!=null&&!restored.ContainsKey(bone))restored.Add(bone,new Pose{position=bone.localPosition,rotation=bone.localRotation});}
     private Transform Bone(HumanBodyBones bone)=>animator.GetBoneTransform(bone);
     private void Rotate(Transform bone,Vector3 euler){if(bone==null)return;Remember(bone);bone.localRotation*=Quaternion.Euler(euler);}
+    public bool RemoteInterrupted;
     private void LateUpdate()
     {
         if(restraint==null)restraint=GetComponent<SurvivorRestraint>();
-        bool interrupted=stun!=null&&stun.IsStunned || reactions!=null&&(reactions.Captured||reactions.ReactingToHit) || ability!=null&&ability.Presenting;
+        bool interrupted=RemoteInterrupted || stun!=null&&stun.IsStunned || reactions!=null&&(reactions.Captured||reactions.ReactingToHit) || ability!=null&&ability.Presenting;
         bool trapped=restraint!=null&&restraint.IsTrapped;
         bool placing=monster!=null&&monster.IsTrapPlacing;
         if(interrupted){weight=effortBlend=0;wasWorking=false;wasPlacing=false;ClearPreview();return;}

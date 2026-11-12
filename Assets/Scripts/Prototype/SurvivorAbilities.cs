@@ -18,6 +18,10 @@ public sealed class SurvivorAbilities : MonoBehaviour
     private LocalExploration exploration;
     public const float PoliceCooldown = 90f;
     public bool Aiming { get; private set; }
+    public Ray? RequestedAim { get; set; }
+    public void PresentRemoteAim(bool value) { if(!enabled)Aiming=value; }
+    public void PresentRemoteShot(Vector3 end) { if(enabled)return;LastShotEnd=end;Shot?.Invoke(); }
+    public void PresentRemoteParry() { if(!enabled)Parried?.Invoke(); }
     public event System.Action Parried,Shot;
     public bool MovementBlocked => Presenting && ability==SurvivorAbilityState.Kind.Parry;
     private double visualUntil;
@@ -25,6 +29,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
     public Vector3 DodgeDirection { get; private set; }
     public float DodgeSpeed => dodgeSpeed;
     public string Notice { get; private set; } = "";
+    public bool LastShotHitMonster {get;private set;}
     public Vector3 LastShotEnd { get; private set; }
     public SurvivorAnimationSet AnimationSet => animationSet;
     public bool Allowed => isActiveAndEnabled && !motor.MovementLocked && !motor.IsRestrained && !(exploration != null && exploration.Completed)
@@ -79,7 +84,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
             Vector3 forward = animator != null ? animator.transform.parent.forward : transform.forward;
             Vector2 input = GetComponent<SurvivorInput>().Move;
             var camera = Camera.main;
-            Vector3 requested = camera != null
+            Vector3 requested = GetComponent<SurvivorInput>().ExternalControl != null ? GetComponent<SurvivorInput>().ExternalControl.Direction : camera != null
                 ? Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized * input.y + Vector3.ProjectOnPlane(camera.transform.right, Vector3.up).normalized * input.x
                 : motor.MoveDirection;
             DodgeDirection = Vector3.ProjectOnPlane(requested.sqrMagnitude > 0.001f ? requested : forward, Vector3.up).normalized;
@@ -97,14 +102,14 @@ public sealed class SurvivorAbilities : MonoBehaviour
     }
     public bool TryFire()
     {
-        if(!Aiming || !Allowed || Camera.main==null || !State.TryActivate(Time.timeAsDouble,true))return false;
+        if(!Aiming || !Allowed || (!RequestedAim.HasValue && Camera.main==null) || !State.TryActivate(Time.timeAsDouble,true))return false;
         Fire();Shot?.Invoke();return true;
     }
     private void Fire()
     {
         var camera = Camera.main;
-        if (camera == null) { Notice = "Disparo sin cámara válida"; return; }
-        Ray ray = camera.ViewportPointToRay(new Vector3(0.5f, 0.5f));
+        if (!RequestedAim.HasValue && camera == null) { Notice = "Disparo sin cámara válida"; return; }
+        Ray ray = RequestedAim ?? camera.ViewportPointToRay(new Vector3(0.5f, 0.5f));
         Vector3 end = ray.GetPoint(pistolRange);
         var aim = FirstHit(ray.origin, ray.direction, pistolRange);
         if (aim.HasValue) end = aim.Value.point;
@@ -117,6 +122,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
         var hit = FirstHit(chest,barrel.normalized,barrel.magnitude) ?? FirstHit(origin, delta.normalized, delta.magnitude + 0.01f);
         var target = hit.HasValue ? hit.Value.collider.GetComponentInParent<LocalMonsterStatus>() : null;
         bool valid = target != null && combat != null && target == combat.MonsterStatus;
+        LastShotHitMonster=valid;
         if (valid)
         {
             target.Stun(pistolStun);
