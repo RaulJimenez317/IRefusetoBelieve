@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>Independent temporary trap lock. Does not overwrite combat's MovementLocked.</summary>
 public sealed class SurvivorRestraint : MonoBehaviour
 {
+    public event System.Action<Vector3> EscapeCompleted;
     public bool PresentationOnly { get; set; }
     private float remoteProgress;private bool remoteHeld;
     public void PresentRemote(BearTrap source,float progress,bool held) { if(!PresentationOnly)return;trap=source;remoteProgress=progress;remoteHeld=held; }
@@ -34,7 +35,7 @@ public sealed class SurvivorRestraint : MonoBehaviour
         if (PresentationOnly || !IsTrapped) return;
         if ((combat != null && !combat.CanSurvivorAct) || escape.Advance(input.InteractHeld, Time.deltaTime)) Release();
     }
-    public void Release() { if(PresentationOnly){trap=null;return;} if(trap!=null && escape!=null && escape.Progress>=TrapEscapeState.Duration)GameAudio.Play(GameSound.TrapPlace,trap.PressurePosition);if(anchored&&body!=null){body.constraints=previousConstraints;body.linearVelocity=Vector3.zero;body.angularVelocity=Vector3.zero;body.WakeUp();}anchored=false;var previous = trap; trap = null; escape = null; if (previous != null) previous.Deactivate(); }
+    public void Release() { if(PresentationOnly){trap=null;return;} if(trap!=null && escape!=null && escape.Progress>=TrapEscapeState.Duration){GameAudio.Play(GameSound.TrapPlace,trap.PressurePosition);EscapeCompleted?.Invoke(trap.PressurePosition);}if(anchored&&body!=null){body.constraints=previousConstraints;body.linearVelocity=Vector3.zero;body.angularVelocity=Vector3.zero;body.WakeUp();}anchored=false;var previous = trap; trap = null; escape = null; if (previous != null) previous.Deactivate(); }
     private void OnDisable() => Release();
     private void OnGUI()
     {

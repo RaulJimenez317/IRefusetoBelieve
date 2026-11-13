@@ -628,8 +628,8 @@ GameObject:
   - component: {fileID: 3289465268074651958}
   - component: {fileID: 5941738523575802878}
   - component: {fileID: 4970707512171725597}
-  - component: {fileID: 75522607056274973}
   - component: {fileID: 3349431633926334698}
+  - component: {fileID: 5786269615434100376}
   m_Layer: 0
   m_Name: OnlineBearTrap
   m_TagString: Untagged
@@ -714,26 +714,9 @@ MonoBehaviour:
   Flags: 262145
   NestedObjects: []
   NetworkedBehaviours:
-  - {fileID: 75522607056274973}
   - {fileID: 3349431633926334698}
+  - {fileID: 5786269615434100376}
   ForceRemoteRenderTimeframe: 0
---- !u!114 &75522607056274973
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4519442757252890422}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkTransform
-  _stateAuthorityChangeErrorCorrectionDelta: 0
-  SyncScale: 0
-  SyncParent: 0
-  _autoAOIOverride: 1
-  DisableSharedModeInterpolation: 0
 --- !u!114 &3349431633926334698
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -749,6 +732,19 @@ MonoBehaviour:
   _Caught:
     _value: 0
   _Progress: 0
+--- !u!114 &5786269615434100376
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4519442757252890422}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb48f0729adb8c1418c71b9eb333c588, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OnlinePhysicsTransform
+  _stateAuthorityChangeErrorCorrectionDelta: 0
 --- !u!1 &5091838789957943392
 GameObject:
   m_ObjectHideFlags: 0

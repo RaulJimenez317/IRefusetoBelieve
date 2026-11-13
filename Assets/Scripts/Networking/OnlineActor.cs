@@ -7,6 +7,7 @@ public sealed class OnlineActor : NetworkBehaviour
     public bool IsMonster;
     public ActorControlFrame Controls {get;}=new();
     [Networked] public int InputSamples {get;set;}
+    [Networked] public float InputStamp {get;set;}
     [Networked] public Vector2 RequestedMove {get;set;}
     [Networked] public NetworkButtons PreviousButtons {get;set;}
     [Networked] public Vector3 Velocity {get;set;}
@@ -14,8 +15,10 @@ public sealed class OnlineActor : NetworkBehaviour
     [Networked] public int Flags {get;set;}
     [Networked] public int BaseState {get;set;}
     [Networked] public float BaseTime {get;set;}
+    [Networked] public float BaseDuration {get;set;}
     [Networked] public int ExtraState {get;set;}
     [Networked] public float ExtraTime {get;set;}
+    [Networked] public float ExtraDuration {get;set;}
     [Networked] public float ExtraWeight {get;set;}
     [Networked] public int Day {get;set;}
     [Networked] public int Hits {get;set;}
@@ -32,6 +35,7 @@ public sealed class OnlineActor : NetworkBehaviour
     [Networked] public float PlacementFraction {get;set;}
     [Networked] public NetworkString<_128> Message {get;set;}
     public bool Flag(int bit)=>(Flags&(1<<bit))!=0;
+    public int RenderSamples {get;private set;}
     private Rigidbody body;
     private Animator animator;
     private Transform visual;
@@ -42,6 +46,7 @@ public sealed class OnlineActor : NetworkBehaviour
     private double receivedAt;
     private bool previousPortal;
     private bool fireEdge;
+    private NetworkObject previousTrapObject;
     public override void Spawned()
     {
         body=GetComponent<Rigidbody>();animator=GetComponentInChildren<Animator>();animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
@@ -55,6 +60,10 @@ public sealed class OnlineActor : NetworkBehaviour
         if(!IsMonster)restraint=GetComponent<SurvivorRestraint>();
         if(!HasStateAuthority)
         {
+            // Input ownership must not select predicted buffers: this block deliberately
+            // simulates physics only on the Host, including for the Client's own actor.
+            Object.ForceRemoteRenderTimeframe=true;
+            Runner.SetIsSimulated(Object,false);
             body.isKinematic=true;body.interpolation=RigidbodyInterpolation.None;
             foreach(var component in GetComponents<MonoBehaviour>())
                 if(component is LocalPlayerMovement || component is MonsterMotor || component is LocalCombat || component is LocalCrouch || component is SurvivorPresentation || component is SurvivorInteractor || component is SurvivorAbilities || component is SurvivorDodgeMotion || component is SurvivorAnimationDriver || component is SurvivorAbilityPresentation || component is MonsterAnimationDriver || component is MonsterAttack || component is MonsterAbilities)component.enabled=false;
@@ -62,11 +71,16 @@ public sealed class OnlineActor : NetworkBehaviour
         }
         else
         {
+            // Initialize the physical spawn explicitly. OnlinePhysicsTransform samples
+            // the physics pose and leaves native Host interpolation untouched.
+            body.interpolation=RigidbodyInterpolation.Interpolate;
+            body.position=transform.position;body.rotation=transform.rotation;
             if(combat!=null)combat.HitReceived+=Hit;
+            if(restraint!=null)restraint.EscapeCompleted+=TrapReleased;
             if(survivorAbility!=null){survivorAbility.Shot+=Shot;survivorAbility.Parried+=Parry;}
             var attack=GetComponent<MonsterAttack>();if(attack!=null)attack.SwingCommitted+=Swing;
             var status=GetComponent<LocalMonsterStatus>();if(status!=null)status.StunStarted+=Stun;
-            if(monsterAbility!=null)monsterAbility.Teleported+=()=>GetComponent<NetworkTransform>().Teleport(body.position,body.rotation);
+            if(monsterAbility!=null)monsterAbility.Teleported+=()=>GetComponent<OnlinePhysicsTransform>().Teleport(body.position,body.rotation);
         }
         OnlineWorld.Instance?.TryBind();
     }
@@ -75,7 +89,7 @@ public sealed class OnlineActor : NetworkBehaviour
         if(!HasStateAuthority)return;
         if(GetInput(out OnlineInput input) && Valid(input))
         {
-            InputSamples++;RequestedMove=input.Move;
+            InputSamples++;InputStamp=input.LocalStamp;RequestedMove=input.Move;
             receivedAt=Time.unscaledTimeAsDouble;
             var pressed=input.Buttons.GetPressed(PreviousButtons);PreviousButtons=input.Buttons;
             Controls.Move=Vector2.ClampMagnitude(input.Move,1);
@@ -132,14 +146,19 @@ public sealed class OnlineActor : NetworkBehaviour
         {
             Cooldown=(float)survivorAbility.State.Remaining(Time.timeAsDouble);Message=survivorAbility.Notice;
             EscapeProgress=restraint.Progress;TrapObject=restraint.Trap!=null?restraint.Trap.GetComponent<NetworkObject>():null;
+            // The captive's frozen root and foot anchoring must begin at the same pose.
+            // Do not interpolate a remote captive from their previous running position.
+            if(TrapObject!=null&&TrapObject!=previousTrapObject)GetComponent<OnlinePhysicsTransform>().Teleport(body.position,body.rotation);
+            previousTrapObject=TrapObject;
         }
-        var baseInfo=animator.GetCurrentAnimatorStateInfo(0);BaseState=baseInfo.fullPathHash;BaseTime=baseInfo.normalizedTime;
-        if(animator.layerCount>1){var extra=animator.GetCurrentAnimatorStateInfo(1);ExtraState=extra.fullPathHash;ExtraTime=extra.normalizedTime;ExtraWeight=animator.GetLayerWeight(1);}
+        var baseInfo=animator.GetCurrentAnimatorStateInfo(0);BaseState=baseInfo.fullPathHash;BaseTime=baseInfo.normalizedTime;BaseDuration=baseInfo.length;
+        if(animator.layerCount>1){var extra=animator.GetCurrentAnimatorStateInfo(1);ExtraState=extra.fullPathHash;ExtraTime=extra.normalizedTime;ExtraDuration=extra.length;ExtraWeight=animator.GetLayerWeight(1);}
     }
     public override void Render()
     {
+        RenderSamples++;
         if(HasStateAuthority)return;
-        if(visual!=null)visual.rotation=Facing;
+        if(visual!=null&&Quaternion.Dot(Facing,Facing)>.5f)visual.rotation=Quaternion.Slerp(visual.rotation,Facing,1-Mathf.Exp(-25*Time.deltaTime));
         if(!IsMonster)
         {
             GetComponent<LocalCrouch>().PresentRemote(Flag(1));survivorAbility.PresentRemoteAim(Flag(3));
@@ -149,20 +168,21 @@ public sealed class OnlineActor : NetworkBehaviour
             restraint.PresentRemote(TrapObject!=null?TrapObject.GetComponent<BearTrap>():null,EscapeProgress,Flag(10));
         }
         else {monsterAbility.RemotePortal=Flag(8);monsterAbility.RemotePlacing=Flag(9);monsterAbility.RemotePlacementPosition=Placement;monsterAbility.RemotePlacementRotation=PlacementRotation;monsterAbility.RemotePlacementFraction=PlacementFraction;}
-        ApplyLayer(0,BaseState,BaseTime);if(animator.layerCount>1)ApplyLayer(1,ExtraState,ExtraTime);
+        ApplyLayer(0,BaseState,BaseTime,BaseDuration);if(animator.layerCount>1)ApplyLayer(1,ExtraState,ExtraTime,ExtraDuration);
         var pose=GetComponent<TrapCharacterPresentation>();if(pose!=null)pose.RemoteInterrupted=Flag(5)||Flag(7)||(!IsMonster&&Flag(4));
         var audio=GetComponent<CharacterAudio>();if(audio!=null){audio.ReplicatedMotion=true;audio.ReplicatedVelocity=Velocity;audio.ReplicatedRunning=Flag(0);audio.ReplicatedCanStep=Flag(11);}
     }
-    private void ApplyLayer(int layer,int hash,float time)
+    private void ApplyLayer(int layer,int hash,float time,float duration)
     {
         if(hash==0)return;
         var current=animator.GetCurrentAnimatorStateInfo(layer);
-        if(current.fullPathHash!=hash && (!animator.IsInTransition(layer)||animator.GetNextAnimatorStateInfo(layer).fullPathHash!=hash))animator.CrossFade(hash,.06f,layer,time);
+        if(current.fullPathHash!=hash && (!animator.IsInTransition(layer)||animator.GetNextAnimatorStateInfo(layer).fullPathHash!=hash))animator.CrossFadeInFixedTime(hash,IsMonster?.08f:.06f,layer,time*Mathf.Max(0,duration));
     }
     private void Hit()=>RPC_Effect(0,combat.LastImpactPoint,combat.LastImpactNormal,Vector3.zero);
     private void Swing()=>RPC_Effect(1,body.worldCenterOfMass,Vector3.up,Vector3.zero);
     private void Stun()=>RPC_Effect(2,body.worldCenterOfMass,Vector3.up,Vector3.zero);
-    private void Shot()=>RPC_Effect(survivorAbility.LastShotHitMonster?6:3,body.worldCenterOfMass,Vector3.up,survivorAbility.LastShotEnd);
+    private void Shot()=>RPC_Effect(survivorAbility.LastShotHitMonster?6:3,body.worldCenterOfMass,survivorAbility.LastShotNormal,survivorAbility.LastShotEnd);
+    private void TrapReleased(Vector3 point){if(Object!=null&&Object.IsValid&&Runner.IsRunning)RPC_Effect(7,point,Vector3.up,Vector3.zero);}
     private void Parry()=>RPC_Effect(5,body.worldCenterOfMass,Vector3.up,Vector3.zero);
     [Rpc(RpcSources.StateAuthority,RpcTargets.All)]
     private void RPC_Effect(int kind,Vector3 point,Vector3 normal,Vector3 end)
@@ -177,10 +197,11 @@ public sealed class OnlineActor : NetworkBehaviour
             case 6:
                 survivorAbility.PresentRemoteShot(end);
                 var target=OnlineWorld.Instance?.Monster;
-                if(kind==6&&target!=null)CombatBloodEffect.Spawn(target.gameObject,end,normal,CombatBloodEffect.Kind.MonsterShot);
+                if(kind==6&&target!=null)CombatBloodEffect.Spawn(target.gameObject,end+normal*.015f,normal,CombatBloodEffect.Kind.MonsterShot);
                 break;
             case 4: GameAudio.Play(GameSound.Portal,point);break;
             case 5: survivorAbility.PresentRemoteParry();break;
+            case 7: GameAudio.Play(GameSound.TrapPlace,point);break;
         }
     }
 }

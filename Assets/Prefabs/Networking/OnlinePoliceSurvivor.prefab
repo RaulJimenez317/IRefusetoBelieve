@@ -975,10 +975,10 @@ GameObject:
   - component: {fileID: 3022562375642094317}
   - component: {fileID: 3912496066966981216}
   - component: {fileID: 3099740939337586313}
-  - component: {fileID: 8755629431367653070}
   - component: {fileID: 1296178825028516078}
   - component: {fileID: 8623217917349413535}
   - component: {fileID: 7381929302091454462}
+  - component: {fileID: 8680642225523441298}
   m_Layer: 0
   m_Name: OnlinePoliceSurvivor
   m_TagString: Untagged
@@ -1271,26 +1271,9 @@ MonoBehaviour:
   Flags: 262145
   NestedObjects: []
   NetworkedBehaviours:
-  - {fileID: 8755629431367653070}
   - {fileID: 1296178825028516078}
+  - {fileID: 8680642225523441298}
   ForceRemoteRenderTimeframe: 0
---- !u!114 &8755629431367653070
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5671692968498427258}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkTransform
-  _stateAuthorityChangeErrorCorrectionDelta: 0
-  SyncScale: 0
-  SyncParent: 0
-  _autoAOIOverride: 1
-  DisableSharedModeInterpolation: 0
 --- !u!114 &1296178825028516078
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1304,6 +1287,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OnlineActor
   IsMonster: 0
+  _InputSamples: 0
+  _InputStamp: 0
+  _RequestedMove: {x: 0, y: 0}
   _Velocity: {x: 0, y: 0, z: 0}
   _Facing: {x: 0, y: 0, z: 0, w: 0}
   _Flags: 0
@@ -1359,6 +1345,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c4dd0bbbe000f34d87f94fc77a6a69a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivorRestraint
+--- !u!114 &8680642225523441298
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5671692968498427258}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb48f0729adb8c1418c71b9eb333c588, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OnlinePhysicsTransform
+  _stateAuthorityChangeErrorCorrectionDelta: 0
 --- !u!1 &5963709751264501707
 GameObject:
   m_ObjectHideFlags: 0

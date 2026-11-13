@@ -31,11 +31,11 @@ public sealed class OnlineCombatHUD : MonoBehaviour
     private void Update()
     {
         var session=OnlineSessionController.Instance;var actor=session!=null?session.GetComponent<OnlinePlayerInput>().Actor:null;
-        if(actor==null)return;
+        if(actor==null || actor.Object==null || !actor.Object.IsValid || menu==null)return;
         if(Keyboard.current?.escapeKey.wasPressedThisFrame==true)SetMenu(!menu.activeSelf);
         info.text=actor.IsMonster?"MONSTRUO\nQ · Portal  "+actor.Cooldown.ToString("0.0")+" s   F · Trampa  "+actor.TrapCooldown.ToString("0.0")+" s\nDestino "+MansionRoundUI.PortalZoneName(actor.SelectedZone)+" · 1/2/3/4   Trampas "+actor.ActiveTraps+"/2":
             "SUPERVIVIENTE"+(actor.Flag(2)?" · HERIDO":"")+"\nQ · "+actor.GetComponent<SurvivorAbilities>().State.Ability+" · "+(actor.Cooldown>0?actor.Cooldown.ToString("0.0")+" s":"Disponible");
-        notice.text=actor.Flag(5)?"Captura confirmada · continuación de días pendiente del siguiente bloque":actor.StunRemaining>0?"ATURDIDO · "+actor.StunRemaining.ToString("0.0")+" s":actor.TrapObject!=null?"Mantén clic izquierdo para liberarte · "+Mathf.RoundToInt(actor.EscapeProgress/5*100)+"%":actor.Message.ToString();
+        notice.text=actor.Flag(5)?"Captura confirmada":actor.StunRemaining>0?"ATURDIDO · "+actor.StunRemaining.ToString("0.0")+" s":actor.TrapObject!=null?"Mantén clic izquierdo para liberarte · "+Mathf.RoundToInt(actor.EscapeProgress/5*100)+"%":actor.Message.ToString();
     }
     private void SetMenu(bool open){menu.SetActive(open);var sampler=OnlineSessionController.Instance.GetComponent<OnlinePlayerInput>();sampler.MenuOpen=open;sampler.Capture(!open);}
     private TMP_Text Label(Transform parent,Vector2 pos,Vector2 size)

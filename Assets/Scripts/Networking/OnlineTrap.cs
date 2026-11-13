@@ -4,6 +4,7 @@ using UnityEngine;
 public sealed class OnlineTrap : NetworkBehaviour
 {
     [Networked] public NetworkBool Caught {get;set;}
+    [Networked] public NetworkBool LeftFoot {get;set;}
     [Networked] public float Progress {get;set;}
     private BearTrap trap;private bool seen;
     public override void Spawned()
@@ -15,13 +16,14 @@ public sealed class OnlineTrap : NetworkBehaviour
     public override void FixedUpdateNetwork()
     {
         if(!HasStateAuthority)return;
-        Caught=trap.HasCaptive;var survivor=OnlineWorld.Instance?.Survivor;
+        Caught=trap.HasCaptive;LeftFoot=trap.CaughtLeftFoot;var survivor=OnlineWorld.Instance?.Survivor;
         Progress=Caught&&survivor!=null?survivor.GetComponent<SurvivorRestraint>().Progress:0;
     }
     public override void Render()
     {
         if(HasStateAuthority)return;
-        trap.PresentRemote(Caught,Progress/TrapEscapeState.Duration);
-        if(Caught&&!seen){seen=true;GameAudio.Play(GameSound.TrapCatch,trap.PressurePosition);CombatBloodEffect.Spawn(OnlineWorld.Instance.Survivor.gameObject,trap.PressurePosition,Vector3.up,CombatBloodEffect.Kind.Trap);}
+        trap.PresentRemote(Caught,Progress/TrapEscapeState.Duration,LeftFoot);
+        var survivor=OnlineWorld.Instance?.Survivor;
+        if(Caught&&!seen&&survivor!=null){seen=true;GameAudio.Play(GameSound.TrapCatch,trap.PressurePosition);CombatBloodEffect.Spawn(survivor.gameObject,trap.PressurePosition,Vector3.up,CombatBloodEffect.Kind.Trap);}
     }
 }

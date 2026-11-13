@@ -12,6 +12,7 @@ public sealed class RoundDaySpawns : MonoBehaviour
     private Vector3 monsterFloor;
     private Quaternion monsterRotation;
     private Transform previous;
+    private Transform[] preparedPoints;
     public string Notice { get; private set; } = "";
     public bool Prepare(LocalCombat roundCombat,LocalPlayerMovement actor,MonsterMotor opponent)
     {
@@ -19,7 +20,8 @@ public sealed class RoundDaySpawns : MonoBehaviour
         var mc=monster.GetComponent<CapsuleCollider>();var mb=monster.GetComponent<Rigidbody>();
         monsterFloor=mb.position+mc.center-Vector3.up*(mc.height*.5f-.06f);
         monsterRotation=mb.rotation;
-        if(survivorPoints.Length<2 || !ValidPoints().Any() || !MonsterDestination.TryPosition(monsterFloor,mc,out _))
+        preparedPoints=survivorPoints.Length>=2?ValidPoints():Array.Empty<Transform>();
+        if(preparedPoints.Length==0 || !MonsterDestination.TryPosition(monsterFloor,mc,out _))
         { Notice="Spawns diarios sin suelo, espacio o conectividad válidos";return false; }
         combat.DayRespawn=Place;
         return true;
@@ -33,9 +35,16 @@ public sealed class RoundDaySpawns : MonoBehaviour
         return survivorPoints.Where(t=>t!=null && t.position.y>3 && walk.CanReach(t.position)
             && MonsterDestination.TryPosition(t.position,capsule,out _)).ToArray();
     }
-    public bool Place()
+    // Online initial placement follows Prepare synchronously. Reuse that exact scan;
+    // ordinary day respawns still revalidate connectivity through parameterless Place.
+    public bool PlacePrepared()
     {
-        var candidates=ValidPoints();
+        var candidates=preparedPoints;preparedPoints=null;
+        return candidates!=null&&Place(candidates);
+    }
+    public bool Place()=>Place(ValidPoints());
+    private bool Place(Transform[] candidates)
+    {
         if(candidates.Length>1)candidates=candidates.Where(t=>t!=previous).ToArray();
         if(candidates.Length==0)
         { Notice="No hay una llegada diaria segura. Reinicia la ronda tras revisar los spawns.";Debug.LogError(Notice,this);return false; }

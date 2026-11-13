@@ -39,6 +39,15 @@ public static class OnlineBlockTwoSetup
                 PrefabUtility.SaveAsPrefabAsset(copy,path);PrefabUtility.UnloadPrefabContents(copy);
                 AssetDatabase.SetLabels(AssetDatabase.LoadAssetAtPath<GameObject>(path),new[]{"FusionPrefab"});
             }
+            var existing=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(existing.GetComponent<OnlinePhysicsTransform>()==null)
+            {
+                var copy=PrefabUtility.LoadPrefabContents(path);
+                UnityEngine.Object.DestroyImmediate(copy.GetComponent<NetworkTransform>());
+                copy.AddComponent<OnlinePhysicsTransform>();
+                new Fusion.Editor.NetworkObjectBakerEditTime().Bake(copy);
+                PrefabUtility.SaveAsPrefabAsset(copy,path);PrefabUtility.UnloadPrefabContents(copy);
+            }
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<NetworkObject>();
             if(i<4){actors[i]=prefab;ids[i]=AssetDatabase.AssetPathToGUID(path);}else{catalog.trap=prefab;catalog.trapGuid=AssetDatabase.AssetPathToGUID(path);}
         }

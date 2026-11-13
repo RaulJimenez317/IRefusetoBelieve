@@ -457,6 +457,23 @@ Evidencia: Docs/WallBloodCoverage.md y Logs/WallBlood. Los 38 escenarios sin hue
 - [x] Comprobar sala inexistente, sala llena, cancelación, desconexión del Host, limpieza y creación de otra sala sin Runner duplicado.
 - [x] Repetir el flujo local hasta MansionEscapeScene y su inicialización con 52 soportes; conservar identidad de SeriesState y ausencia de Runner local.
 - [ ] Aprobar visualmente la nueva entrada y lobby desde el monitor del usuario; probar teclado y nombres en dos equipos físicos y redes diferentes.
-- [ ] Bloque 2: personajes y combate online. No iniciado; la preparación termina en una espera coordinada y no carga la mansión online.
+- [x] Conectar la preparación a la mansión mediante carga coordinada de Fusion; continuación técnica en el Bloque 2.
 
 Detalle y límites: Docs/Networking/FusionBlock1.md. Evidencias: Logs/OnlineBlock1; los resultados de red provienen de ejecutables independientes conectados a Photon, con botones/API automatizados, no de una partida humana ni de una simulación de dos jugadores dentro del mismo Runner.
+
+### Photon Fusion Host Mode · bloque 2 (fases 3 y 4) — 12/11/2026
+
+- [x] Crear dos actores de red con InputAuthority individual y física exclusiva del Host, incluyendo Host superviviente y Host monstruo.
+- [x] Conservar motores Rigidbody, Avatars, WalkNew, controladores y Root Motion desactivado; usar entrada Fusion continua sin RPC de movimiento.
+- [x] Corregir convivencia entre interpolación y física, buffers del propietario sin predicción y duración de transiciones desde Idle largo.
+- [x] Verificar clips y huesos de caminar, carrera, agachado, heridas y regreso tras habilidades; comprobar entrada real a Death en ambos procesos.
+- [x] Validar alcance/obstáculo, impacto único, sangre solo confirmada, parry, evasión, pistola, aturdimiento y recargas originales en ejecutables independientes.
+- [x] Replicar portales y trampas, anclaje, liberación mantenida y despawn; limpiar entrada/modal al abandonar.
+- [x] Ejecutar perfiles de red bilaterales de 50/100/150 ms, con jitter/pérdida configurados, registrando RTT y frames por separado.
+- [x] Inspeccionar las dos ventanas Windows y capturas de cámaras propias; conservar escenas y prefabs locales.
+- [ ] Validación humana completa con ratón/teclado y audio espacial en dos ordenadores y redes diferentes.
+- [ ] Perfil GPU en un equipo por jugador; no extrapolar los FPS de dos ventanas en el mismo portátil ni el headless al rendimiento final.
+- [ ] Decidir tras esas pruebas si la respuesta competitiva necesita predicción/reconciliación y compensación de latencia; no se han añadido automáticamente.
+- [ ] Fases 5/6: inventario, acertijos, días, escape y serie completa online. No iniciadas; la captura es el límite explícito de este bloque.
+
+Evidencias y limitaciones: Docs/Networking/FusionBlock2.md. Las comprobaciones de red usan ejecutables reales conectados a Photon y dispositivos/intenciones automatizados. No equivalen a una partida humana completa ni a pruebas en dos equipos físicos.

@@ -15,6 +15,7 @@ public sealed class OnlineWorld : MonoBehaviour
     private Vector3 survivorPosition,monsterPosition;
     private Quaternion survivorRotation,monsterRotation;
     private MonsterDestination[] destinations;
+    private RoundDaySpawns initialSpawns;
     public void Prepare(Scene scene)
     {
         Instance=this;Debug.Log("ONLINE PREPARE WORLD");
@@ -32,6 +33,7 @@ public sealed class OnlineWorld : MonoBehaviour
         foreach(var puzzle in root.GetComponentsInChildren<MansionPuzzleWorld>(true))puzzle.enabled=false;
         foreach(var spawns in root.GetComponentsInChildren<RoundDaySpawns>(true))spawns.enabled=false;
         root.SetActive(true);
+        initialSpawns=root.GetComponentInChildren<RoundDaySpawns>(true);
         destinations=root.GetComponentsInChildren<MonsterDestination>(true).OrderBy(d=>(int)d.zone).ToArray();
         var actorCamera=cameraCopy.GetComponent<Camera>();actorCamera.enabled=true;cameraCopy.tag="MainCamera";
         gameObject.AddComponent<OnlineCombatHUD>();
@@ -41,6 +43,11 @@ public sealed class OnlineWorld : MonoBehaviour
         Debug.Log("ONLINE SPAWN ACTORS");var session=OnlineSessionController.Instance;if(!session.IsHost || Survivor!=null)return;
         var catalog=Resources.Load<OnlineActorCatalog>("OnlineActorCatalog");
         var state=session.Snapshot;int profile=state.survivor==1?state.profileA:state.profileB;
+        Physics.SyncTransforms();
+        var capsule=catalog.actors[profile].GetComponent<CapsuleCollider>();
+        var first=initialSpawns.survivorPoints.FirstOrDefault(p=>p!=null&&MonsterDestination.TryPosition(p.position,capsule,out _));
+        if(first==null || !MonsterDestination.TryPosition(first.position,capsule,out survivorPosition))throw new InvalidOperationException("No safe authored online survivor arrival");
+        survivorRotation=first.rotation;
         var survivor=session.Runner.Spawn(catalog.actors[profile],survivorPosition,survivorRotation,session.PlayerForSeat(state.survivor));
         var monster=session.Runner.Spawn(catalog.actors[3],monsterPosition,monsterRotation,session.PlayerForSeat(3-state.survivor));
         Survivor=survivor.GetComponent<OnlineActor>();Monster=monster.GetComponent<OnlineActor>();TryBind();
@@ -56,6 +63,13 @@ public sealed class OnlineWorld : MonoBehaviour
         {
             var combat=Survivor.GetComponent<LocalCombat>();combat.BindOnline(Monster.transform);combat.HoldAfterCapture=true;
             Monster.GetComponent<MonsterMotor>().Combat=combat;
+            // Reuse the authored character anchors for initial placement only. This block
+            // does not activate the local day/reset loop or the puzzle world.
+            if(initialSpawns==null || !initialSpawns.Prepare(combat,Survivor.GetComponent<LocalPlayerMovement>(),Monster.GetComponent<MonsterMotor>()) || !initialSpawns.PlacePrepared())
+                throw new InvalidOperationException("Online initial actor placement: "+initialSpawns?.Notice);
+            combat.DayRespawn=null;
+            foreach(var placed in new[]{Survivor,Monster})
+            {var body=placed.GetComponent<Rigidbody>();placed.GetComponent<OnlinePhysicsTransform>().Teleport(body.position,body.rotation);}
             var abilities=Monster.GetComponent<MonsterAbilities>();abilities.BindDestinations(destinations);
             abilities.TrapFactory=(p,q,parent)=>OnlineSessionController.Instance.Runner.Spawn(Resources.Load<OnlineActorCatalog>("OnlineActorCatalog").trap,p,q).GetComponent<BearTrap>();
         }

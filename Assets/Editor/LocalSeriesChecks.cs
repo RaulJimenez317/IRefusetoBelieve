@@ -106,12 +106,12 @@ public static class LocalSeriesChecks
         var combat = session.Combat; var exploration = combat.GetComponent<LocalExploration>();
         var monster = root1.GetComponentInChildren<MonsterMotor>();
         Check(combat.State.CanAct && monster.Combat == combat && combat.MonsterStatus == monster.GetComponent<LocalMonsterStatus>(), "new monster and survivor share only the existing round combat adapter");
-        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F1)); yield return Wait(0.08f);
-        InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return Wait(0.05f);
-        bool firstKey = session.ObservedPlayer == 1;
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F2)); yield return Wait(0.08f);
         InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return Wait(0.05f);
-        Check(firstKey && session.ObservedPlayer == 2, "F1/F2 virtual keyboard changes observed player through actual HUD test bindings");
+        bool firstKey = session.ObservedPlayer == 1;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F3)); yield return Wait(0.08f);
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return Wait(0.05f);
+        Check(firstKey && session.ObservedPlayer == 2, "F2/F3 virtual keyboard changes observed player through actual HUD test bindings");
         foreach (string character in LocalSeriesSetup.Characters)
         {
             SurvivorCharacterSetup.ApplyVisual(combat.gameObject, character); yield return Wait(0.12f);

@@ -10,14 +10,14 @@ using Fusion.Sockets;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>One runner per process. Reliable preparation snapshots; no gameplay simulation or spawning.</summary>
+/// <summary>One runner per process, reliable preparation and Host-authoritative gameplay loading.</summary>
 public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallbacks
 {
     public static OnlineSessionController Instance { get; private set; }
     public NetworkRunner Runner { get; private set; }
     public OnlinePreparationSnapshot Snapshot { get; private set; }
     public OnlinePreparationState Authority { get; private set; }
-    public string Notice { get; private set; } = "Elige crear o unirte. Solo preparación online.";
+    public string Notice { get; private set; } = "Crea una sala o introduce su código.";
     public string RoomCode { get; private set; } = "";
     public bool Busy { get; private set; }
     public bool IsHost => Runner != null && Runner.IsRunning && Runner.IsServer;
@@ -62,6 +62,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
         gameObject.AddComponent<OnlineLobbyView>();
         gameObject.AddComponent<OnlinePreparationFlow>();
         gameObject.AddComponent<OnlinePlayerInput>();
+        gameObject.AddComponent<OnlineDiagnostics>();
     }
     public Task Connect(bool host, string code, string name, string region)
     {
@@ -97,13 +98,14 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
                 GameMode = host ? GameMode.Host : GameMode.Client, SessionName = RoomCode,
                 PlayerCount = 2, IsVisible = false, IsOpen = true, EnableClientSessionCreation = false,
                 CustomPhotonAppSettings = settings, ConnectionToken = Encoding.UTF8.GetBytes(Token),
-                SceneManager=sceneManager,ObjectProvider=provider,
+                SceneManager=sceneManager,ObjectProvider=provider,Config=OnlineDiagnostics.Configuration(),
                 StartGameCancellationToken = cancellation.Token
             });
             success = result.Ok && !cancellation.IsCancellationRequested;
             if (!success) Notice = "No se pudo conectar: " + result.ShutdownReason + ". Revisa código, región o sala llena.";
             else
             {
+                Resources.Load<OnlineActorCatalog>("OnlineActorCatalog").Register(runner);
                 Notice = "Conectado · " + region + " · sala " + RoomCode;
                 if (host)
                 {
@@ -137,6 +139,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
         returnRequested |= returnToMenu;
         if (closing) return;
         closing = true; cancellation?.Cancel();
+        GetComponent<OnlinePlayerInput>().ResetGameplay();
         if (startTask != null) { try { await startTask; } catch (Exception) { } }
         var runner = Runner; Runner = null;
         if (runner != null)
@@ -178,7 +181,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     }
     private async void CloseAfterFailure(string reason)
     {
-        await Leave(); Notice = reason + " Sesión cerrada sin registrar victorias.";
+        await Leave(GameplayRequested); Notice = reason + " Sesión cerrada sin registrar victorias.";
         GetComponent<OnlineLobbyView>().Open();
     }
     public void AcknowledgeCeremony() => Send("ceremony");
@@ -253,7 +256,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
                 if (state != null && state.protocol == OnlinePreparationMessage.Protocol && state.seat == 2 && (Snapshot == null || state.revision > Snapshot.revision)) Snapshot = state;
             }
         }
-        catch (Exception) { Notice = "Mensaje de preparación inválido rechazado."; }
+        catch (ArgumentException exception) { Notice = "Mensaje de preparación inválido rechazado.";Debug.LogException(exception); }
     }
     public void OnShutdown(NetworkRunner runner, ShutdownReason reason)
     { if (runner == Runner && !closing && !Busy) shutdownWanted = "Conexión finalizada: " + reason + "."; }

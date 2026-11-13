@@ -6,7 +6,7 @@ public sealed class BearTrap : MonoBehaviour
 {
     public bool PresentationOnly;
     public System.Action<BearTrap> NetworkRelease;
-    public void PresentRemote(bool caught,float progress) { visual?.SetCaught(caught);visual?.SetEscapeProgress(progress); }
+    public void PresentRemote(bool caught,float progress,bool leftFoot=false) { if(PresentationOnly)CaughtLeftFoot=leftFoot;visual?.SetCaught(caught);visual?.SetEscapeProgress(progress); }
     [SerializeField] private Transform leftJaw,rightJaw;
     [SerializeField] private Vector3 pressureCenter=new(.20125f,.04025f,-.0023f);
     [SerializeField] private Vector2 pressureHalfSize=new(.207f,.2645f);

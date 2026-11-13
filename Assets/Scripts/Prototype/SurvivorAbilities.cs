@@ -31,6 +31,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
     public string Notice { get; private set; } = "";
     public bool LastShotHitMonster {get;private set;}
     public Vector3 LastShotEnd { get; private set; }
+    public Vector3 LastShotNormal { get; private set; }
     public SurvivorAnimationSet AnimationSet => animationSet;
     public bool Allowed => isActiveAndEnabled && !motor.MovementLocked && !motor.IsRestrained && !(exploration != null && exploration.Completed)
         && (combat == null || combat.CanSurvivorAct);
@@ -129,6 +130,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
             CombatBloodEffect.Spawn(target.gameObject,hit.Value.point+hit.Value.normal*.015f,hit.Value.normal,CombatBloodEffect.Kind.MonsterShot);
         }
         LastShotEnd = hit.HasValue ? hit.Value.point : end;
+        LastShotNormal = hit.HasValue ? hit.Value.normal : Vector3.up;
         Notice = valid ? "Impacto: monstruo aturdido" : "Disparo fallido";
     }
     private RaycastHit? FirstHit(Vector3 origin, Vector3 direction, float distance)
