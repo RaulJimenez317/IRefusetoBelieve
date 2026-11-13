@@ -14,7 +14,8 @@ public sealed class TrapEscapeHUD : MonoBehaviour
     private void Awake(){restraint=GetComponent<SurvivorRestraint>();input=GetComponent<SurvivorInput>();}
     private void Update()
     {
-        bool show=restraint!=null&&restraint.IsTrapped&&input!=null&&input.enabled;
+        var online=GetComponent<OnlineActor>();
+        bool show=restraint!=null&&restraint.IsTrapped&&input!=null&&(input.enabled||online!=null&&online.Object!=null&&online.Object.IsValid&&online.HasInputAuthority);
         if(show&&root==null)Build();
         if(root==null)return;root.SetActive(show);if(!show)return;
         fill.fillAmount=Mathf.Clamp01(restraint.Progress/TrapEscapeState.Duration);

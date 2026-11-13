@@ -2,7 +2,7 @@ using Fusion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public enum OnlineButton { Sprint, Crouch, Attack, Ability, Portal, Trap, Hold, Shoulder }
+public enum OnlineButton { Sprint, Crouch, Attack, Ability, Portal, Trap, Hold, Shoulder, Pickup, NextItem, PreviousItem }
 public struct OnlineInput : INetworkInput
 {
     public Vector2 Move;
@@ -26,7 +26,7 @@ public sealed class OnlinePlayerInput : MonoBehaviour
     private void Update()
     {
         if(Actor==null || Actor.Object==null || !Actor.Object.IsValid || !Actor.HasInputAuthority)return;
-        if(Keyboard.current?.f1Key.wasPressedThisFrame==true)Capture(!captured);
+        if(!MenuOpen&&Keyboard.current?.f1Key.wasPressedThisFrame==true)Capture(!captured);
         if(!Application.isFocused || MenuOpen){latched=default;frame=default;frame.Zone=-1;Actor.Controls.Look=Vector2.zero;return;}
         if(!captured || Time.frameCount<=captureFrame) {frame=default;frame.Zone=-1;Actor.Controls.Look=Vector2.zero;return;}
         var keyboard=Keyboard.current;var mouse=Mouse.current;if(keyboard==null||mouse==null)return;
@@ -50,6 +50,12 @@ public sealed class OnlinePlayerInput : MonoBehaviour
         if(mouse.leftButton.wasPressedThisFrame)latched.Set(Actor.IsMonster?OnlineButton.Attack:OnlineButton.Hold,true);
         if(keyboard.qKey.wasPressedThisFrame)latched.Set(Actor.IsMonster?OnlineButton.Portal:OnlineButton.Ability,true);
         if(Actor.IsMonster&&keyboard.fKey.wasPressedThisFrame)latched.Set(OnlineButton.Trap,true);
+        if(!Actor.IsMonster)
+        {
+            if(keyboard.eKey.wasPressedThisFrame)latched.Set(OnlineButton.Pickup,true);
+            float scroll=mouse.scroll.ReadValue().y;
+            if(scroll>0)latched.Set(OnlineButton.NextItem,true);else if(scroll<0)latched.Set(OnlineButton.PreviousItem,true);
+        }
         frame.Zone=-1;
         if(keyboard.digit1Key.isPressed)frame.Zone=0;if(keyboard.digit2Key.isPressed)frame.Zone=1;if(keyboard.digit3Key.isPressed)frame.Zone=2;if(keyboard.digit4Key.isPressed)frame.Zone=3;
     }
@@ -57,7 +63,7 @@ public sealed class OnlinePlayerInput : MonoBehaviour
     {
         var result=ProbeInput??frame;result.LocalStamp=Time.realtimeSinceStartup;
         if(ProbeInput.HasValue)return result;
-        for(int i=0;i<8;i++)if(latched.IsSet(i))result.Buttons.Set(i,true);
+        for(int i=0;i<11;i++)if(latched.IsSet(i))result.Buttons.Set(i,true);
         latched=default;return result;
     }
     public void Capture(bool value)

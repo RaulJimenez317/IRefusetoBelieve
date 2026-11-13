@@ -71,7 +71,9 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         Check(sampler.Actor.IsMonster!=survivor,"Role independent from Host identity");
         Check(OnlineWorld.Instance.Follow.enabled,"One local following camera");
         Check(FindObjectsByType<LocalSeriesSession>().All(s=>!s.enabled),"Local round authority dormant online");
-        Check(FindObjectsByType<MansionPuzzleWorld>().All(p=>!p.enabled),"Puzzles not initialized outside scope");
+        yield return Wait(()=>OnlineRound.Instance!=null&&OnlineRound.Instance.Bound&&OnlineRound.Instance.World.combat.State.CanAct,"Full online round ready after Day 1");
+        Check(OnlineRound.Instance.World.Ready,"Same combat runs with real puzzle authority active");
+        Check(!session.GetComponent<OnlineLobbyView>().CancelBannerVisible,"Preparation banner does not cover gameplay scoreboard");
         Check(!sampler.Actor.GetComponentInChildren<Animator>().applyRootMotion,"No root motion");
         yield return Barrier("spawn");
         if(Arg("--captureOnline")=="1")ScreenCapture.CaptureScreenshot(Path.Combine(folder,peer+"-mansion.png"));
@@ -243,6 +245,15 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         {
             if(!actor.IsMonster){sampler.ProbeInput=Input(Vector2.zero,OnlineButton.Ability);yield return new WaitForSecondsRealtime(.2f);sampler.ProbeInput=Input(Vector2.zero);}
             yield return new WaitForSecondsRealtime(.6f);Check(OnlineWorld.Instance.Survivor.Flag(3),"Pistol aiming replicated");
+            var world=OnlineRound.Instance.World;
+            var aimedPickup=world.Pickups.Single(p=>p.item==MansionPuzzleState.Item.Key1);Vector3 originalPickup=aimedPickup.transform.position;
+            if(host)aimedPickup.transform.position=OnlineWorld.Instance.Survivor.transform.position+Vector3.right*.7f;
+            yield return Barrier("aimed-pickup-fixture");yield return new WaitForSecondsRealtime(.4f);
+            Check(world.Reach(aimedPickup),"Pickup fixture is actually in reach while aiming");
+            if(!actor.IsMonster){sampler.ProbeInput=Input(Vector2.zero,OnlineButton.Pickup);yield return new WaitForSecondsRealtime(.15f);sampler.ProbeInput=Input(Vector2.zero);}
+            yield return new WaitForSecondsRealtime(.4f);Check(world.State.Count==0&&aimedPickup.gameObject.activeSelf,"Aiming preserves local interaction priority: E cannot collect");
+            if(host)aimedPickup.transform.position=originalPickup;
+            yield return Barrier("aimed-pickup-restored");
             if(!actor.IsMonster)
             {
                 var f=Input(Vector2.zero,OnlineButton.Hold);f.AimOrigin=actor.GetComponent<Rigidbody>().worldCenterOfMass;f.AimDirection=(OnlineWorld.Instance.Monster.GetComponent<Rigidbody>().worldCenterOfMass-f.AimOrigin).normalized;

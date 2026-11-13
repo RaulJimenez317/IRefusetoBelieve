@@ -4,7 +4,8 @@ using Fusion;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>Activates only the authored shell. Local puzzles/series stay dormant in this block.</summary>
+/// <summary>Reuses the authored shell and anchors without instantiating a second mansion.
+/// OnlineRound binds its existing rules; local input/session updates stay dormant.</summary>
 public sealed class OnlineWorld : MonoBehaviour
 {
     public static OnlineWorld Instance {get;private set;}
@@ -12,6 +13,10 @@ public sealed class OnlineWorld : MonoBehaviour
     public OnlineActor Survivor {get;private set;}
     public OnlineActor Monster {get;private set;}
     public bool Bound {get;private set;}
+    public MansionPuzzleWorld Puzzles {get;private set;}
+    public LocalSeriesSession PresentationSession {get;private set;}
+    public GameObject Shell {get;private set;}
+    public MansionWalkability Connectivity => initialSpawns!=null?initialSpawns.Connectivity:null;
     private Vector3 survivorPosition,monsterPosition;
     private Quaternion survivorRotation,monsterRotation;
     private MonsterDestination[] destinations;
@@ -21,6 +26,7 @@ public sealed class OnlineWorld : MonoBehaviour
         Instance=this;Debug.Log("ONLINE PREPARE WORLD");
         var session=FindObjectsByType<LocalSeriesSession>(FindObjectsInactive.Include).Single(s=>s.gameObject.scene==scene);
         var root=session.RoundTemplate;
+        PresentationSession=session;Shell=root;Puzzles=root.GetComponentInChildren<MansionPuzzleWorld>(true);
         var sourceSurvivor=root.GetComponentInChildren<LocalPlayerMovement>(true);
         var sourceMonster=root.GetComponentInChildren<MonsterMotor>(true);
         survivorPosition=sourceSurvivor.transform.position;survivorRotation=sourceSurvivor.transform.rotation;
@@ -36,7 +42,6 @@ public sealed class OnlineWorld : MonoBehaviour
         initialSpawns=root.GetComponentInChildren<RoundDaySpawns>(true);
         destinations=root.GetComponentsInChildren<MonsterDestination>(true).OrderBy(d=>(int)d.zone).ToArray();
         var actorCamera=cameraCopy.GetComponent<Camera>();actorCamera.enabled=true;cameraCopy.tag="MainCamera";
-        gameObject.AddComponent<OnlineCombatHUD>();
     }
     public void SpawnActors()
     {
@@ -52,6 +57,7 @@ public sealed class OnlineWorld : MonoBehaviour
         var monster=session.Runner.Spawn(catalog.actors[3],monsterPosition,monsterRotation,session.PlayerForSeat(3-state.survivor));
         Survivor=survivor.GetComponent<OnlineActor>();Monster=monster.GetComponent<OnlineActor>();TryBind();
         session.Authority.Series.StartRound();
+        session.Runner.Spawn(catalog.round);
     }
     public void TryBind()
     {
@@ -63,11 +69,11 @@ public sealed class OnlineWorld : MonoBehaviour
         {
             var combat=Survivor.GetComponent<LocalCombat>();combat.BindOnline(Monster.transform);combat.HoldAfterCapture=true;
             Monster.GetComponent<MonsterMotor>().Combat=combat;
-            // Reuse the authored character anchors for initial placement only. This block
-            // does not activate the local day/reset loop or the puzzle world.
+            // The same authored anchors and connectivity serve initial arrival and
+            // later authoritative day respawns. OnlineRound initializes puzzle progress.
             if(initialSpawns==null || !initialSpawns.Prepare(combat,Survivor.GetComponent<LocalPlayerMovement>(),Monster.GetComponent<MonsterMotor>()) || !initialSpawns.PlacePrepared())
                 throw new InvalidOperationException("Online initial actor placement: "+initialSpawns?.Notice);
-            combat.DayRespawn=null;
+            combat.DayRespawn=()=>{if(!initialSpawns.Place())return false;TeleportActors();return true;};
             foreach(var placed in new[]{Survivor,Monster})
             {var body=placed.GetComponent<Rigidbody>();placed.GetComponent<OnlinePhysicsTransform>().Teleport(body.position,body.rotation);}
             var abilities=Monster.GetComponent<MonsterAbilities>();abilities.BindDestinations(destinations);
@@ -79,6 +85,10 @@ public sealed class OnlineWorld : MonoBehaviour
             Follow.Bind(actor.transform,actor.IsMonster?actor.transform.Find("Camera pivot"):actor.GetComponent<LocalCrouch>().CameraPivot);Follow.enabled=true;
             GameAudio.LocalActorOverride=actor.transform;GameAudio.RefreshListener();
         }
+    }
+    private void TeleportActors()
+    {
+        foreach(var actor in new[]{Survivor,Monster}){var body=actor.GetComponent<Rigidbody>();actor.GetComponent<OnlinePhysicsTransform>().Teleport(body.position,body.rotation);}
     }
     private void Update(){if(!Bound)TryBind();}
     private void OnDestroy(){if(Instance==this)Instance=null;GameAudio.LocalActorOverride=null;}

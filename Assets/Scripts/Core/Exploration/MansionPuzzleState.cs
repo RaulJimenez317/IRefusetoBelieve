@@ -20,6 +20,17 @@ public sealed class MansionPuzzleState
     public bool CodeAccepted(int route) => route >= 0 && route < 2 && codes[route];
     public bool Escaped { get; private set; }
     public int EscapeRoute { get; private set; } = -1;
+    // Read model only. The network adapter calls this exclusively on a non-authoritative replica.
+    public int PresentationBits
+    {
+        get { int bits=(Powered?1:0)|(Escaped?2:0)|(HealingUsed?4:0);for(int i=0;i<2;i++){if(safes[i])bits|=1<<(3+i);if(boards[i])bits|=1<<(5+i);if(codes[i])bits|=1<<(7+i);if(doors[i])bits|=1<<(9+i);}return bits; }
+    }
+    public void ReadPresentation(int bits,int route,int slot0,int slot1,int slot2)
+    {
+        Powered=(bits&1)!=0;Escaped=(bits&2)!=0;HealingUsed=(bits&4)!=0;EscapeRoute=route;
+        int[] values={slot0,slot1,slot2};for(int i=0;i<3;i++)slots[i]=values[i]>=0&&values[i]<=6?(Item?)values[i]:null;
+        for(int i=0;i<2;i++){safes[i]=(bits&(1<<(3+i)))!=0;boards[i]=(bits&(1<<(5+i)))!=0;codes[i]=(bits&(1<<(7+i)))!=0;doors[i]=(bits&(1<<(9+i)))!=0;}
+    }
     public MansionPuzzleState(string code)
     {
         if (code == null || code.Length != 4) throw new ArgumentException("Four digits required");

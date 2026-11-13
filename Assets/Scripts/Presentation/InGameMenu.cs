@@ -67,6 +67,7 @@ public sealed class InGameMenu : MonoBehaviour
     public void LeaveMatch()
     {
         if(!IsOpen||page!=2||leaving)return;leaving=true;Close(false);
+        if(OnlineSessionController.Instance?.GameplayRequested==true){_ = OnlineSessionController.Instance.Leave(true);return;}
         if(LocalStartFlow.Instance!=null)LocalStartFlow.Instance.Cancel();else SceneManager.LoadScene("MainMenuScene");
     }
     void ShowPage(int value)
@@ -90,7 +91,7 @@ public sealed class InGameMenu : MonoBehaviour
         else if(page==1)controls=LocalOptionsControls.Build(card,roundUI.theme.body,()=>ShowPage(0));
         else
         {
-            Label(card,"Volverás al menú principal.\nSe abandonará la partida local.",40,19,Ivory);
+            Label(card,"Volverás al menú principal.\nSe abandonará la partida"+(OnlineRound.Instance!=null?" online.":" local."),40,19,Ivory);
             controls=new Selectable[]{TextButton("VOLVER",new Vector2(-115,-80),()=>ShowPage(0)),TextButton("SALIR",new Vector2(115,-80),LeaveMatch)};
         }
         for(int i=0;i<controls.Length;i++)controls[i].navigation=new Navigation{mode=Navigation.Mode.Explicit,selectOnUp=controls[(i+controls.Length-1)%controls.Length],selectOnDown=controls[(i+1)%controls.Length]};controls[0].Select();

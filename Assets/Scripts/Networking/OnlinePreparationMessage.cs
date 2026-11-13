@@ -15,7 +15,7 @@ public sealed class OnlinePreparationMessage
 public sealed class OnlinePreparationSnapshot
 {
     public int protocol = OnlinePreparationMessage.Protocol;
-    public int revision, epoch, seat, round, survivor;
+    public int revision, epoch, seat, round, survivor, previousSurvivor;
     public OnlinePreparationState.Stage stage;
     public string nameA, nameB;
     public bool connectedA, connectedB, acknowledgedA, acknowledgedB, readyA, readyB;

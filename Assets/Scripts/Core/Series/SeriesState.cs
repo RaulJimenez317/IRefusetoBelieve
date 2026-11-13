@@ -17,6 +17,12 @@ public sealed class SeriesState
     public int Round { get; private set; }
     public int SurvivorPlayer { get; private set; }
     public int Winner { get; private set; }
+    // Presentation replica, never used to execute series rules on a Client.
+    public void ReadPresentation(Phase phase,int round,int survivor,int winner,int[] packedResults)
+    {
+        Current=phase;Round=round;SurvivorPlayer=survivor;Winner=winner;results.Clear();
+        for(int i=0;i<packedResults.Length&&i<3;i++)if(packedResults[i]!=0)results.Add(new RoundResult(i+1,packedResults[i]/10,packedResults[i]%10));
+    }
     public Role RoleOf(int player) { ValidatePlayer(player); return player == SurvivorPlayer ? Role.Survivor : Role.Monster; }
     public int Wins(int player) { ValidatePlayer(player); int count = 0; foreach (var result in results) if (result.Winner == player) count++; return count; }
     public bool Begin()

@@ -26,6 +26,22 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     public int InputsSubmitted {get;private set;}
     public int LoadedPeerCount=>loadedSeats.Count;
     public bool GameplayRequested { get; private set; }
+    public bool LoadingPreparation {get;private set;}
+    public string PreviousLayout {get;private set;}="";
+    public string PreviousCode {get;private set;}="";
+    public void RememberLayout(string layout,string code){PreviousLayout=layout;PreviousCode=code;}
+    public void WorldFailed(string reason){if(IsHost)shutdownWanted="No se pudo preparar la mansión: "+reason;}
+    public void ContinueOnlineSeries()
+    {
+        if(!IsHost||LoadingPreparation)return;
+        bool next=Authority.Series.Current==SeriesState.Phase.FinalResult?Authority.PrepareNewSeries(DrawRole):Authority.PrepareFollowingRound(DrawRole);
+        if(!next)return;
+        GameplayRequested=false;LoadingPreparation=true;loadedSeats.Clear();GetComponent<OnlinePlayerInput>().ResetGameplay();Publish();
+        foreach(var trap in FindObjectsByType<OnlineTrap>())if(trap.Object!=null&&trap.Object.IsValid)Runner.Despawn(trap.Object);
+        foreach(var actor in FindObjectsByType<OnlineActor>())if(actor.Object!=null&&actor.Object.IsValid)Runner.Despawn(actor.Object);
+        if(OnlineRound.Instance!=null&&OnlineRound.Instance.Object.IsValid)Runner.Despawn(OnlineRound.Instance.Object);
+        Runner.LoadScene(SceneRef.FromIndex(SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/RoleAssignmentScene.unity")),LoadSceneMode.Single);
+    }
     public bool PreparationOnlyForTests { get; set; }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     public static Func<int> TestRoleDraw;
@@ -35,7 +51,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     public void BeginGameplay()
     {
         if(PreparationOnlyForTests || !IsHost || GameplayRequested || Snapshot?.stage!=OnlinePreparationState.Stage.Prepared)return;
-        GameplayRequested=true;
+        GameplayRequested=true;loadedSeats.Clear();
         Runner.LoadScene(SceneRef.FromIndex(SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/MansionEscapeScene.unity")),LoadSceneMode.Single);
     }
     private readonly Dictionary<PlayerRef, int> seats = new();
@@ -47,8 +63,8 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     private bool closing, returnRequested;
     private string playerName, shutdownWanted;
     private int revision, sequence;
-    private double nextHello;
-    private const string Token = "IRTB-COMBAT-2";
+    private double nextHello,nextWorldReady;
+    private const string Token = "IRTB-FULL-3";
 
     public static OnlineSessionController Open()
     {
@@ -148,7 +164,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
             if (runner != null) Destroy(runner.gameObject);
         }
         cancellation?.Dispose(); cancellation = null;
-        GameplayRequested=false;loadedSeats.Clear();GetComponent<OnlinePlayerInput>().Actor=null;
+        GameplayRequested=false;LoadingPreparation=false;PreviousLayout=PreviousCode="";loadedSeats.Clear();GetComponent<OnlinePlayerInput>().Actor=null;
         Authority = null; Snapshot = null; seats.Clear(); joinedAt.Clear(); lastMessage.Clear(); shutdownWanted = null;
         Notice = "Sesión cerrada. Puedes crear o unirte a otra sala.";
         closing = false;
@@ -178,6 +194,11 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
         }
         else if (Snapshot == null && Time.realtimeSinceStartupAsDouble >= nextHello)
         { nextHello = Time.realtimeSinceStartupAsDouble + 1; Send("hello"); }
+        // Scene replication can overtake a preparation snapshot on another channel.
+        // Retry with the latest epoch until the Host's spawned actors acknowledge arrival.
+        if(!IsHost && GameplayRequested && Snapshot?.stage==OnlinePreparationState.Stage.Prepared
+            && OnlineWorld.Instance!=null && !OnlineWorld.Instance.Bound && Time.realtimeSinceStartupAsDouble>=nextWorldReady)
+        {nextWorldReady=Time.realtimeSinceStartupAsDouble+1;Send("world-ready");}
     }
     private async void CloseAfterFailure(string reason)
     {
@@ -196,7 +217,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     private void Receive(PlayerRef sender, OnlinePreparationMessage message)
     {
         if (!IsHost || Authority == null || message == null || message.protocol != OnlinePreparationMessage.Protocol || !seats.TryGetValue(sender, out int seat)) return;
-        if(message.kind=="world-ready") { MarkWorldReady(seat);return; }
+        if(message.kind=="world-ready") { if(message.epoch==Authority.Epoch)MarkWorldReady(seat);return; }
         bool changed = message.kind switch {
             "hello" => Authority.Join(seat, message.name, DrawRole),
             "ceremony" => Authority.Acknowledge(seat, message.epoch),
@@ -207,7 +228,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     }
     private OnlinePreparationSnapshot MakeSnapshot(int seat) => new() {
         revision = revision, epoch = Authority.Epoch, seat = seat, round = Authority.Series.Round,
-        survivor = Authority.Series.SurvivorPlayer, stage = Authority.Current, startsAt = Authority.StartsAt,
+        survivor = Authority.Series.SurvivorPlayer, previousSurvivor=Authority.Series.Round==2&&Authority.Series.Results.Count>0?Authority.Series.Results[0].SurvivorPlayer:0, stage = Authority.Current, startsAt = Authority.StartsAt,
         nameA = Authority.Name(1), nameB = Authority.Name(2), connectedA = Authority.Connected(1), connectedB = Authority.Connected(2),
         acknowledgedA = Authority.Acknowledged(1), acknowledgedB = Authority.Acknowledged(2),
         readyA = Authority.Ready(1), readyB = Authority.Ready(2), profileA = Authority.Profile(1), profileB = Authority.Profile(2)
@@ -230,7 +251,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
         joinedAt[player] = Time.realtimeSinceStartupAsDouble;
     }
     public void OnPlayerLeft(NetworkRunner runner, PlayerRef player)
-    { if (runner == Runner && !closing) shutdownWanted = "Un jugador abandonó la preparación."; }
+    { if (runner == Runner && !closing) shutdownWanted = "Un jugador abandonó la sesión."; }
     public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token)
     {
         if (!closing && seats.Count < 2 && Encoding.UTF8.GetString(token ?? Array.Empty<byte>()) == Token && Authority?.Current == OnlinePreparationState.Stage.Lobby) request.Accept();
@@ -253,7 +274,11 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
             else
             {
                 var state = JsonUtility.FromJson<OnlinePreparationSnapshot>(json);
-                if (state != null && state.protocol == OnlinePreparationMessage.Protocol && state.seat == 2 && (Snapshot == null || state.revision > Snapshot.revision)) Snapshot = state;
+                if (state != null && state.protocol == OnlinePreparationMessage.Protocol && state.seat == 2 && (Snapshot == null || state.revision > Snapshot.revision))
+                {
+                    if(GameplayRequested&&state.stage==OnlinePreparationState.Stage.Ceremony){LoadingPreparation=true;GameplayRequested=false;GetComponent<OnlinePlayerInput>().ResetGameplay();}
+                    Snapshot=state;
+                }
             }
         }
         catch (ArgumentException exception) { Notice = "Mensaje de preparación inválido rechazado.";Debug.LogException(exception); }
@@ -275,6 +300,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     public void OnHostMigration(NetworkRunner runner, HostMigrationToken token) { shutdownWanted = "El Host se desconectó. Migración no implementada en este bloque."; }
     public void OnSceneLoadDone(NetworkRunner runner)
     {
+        if(runner==Runner&&SceneManager.GetActiveScene().name=="RoleAssignmentScene"){GameplayRequested=false;LoadingPreparation=false;GetComponent<OnlinePlayerInput>().ResetGameplay();return;}
         var scene=SceneManager.GetSceneByName("MansionEscapeScene");
         Debug.Log("ONLINE SCENE DONE requested="+GameplayRequested+" scene="+scene.name+" loaded="+scene.isLoaded+" mode="+runner.Config.PeerMode);
         if(runner!=Runner || !scene.isLoaded || !GameplayRequested)return;
@@ -283,6 +309,11 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     }
     private void MarkWorldReady(int seat)
     { Debug.Log("ONLINE WORLD READY seat="+seat+" requested="+GameplayRequested+" stage="+Snapshot?.stage); if(!GameplayRequested || Snapshot?.stage!=OnlinePreparationState.Stage.Prepared)return;loadedSeats.Add(seat);if(loadedSeats.Count==2)OnlineWorld.Instance.SpawnActors(); }
-    public void OnSceneLoadStart(NetworkRunner runner) { Debug.Log("ONLINE SCENE START stage="+Snapshot?.stage); if(runner==Runner && Snapshot!=null)GameplayRequested=true; }
+    public void OnSceneLoadStart(NetworkRunner runner)
+    {
+        if(runner!=Runner||Snapshot==null)return;
+        LoadingPreparation=Snapshot.stage==OnlinePreparationState.Stage.Ceremony;
+        GameplayRequested=!LoadingPreparation;
+    }
     private void OnDestroy() { if (Instance == this) { cancellation?.Cancel(); Instance = null; } }
 }

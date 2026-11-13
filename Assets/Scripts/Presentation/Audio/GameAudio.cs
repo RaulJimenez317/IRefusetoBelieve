@@ -116,8 +116,9 @@ public sealed class GameAudio : MonoBehaviour
         }
         if(Now>=nextMonster)
         {
-            nextMonster=Now+Range(35,65);var monster=round.GetComponentInChildren<MonsterMotor>();
-            if(monster!=null&&monster.CanAct&&!monster.GetComponent<MonsterAttack>().Presenting&&!monster.GetComponent<MonsterAbilities>().IsBusy)Play(GameSound.MonsterOccasional,monster.GetComponent<Rigidbody>().worldCenterOfMass,monster.transform);
+            nextMonster=Now+Range(35,65);var monster=OnlineWorld.Instance!=null?OnlineWorld.Instance.Monster?.GetComponent<MonsterMotor>():round.GetComponentInChildren<MonsterMotor>();
+            if(monster!=null&&monster.CanAct&&!monster.GetComponent<MonsterAttack>().Presenting&&!monster.GetComponent<MonsterAbilities>().IsBusy)
+            {Play(GameSound.MonsterOccasional,monster.GetComponent<Rigidbody>().worldCenterOfMass,monster.transform);monster.GetComponent<OnlineActor>()?.BroadcastOccasionalSound();}
         }
     }
     static bool ClearSoundPath(Vector3 from,Vector3 to)

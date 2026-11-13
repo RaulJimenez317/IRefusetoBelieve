@@ -116,7 +116,7 @@ public sealed class OnlineBlockOneProbe : MonoBehaviour
     }
     private IEnumerator LocalFlow()
     {
-        FindObjectsByType<Button>().First(b=>b.name=="Jugar").onClick.Invoke();
+        FindObjectsByType<Button>().First(b=>b.name=="Modo entrenamiento").onClick.Invoke();
         yield return Wait(()=>LocalStartFlow.Instance!=null,"Existing local coordinator starts");
         var identity=LocalStartFlow.Instance.State;
         yield return Wait(()=>FindObjectsByType<Button>().Any(b=>b.GetComponentInChildren<TMP_Text>()?.text=="CONTINUAR") && FindAnyObjectByType<RoleAssignmentView>()?.RevealedSurvivorSeat>0 && !FindAnyObjectByType<RoleAssignmentView>().IsAnimating,"Local ceremony works");

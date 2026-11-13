@@ -43,7 +43,7 @@ public sealed class OnlineDiagnostics : MonoBehaviour
     {
         sampledAt=Time.realtimeSinceStartupAsDouble;process=System.Diagnostics.Process.GetCurrentProcess();lastCpu=process.TotalProcessorTime.TotalSeconds;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        string folder=Argument("--probeFolder");string peer=Argument("--combatProbe");
+        string folder=Argument("--probeFolder");string peer=Argument("--combatProbe",Argument("--fullGameProbe"));
         if(folder!=""&&peer!="") {Directory.CreateDirectory(folder);path=Path.Combine(folder,peer+"-metrics.csv");File.WriteAllText(path,"time,rtt_ms,rtt_sample_variation_ms,input_echo_age_ms,frame_ms,unity_memory_bytes,process_working_set_bytes,cpu_machine_percent,in_bytes_s,out_bytes_s,phase\n");}
 #endif
     }

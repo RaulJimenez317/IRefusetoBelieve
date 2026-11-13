@@ -17,26 +17,35 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     public string Layout { get; private set; } = "";
     public string Notice { get; private set; } = "";
     public bool Ready { get; private set; }
+    public bool OnlineAuthority {get;private set;}
+    public bool PresentationReplica {get;private set;}
+    public Func<string,int,string,bool> OnlineCommand;
+    private bool executingOnline;
+    private bool Forward(string action,int value=0,string text="") => !executingOnline && OnlineCommand!=null && OnlineCommand(action,value,text);
+    private float remoteHealing;
+    private string remoteHealingMessage="";
+    private void CancelAuthorityHealing(){bool was=executingOnline;executingOnline=true;try{CancelHealing();}finally{executingOnline=was;}}
     public MansionPuzzleTarget CodeTarget { get; private set; }
     public bool Allowed => Ready && combat != null && combat.CanSurvivorAct && !player.IsRestrained
         && !player.MovementLocked && !State.Escaped;
-    public bool IsObservedSurvivor => player != null && (player.GetComponent<SurvivorInput>().enabled || ReplacementTarget!=null);
+    public bool IsObservedSurvivor => player != null && (OnlineAuthority || PresentationReplica && OnlineSessionController.Instance?.Snapshot?.seat==OnlineSessionController.Instance?.Snapshot?.survivor || player.GetComponent<SurvivorInput>().enabled || ReplacementTarget!=null);
     public MansionPuzzleState.Item Selected { get; private set; }
     public const float HealingDuration = 5f;
     public HealingPickupDefinition HealingDefinition { get; private set; }
     public bool IsHealing { get; private set; }
-    public float HealingFraction => IsHealing ? Mathf.Clamp01((float)(Time.timeAsDouble-healingStarted)/HealingDuration) : 0;
-    public string HealingMessage => Time.timeAsDouble < healingMessageUntil ? healingMessage : "";
+    public float HealingFraction => PresentationReplica?remoteHealing:IsHealing ? Mathf.Clamp01((float)(Time.timeAsDouble-healingStarted)/HealingDuration) : 0;
+    public string HealingMessage => PresentationReplica?remoteHealingMessage:Time.timeAsDouble < healingMessageUntil ? healingMessage : "";
     private double healingStarted, healingMessageUntil;
     private string healingMessage = "";
     private AudioSource healingAudio;
     private SurvivorInteractor interactor;
     private bool CanUseHealing => Allowed && IsObservedSurvivor && Selected == MansionPuzzleState.Item.Healing
         && State.Has(MansionPuzzleState.Item.Healing) && CodeTarget == null && ReplacementTarget == null
-        && player.GetComponent<SurvivorInput>().enabled
+        && (OnlineAuthority || player.GetComponent<SurvivorInput>().enabled)
         && !(player.GetComponent<SurvivorAbilities>()?.Presenting ?? false);
     public bool TryBeginHealing()
     {
+        if(Forward("heal"))return true;
         if (IsHealing || !CanUseHealing) return false;
         if (!combat.State.NeedsHealing) { HealingNotice("No necesitas curarte"); return false; }
         IsHealing = true; healingStarted = Time.timeAsDouble;
@@ -60,6 +69,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     { Notice = healingMessage = text; healingMessageUntil = Time.timeAsDouble + 4; }
     public void CancelHealing()
     {
+        if(Forward("cancel-heal"))return;
         if (!IsHealing) return;
         IsHealing = false; if (healingAudio != null) healingAudio.Stop();
         HealingNotice("Curación interrumpida");
@@ -79,22 +89,24 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
         }
         else CancelHealing();
     }
-    private void OnDisable() => CancelHealing();
+    private void OnDisable() => CancelAuthorityHealing();
     private Vector3 previousExitPosition;
     private bool trackingExit;
     private bool restoreInput;
     private bool replacementRestoreInput;
     public MansionPuzzleTarget ReplacementTarget { get; private set; }
     public MansionPuzzleTarget[] Pickups => (MansionPuzzleTarget[])pickups.Clone();
-    public void SelectSlot(int index) { var item = State?.Slot(index); if(item.HasValue) Selected=item.Value; }
+    public void SelectSlot(int index) { if(Forward("slot",index))return;var item = State?.Slot(index); if(item.HasValue) Selected=item.Value; }
     public void CancelReplacement()
     {
+        if(Forward("cancel-replace"))return;
         ReplacementTarget=null;
         if(replacementRestoreInput && combat.CanSurvivorAct && isActiveAndEnabled)player.GetComponent<SurvivorInput>().enabled=true;
         replacementRestoreInput=false;
     }
     public bool ConfirmReplacement(int index)
     {
+        if(Forward("replace",index))return true;
         var incoming=ReplacementTarget;
         var outgoing=State?.Slot(index);
         if(incoming==null || !outgoing.HasValue || !Allowed || !incoming.gameObject.activeInHierarchy || !Reach(incoming)) { CancelReplacement(); return false; }
@@ -148,10 +160,11 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     private void OnDestroy()
     {
         if(combat!=null)combat.HitReceived -= CancelHealing;
+        if(combat!=null)combat.HitReceived -= CancelAuthorityHealing;
         if (interactor == null) return;
         interactor.PickupRequested -= Pickup; interactor.InteractionRequested -= Interact; interactor.SelectionRequested -= Select;
     }
-    public bool Initialize(string previousLayout, string previousCode = "")
+    public bool Initialize(string previousLayout, string previousCode = "", MansionWalkability connectivity = null)
     {
         if (Ready) return true;
         Physics.SyncTransforms();
@@ -175,7 +188,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
         if (points == null || points.Length < 8 || points.Any(p => p == null || !p.IsValid()))
             return Fail("Puntos sin soporte o espacio válido: revisa los Gizmos rojos");
         if (points.GroupBy(p=>p.room).Count()<expectedRoomCount || points.GroupBy(p=>p.room).Any(g=>g.Count()<2)) return Fail("Cada habitación necesita dos puntos");
-        var walk = new MansionWalkability(player.GetComponent<Rigidbody>().position - Vector3.up, navigationBounds);
+        var walk = connectivity ?? new MansionWalkability(player.GetComponent<Rigidbody>().position - Vector3.up, navigationBounds);
         var unreachable = points.Where(p => !walk.CanReach(p.approach.position))
             .Select(p => p.room + "/" + p.name + " " + p.approach.position.ToString("F3"))
             .Concat(mechanisms.Where(m => m.approach == null || !walk.CanReach(m.approach.position)).Select(m => m.label))
@@ -250,6 +263,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     }
     public bool TryUse(MansionPuzzleTarget target)
     {
+        if(target!=null && Forward("use",TargetId(target)))return true;
         if(IsHealing || !Allowed || !IsObservedSurvivor || CodeTarget!=null || ReplacementTarget!=null || target==null || !target.gameObject.activeInHierarchy || !Reach(target)
             || (!mechanisms.Contains(target) && !pickups.Contains(target))) return false;
         bool success=false;
@@ -353,6 +367,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     }
     public bool SubmitCode(string digits)
     {
+        if(Forward("code",0,digits))return true;
         if(CodeTarget==null || !Allowed || !Reach(CodeTarget)) { CloseCode(); return false; }
         bool result=State.SubmitCode(CodeTarget.index, digits); Notice=result?"Código aceptado en esta salida":"Código incorrecto";
         CodeTarget.GetComponent<MansionKeypadAudio>()?.Result(result);
@@ -360,6 +375,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     }
     public void CloseCode()
     {
+        if(Forward("close-code"))return;
         CodeTarget=null;
         var session=GetComponentInParent<LocalSeriesSession>();
         // Session authority is outside the round root; never re-enable an opponent or a finished-round input.
@@ -370,10 +386,89 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     }
     private void Update()
     {
-        UpdateHealing();
-        CheckExitCrossing();
-        if(ReplacementTarget!=null && (!Allowed || !Reach(ReplacementTarget)))CancelReplacement();
-        if(CodeTarget!=null && (!Allowed || !Reach(CodeTarget)))CloseCode();
-        if(CodeTarget==null && restoreInput && combat.CanSurvivorAct)CloseCode();
+        if(PresentationReplica)return;
+        // Host-driven cancellation is not an input request from the Host's own role.
+        // In particular, releasing a remote healing hold must interrupt immediately.
+        bool was=executingOnline;if(OnlineAuthority)executingOnline=true;
+        try
+        {
+            UpdateHealing();CheckExitCrossing();
+            if(ReplacementTarget!=null && (!Allowed || !Reach(ReplacementTarget)))CancelReplacement();
+            if(CodeTarget!=null && (!Allowed || !Reach(CodeTarget)))CloseCode();
+            if(CodeTarget==null && restoreInput && combat.CanSurvivorAct)CloseCode();
+        }
+        finally {executingOnline=was;}
+    }
+    public int TargetId(MansionPuzzleTarget target) => target==null?-1:target.kind==MansionPuzzleTarget.Kind.Pickup?100+(int)target.item:Array.IndexOf(mechanisms,target);
+    public MansionPuzzleTarget Target(int id) => id>=100?pickups.FirstOrDefault(p=>(int)p.item==id-100):id>=0&&id<mechanisms.Length?mechanisms[id]:null;
+    public void BindOnline(LocalCombat authority,LocalPlayerMovement actor,bool replica)
+    {
+        if(combat!=null)combat.HitReceived-=CancelHealing;
+        if(combat!=null)combat.HitReceived-=CancelAuthorityHealing;
+        if(interactor!=null){interactor.PickupRequested-=Pickup;interactor.InteractionRequested-=Interact;interactor.SelectionRequested-=Select;}
+        interactor=null;combat=authority;player=actor;OnlineAuthority=!replica;PresentationReplica=replica;
+        if(!replica)combat.HitReceived+=CancelAuthorityHealing;
+        enabled=true;
+    }
+    public bool ExecuteOnline(string action,int value,string text)
+    {
+        if(!OnlineAuthority)return false;
+        // Match SurvivorInteractor: while aiming, LMB fires and inventory interaction
+        // is unavailable. Validate on the Host, not only in the local device sampler.
+        if(player.GetComponent<SurvivorAbilities>().Aiming && action!="close-code" && action!="cancel-replace" && action!="cancel-heal")return false;
+        executingOnline=true;
+        try
+        {
+            switch(action)
+            {
+                case "use":return TryUse(Target(value));
+                case "pickup":Pickup();return true;
+                case "interact":Interact();return true;
+                case "slot":if(Allowed && value>=0 && value<3)SelectSlot(value);return true;
+                case "cycle":if(Allowed)Select(value);return true;
+                case "replace":return ConfirmReplacement(value);
+                case "cancel-replace":CancelReplacement();return true;
+                case "code":return text!=null&&text.Length==4&&SubmitCode(text);
+                case "close-code":CloseCode();return true;
+                case "heal":return TryBeginHealing();
+                case "cancel-heal":CancelHealing();return true;
+                default:return false;
+            }
+        }
+        finally {executingOnline=false;}
+    }
+    public void PrepareReplica(string code)
+    {
+        if(Ready)return;
+        HealingDefinition=Resources.Load<HealingPickupDefinition>("HealingPickup");State=new MansionPuzzleState(code);
+        var list=mechanisms.Where(m=>m.kind==MansionPuzzleTarget.Kind.Safe).Select(m=>m.content.GetComponent<MansionPuzzleTarget>()).ToList();
+        foreach(var item in new[]{MansionPuzzleState.Item.Key1,MansionPuzzleState.Item.Hammer,MansionPuzzleState.Item.Fuse,MansionPuzzleState.Item.CodeNote,MansionPuzzleState.Item.Healing})
+        {
+            var target=Instantiate(pickupTemplate,transform);target.name=Name(item);target.item=item;target.label=target.name;
+            var visual=Instantiate(item==MansionPuzzleState.Item.Healing?HealingDefinition.visual:itemVisuals[(int)item],target.transform);visual.SetActive(true);
+            target.gameObject.SetActive(false);list.Add(target);
+        }
+        pickups=list.ToArray();Ready=true;
+    }
+    public void ReadPresentation(int bits,int route,int s0,int s1,int s2,int selected,int codeTarget,int replacement,float healing,string notice,string healingNotice)
+    {
+        if(!PresentationReplica || !Ready)return;
+        foreach(var target in mechanisms)
+        {
+            int i=target.index;
+            if(target.kind==MansionPuzzleTarget.Kind.Safe && (bits&(1<<(3+i)))!=0 && !State.SafeOpened(i))
+            {GameAudio.Play(GameSound.SafeDoor,target.Point);target.GetComponent<MansionSafePresentation>()?.Open();}
+            if(target.kind==MansionPuzzleTarget.Kind.CodeLock && (bits&(1<<(7+i)))!=0 && !State.CodeAccepted(i))target.GetComponent<MansionKeypadAudio>()?.Result(true);
+            if(target.kind==MansionPuzzleTarget.Kind.Boards && (bits&(1<<(5+i)))!=0 && !State.BoardBroken(i))
+            {GameAudio.Play(GameSound.Boards,target.Point);StartCoroutine(BoardReaction(target.blockers));foreach(var b in target.blockers)b.SetActive(false);}
+            if(target.kind==MansionPuzzleTarget.Kind.Door && (bits&(1<<(9+i)))!=0 && !State.DoorOpened(i))
+            {GameAudio.Play(GameSound.Door,target.Point);foreach(var b in target.blockers)b.SetActive(false);}
+            if(target.kind==MansionPuzzleTarget.Kind.Generator && (bits&1)!=0 && !State.Powered)
+            {var fuse=Instantiate(itemVisuals[(int)MansionPuzzleState.Item.Fuse],target.transform);fuse.name="Installed industrial fuse";fuse.transform.position=target.Point;fuse.SetActive(true);}
+        }
+        if(healing>0&&!IsHealing)GameAudio.Play(GameSound.Healing,player.transform.position,player.transform);
+        if(healing<=0&&IsHealing)GameAudio.Stop(GameSound.Healing,player.transform);
+        State.ReadPresentation(bits,route,s0,s1,s2);Selected=(MansionPuzzleState.Item)selected;
+        CodeTarget=Target(codeTarget);ReplacementTarget=Target(replacement);IsHealing=healing>0;remoteHealing=healing;Notice=notice;remoteHealingMessage=healingNotice;
     }
 }

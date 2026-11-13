@@ -50,7 +50,7 @@ public sealed class OnlinePreparationState
         if (Current != Stage.Countdown || now < StartsAt) return false;
         MoveTo(Stage.Prepared); return true;
     }
-    // Reserved for the future authoritative round adapter; never exposed as a client command.
+    // Called only by the authoritative round adapter after both continuation votes.
     public bool PrepareFollowingRound(Func<int> draw)
     {
         if (Series.Current != SeriesState.Phase.RoundResult) return false;
@@ -60,6 +60,13 @@ public sealed class OnlinePreparationState
         else if (Series.Current == SeriesState.Phase.PreparingDecider) Series.AssignRoles(draw());
         Array.Clear(acknowledged, 0, 2); Array.Clear(ready, 0, 2);
         profiles[0] = profiles[1] = -1; MoveTo(Stage.Ceremony); return true;
+    }
+    public bool PrepareNewSeries(Func<int> draw)
+    {
+        if(!Series.Restart())return false;
+        Series.Begin();Series.AssignRoles(draw());
+        Array.Clear(acknowledged,0,2);Array.Clear(ready,0,2);profiles[0]=profiles[1]=-1;
+        MoveTo(Stage.Ceremony);return true;
     }
     private bool Valid(int seat, int epoch) => seat >= 1 && seat <= 2 && epoch == Epoch && Connected(1) && Connected(2);
     private void MoveTo(Stage stage) { Current = stage; Epoch++; }

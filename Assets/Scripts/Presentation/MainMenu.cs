@@ -53,12 +53,12 @@ public sealed class MainMenu : MonoBehaviour
             rivet.rectTransform.localRotation = Quaternion.Euler(0,0,45);
             rivet.raycastTarget = false;
         }
-        Label(main.transform,"SERIE LOCAL", 13, Gold, new Vector2(0,108),new Vector2(210,22));
+        Label(main.transform,"PARTIDA ONLINE", 13, Gold, new Vector2(0,108),new Vector2(210,22));
         string[] labels = { "Jugar", "Opciones", "Salir" };
-        Action[] actions = { Play, Options, ConfirmExit };
+        Action[] actions = { PlayOnline, Options, ConfirmExit };
         for(int i=0;i<3;i++)
             buttons[i] = SpriteButton(main.transform,labels[i],normal[i],hover[i],54-i*62,actions[i]);
-        buttons[3] = TextButton(main.transform,"Multijugador",new Vector2(0,174),()=>OnlineSessionController.Open());
+        buttons[3] = TextButton(main.transform,"Modo entrenamiento",new Vector2(0,174),Play);
         Wire(buttons);
         events.firstSelectedGameObject = buttons[0].gameObject;
         events.SetSelectedGameObject(buttons[0].gameObject);
@@ -83,6 +83,8 @@ public sealed class MainMenu : MonoBehaviour
         events.SetSelectedGameObject(list[next].gameObject);
     }
 
+    private void PlayOnline()
+    { if(modal==null && !loading)OnlineSessionController.Open(); }
     private void Play()
     {
         if (modal != null || loading || OnlineSessionController.Instance != null && OnlineSessionController.Instance.Runner != null) return;

@@ -8,6 +8,7 @@ public sealed class LocalCombat : MonoBehaviour
     public Vector3 LastImpactPoint {get;private set;}
     public Vector3 LastImpactNormal {get;private set;}
     public bool HoldAfterCapture { get; set; }
+    public bool PresentationReplica {get;set;}
     public void PresentRemoteHit() { if(!enabled)HitReceived?.Invoke(); }
     public void BindOnline(Transform opponent) { monster=opponent;survivor=GetComponent<Rigidbody>();movement=GetComponent<LocalPlayerMovement>();_spawnPosition=survivor.position;_spawnRotation=survivor.rotation; }
     [SerializeField] private Transform monster;
@@ -19,7 +20,7 @@ public sealed class LocalCombat : MonoBehaviour
     public LocalMonsterStatus MonsterStatus => monster != null ? monster.GetComponent<LocalMonsterStatus>() : null;
     public bool PlacementBlocked { get; private set; }
     public System.Func<bool> DayRespawn { get; set; }
-    public bool CanSurvivorAct => enabled && !PlacementBlocked && State != null && State.CanAct;
+    public bool CanSurvivorAct => (enabled || PresentationReplica) && !PlacementBlocked && State != null && State.CanAct;
     public void BindMonster(Transform target) => monster = target;
     private Vector3 _spawnPosition;
     private Quaternion _spawnRotation;

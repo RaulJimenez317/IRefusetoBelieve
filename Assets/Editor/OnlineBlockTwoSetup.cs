@@ -51,6 +51,17 @@ public static class OnlineBlockTwoSetup
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<NetworkObject>();
             if(i<4){actors[i]=prefab;ids[i]=AssetDatabase.AssetPathToGUID(path);}else{catalog.trap=prefab;catalog.trapGuid=AssetDatabase.AssetPathToGUID(path);}
         }
+        const string roundPath=folder+"/OnlineRound.prefab";
+        if(AssetDatabase.LoadAssetAtPath<GameObject>(roundPath)==null)
+        {
+            var preview=UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            var root=new GameObject("Online round authority");UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root,preview);
+            root.AddComponent<NetworkObject>();root.AddComponent<OnlineRound>();
+            new Fusion.Editor.NetworkObjectBakerEditTime().Bake(root);PrefabUtility.SaveAsPrefabAsset(root,roundPath);UnityEngine.Object.DestroyImmediate(root);
+            UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(preview);
+            AssetDatabase.SetLabels(AssetDatabase.LoadAssetAtPath<GameObject>(roundPath),new[]{"FusionPrefab"});
+        }
+        catalog.round=AssetDatabase.LoadAssetAtPath<GameObject>(roundPath).GetComponent<NetworkObject>();catalog.roundGuid=AssetDatabase.AssetPathToGUID(roundPath);
         catalog.actors=actors;catalog.actorGuids=ids;EditorUtility.SetDirty(catalog);AssetDatabase.SaveAssets();AssetDatabase.Refresh();
     }
     [MenuItem("Tools/Online/5 Build Network Combat Player")]

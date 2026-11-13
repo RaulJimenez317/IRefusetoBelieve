@@ -28,6 +28,7 @@ public sealed class OnlineActor : NetworkBehaviour
     [Networked] public float StunRemaining {get;set;}
     [Networked] public int ActiveTraps {get;set;}
     [Networked] public int SelectedZone {get;set;}
+    [Networked] public int PendingZone {get;set;}
     [Networked] public float EscapeProgress {get;set;}
     [Networked] public NetworkObject TrapObject {get;set;}
     [Networked] public Vector3 Placement {get;set;}
@@ -46,6 +47,7 @@ public sealed class OnlineActor : NetworkBehaviour
     private double receivedAt;
     private bool previousPortal;
     private bool fireEdge;
+    private bool pickupEdge;private int cycleEdge;
     private NetworkObject previousTrapObject;
     public override void Spawned()
     {
@@ -56,7 +58,7 @@ public sealed class OnlineActor : NetworkBehaviour
         if(si!=null){si.enabled=false;si.ExternalControl=Controls;}
         if(mi!=null){mi.enabled=false;mi.ExternalControl=Controls;}
         foreach(var component in GetComponents<MonoBehaviour>())
-            if(component is SurvivorAbilityHUD || component is MonsterHUD || component is TrapEscapeHUD || component is CombatHUD || component is ExplorationHUD)component.enabled=false;
+            if(component is SurvivorAbilityHUD || component is MonsterHUD || component is CombatHUD || component is ExplorationHUD)component.enabled=false;
         if(!IsMonster)restraint=GetComponent<SurvivorRestraint>();
         if(!HasStateAuthority)
         {
@@ -100,11 +102,16 @@ public sealed class OnlineActor : NetworkBehaviour
             Controls.Ability|=pressed.IsSet(OnlineButton.Ability);Controls.Attack|=pressed.IsSet(OnlineButton.Attack);
             Controls.Portal|=pressed.IsSet(OnlineButton.Portal);Controls.Trap|=pressed.IsSet(OnlineButton.Trap);
             fireEdge|=pressed.IsSet(OnlineButton.Hold);Controls.Zone=input.Zone>=0&&input.Zone<4?input.Zone:-1;
+            pickupEdge|=pressed.IsSet(OnlineButton.Pickup);
+            if(pressed.IsSet(OnlineButton.NextItem))cycleEdge=1;else if(pressed.IsSet(OnlineButton.PreviousItem))cycleEdge=-1;
             if(survivorAbility!=null && (input.AimOrigin-body.worldCenterOfMass).sqrMagnitude<36)
                 survivorAbility.RequestedAim=new Ray(input.AimOrigin,input.AimDirection.normalized);
         }
         if(Time.unscaledTimeAsDouble-receivedAt>.25)
         {Controls.Move=Vector2.zero;Controls.Held=Controls.Sprint=Controls.Crouch=false;Controls.Ability=Controls.Attack=Controls.Portal=Controls.Trap=false;PreviousButtons=default;}
+        var puzzles=OnlineRound.Instance?.World;
+        if(!IsMonster && puzzles!=null && (puzzles.CodeTarget!=null||puzzles.ReplacementTarget!=null))
+        {Controls.Move=Vector2.zero;Controls.Held=Controls.Sprint=Controls.Ability=false;fireEdge=pickupEdge=false;cycleEdge=0;}
         CaptureState();
     }
     private static bool Valid(OnlineInput input)
@@ -116,7 +123,10 @@ public sealed class OnlineActor : NetworkBehaviour
     private void Update()
     {
         if(Object==null || !Object.IsValid || !HasStateAuthority)return;
-        if(fireEdge){fireEdge=false;if(survivorAbility!=null&&survivorAbility.Aiming)survivorAbility.TryFire();}
+        var puzzles=OnlineRound.Instance?.World;
+        if(fireEdge){fireEdge=false;if(survivorAbility!=null&&survivorAbility.Aiming)survivorAbility.TryFire();else if(!IsMonster&&restraint!=null&&!restraint.IsTrapped)puzzles?.ExecuteOnline("interact",0,"");}
+        if(pickupEdge){pickupEdge=false;if(!IsMonster)puzzles?.ExecuteOnline("pickup",0,"");}
+        if(cycleEdge!=0){int direction=cycleEdge;cycleEdge=0;if(!IsMonster)puzzles?.ExecuteOnline("cycle",direction,"");}
         if(monsterAbility!=null)
         {
             bool portal=monsterAbility.IsPortalCasting;
@@ -138,7 +148,7 @@ public sealed class OnlineActor : NetworkBehaviour
         if(monsterAbility!=null)
         {
             Cooldown=monsterAbility.PortalRemaining;TrapCooldown=monsterAbility.TrapRemaining;ActiveTraps=monsterAbility.ActiveTraps;
-            SelectedZone=monsterAbility.SelectedZone;StunRemaining=GetComponent<LocalMonsterStatus>().Remaining;
+            SelectedZone=monsterAbility.SelectedZone;PendingZone=monsterAbility.PendingPortalZone;StunRemaining=GetComponent<LocalMonsterStatus>().Remaining;
             Placement=monsterAbility.TrapPlacementPosition;PlacementRotation=monsterAbility.TrapPlacementRotation;PlacementFraction=monsterAbility.TrapPlacementFraction;
             Message=monsterAbility.PlacementFailureMessage;
         }
@@ -167,7 +177,8 @@ public sealed class OnlineActor : NetworkBehaviour
             animator.SetLayerWeight(1,ExtraWeight);
             restraint.PresentRemote(TrapObject!=null?TrapObject.GetComponent<BearTrap>():null,EscapeProgress,Flag(10));
         }
-        else {monsterAbility.RemotePortal=Flag(8);monsterAbility.RemotePlacing=Flag(9);monsterAbility.RemotePlacementPosition=Placement;monsterAbility.RemotePlacementRotation=PlacementRotation;monsterAbility.RemotePlacementFraction=PlacementFraction;}
+        else {monsterAbility.RemotePortal=Flag(8);monsterAbility.RemotePlacing=Flag(9);monsterAbility.RemotePlacementPosition=Placement;monsterAbility.RemotePlacementRotation=PlacementRotation;monsterAbility.RemotePlacementFraction=PlacementFraction;
+            monsterAbility.RemotePortalRemaining=Cooldown;monsterAbility.RemoteTrapRemaining=TrapCooldown;monsterAbility.RemoteZone=SelectedZone;monsterAbility.RemotePendingZone=PendingZone;monsterAbility.RemoteTrapCount=ActiveTraps;monsterAbility.RemoteNotice=Message.ToString();}
         ApplyLayer(0,BaseState,BaseTime,BaseDuration);if(animator.layerCount>1)ApplyLayer(1,ExtraState,ExtraTime,ExtraDuration);
         var pose=GetComponent<TrapCharacterPresentation>();if(pose!=null)pose.RemoteInterrupted=Flag(5)||Flag(7)||(!IsMonster&&Flag(4));
         var audio=GetComponent<CharacterAudio>();if(audio!=null){audio.ReplicatedMotion=true;audio.ReplicatedVelocity=Velocity;audio.ReplicatedRunning=Flag(0);audio.ReplicatedCanStep=Flag(11);}
@@ -184,6 +195,7 @@ public sealed class OnlineActor : NetworkBehaviour
     private void Shot()=>RPC_Effect(survivorAbility.LastShotHitMonster?6:3,body.worldCenterOfMass,survivorAbility.LastShotNormal,survivorAbility.LastShotEnd);
     private void TrapReleased(Vector3 point){if(Object!=null&&Object.IsValid&&Runner.IsRunning)RPC_Effect(7,point,Vector3.up,Vector3.zero);}
     private void Parry()=>RPC_Effect(5,body.worldCenterOfMass,Vector3.up,Vector3.zero);
+    public void BroadcastOccasionalSound(){if(HasStateAuthority)RPC_Effect(8,body.worldCenterOfMass,Vector3.up,Vector3.zero);}
     [Rpc(RpcSources.StateAuthority,RpcTargets.All)]
     private void RPC_Effect(int kind,Vector3 point,Vector3 normal,Vector3 end)
     {
@@ -202,6 +214,7 @@ public sealed class OnlineActor : NetworkBehaviour
             case 4: GameAudio.Play(GameSound.Portal,point);break;
             case 5: survivorAbility.PresentRemoteParry();break;
             case 7: GameAudio.Play(GameSound.TrapPlace,point);break;
+            case 8: GameAudio.Play(GameSound.MonsterOccasional,point,transform);break;
         }
     }
 }

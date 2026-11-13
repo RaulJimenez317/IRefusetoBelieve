@@ -13,6 +13,7 @@ public sealed class RoundDaySpawns : MonoBehaviour
     private Quaternion monsterRotation;
     private Transform previous;
     private Transform[] preparedPoints;
+    public MansionWalkability Connectivity {get;private set;}
     public string Notice { get; private set; } = "";
     public bool Prepare(LocalCombat roundCombat,LocalPlayerMovement actor,MonsterMotor opponent)
     {
@@ -32,6 +33,7 @@ public sealed class RoundDaySpawns : MonoBehaviour
         var capsule=survivor.GetComponent<CapsuleCollider>();
         var world=GetComponentInParent<MansionPuzzleWorld>();
         var walk=new MansionWalkability(monsterFloor,world!=null?world.navigationBounds:null);
+        Connectivity=walk;
         return survivorPoints.Where(t=>t!=null && t.position.y>3 && walk.CanReach(t.position)
             && MonsterDestination.TryPosition(t.position,capsule,out _)).ToArray();
     }

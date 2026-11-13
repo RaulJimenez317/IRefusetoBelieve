@@ -23,6 +23,11 @@ public sealed class LocalCombatState
     private double _protectedUntil;
     private double _resumeAt;
     private bool advanceDay;
+    public void ReadPresentation(int day,int hits,int captures,bool wounded,bool transitioning,Result winner,int presentedDay,double remaining,double now)
+    {
+        Day=day;HitsToday=hits;Captures=captures;Wounded=wounded;Transitioning=transitioning;Winner=winner;
+        advanceDay=presentedDay>day;_resumeAt=now+remaining;
+    }
     // Presentation uses this same authority deadline; no extra UI timer.
     public const double DayCardDuration = 3.0;
     public const double CapturePauseDuration = 1.2;

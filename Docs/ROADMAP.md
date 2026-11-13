@@ -5,7 +5,7 @@
 **Documento de referencia:** `GDD.md`  
 **Motor:** Unity `6000.5.6f1`  
 **Plataforma objetivo:** PC Windows  
-**Estado general:** Preparación inicial
+**Estado general:** Prototipo local e integración online Host Mode; validación humana en dos equipos pendiente
 
 ## Reglas de trabajo
 
@@ -29,7 +29,7 @@
 - [x] Documentar la dirección artística.
 - [x] Preparar `AGENTS.md`.
 - [x] Preparar las skills necesarias para las tareas del proyecto.
-- [ ] Evaluar Photon Fusion 2 y verificar compatibilidad antes de instalarlo.
+- [x] Verificar el SDK Photon Fusion 2.0.13 instalado y su funcionamiento con Unity 6000.5.6f1 mediante compilación y procesos independientes.
 - [x] Revisar las dependencias necesarias y posponer las que no se requieran todavía.
 
 **Criterio de aceptación:** la documentación está organizada, las decisiones pendientes están identificadas y no se han introducido cambios innecesarios en el proyecto.
@@ -48,13 +48,13 @@
 
 ## Etapa 2 — Conexión multijugador
 
-- [ ] Configurar la solución de red seleccionada.
-- [ ] Crear o unirse a una sala para dos jugadores.
-- [ ] Sincronizar el movimiento de ambos jugadores.
-- [ ] Asignar los roles de superviviente y monstruo.
-- [ ] Definir qué lógica controla la autoridad de red.
-- [ ] Probar la conexión desde dos clientes.
-- [ ] Registrar los errores de conexión y sincronización.
+- [x] Configurar la solución de red seleccionada.
+- [x] Crear o unirse a una sala para dos jugadores.
+- [x] Sincronizar el movimiento de ambos jugadores.
+- [x] Asignar los roles de superviviente y monstruo.
+- [x] Definir qué lógica controla la autoridad de red.
+- [x] Probar la conexión desde dos clientes.
+- [x] Registrar los errores de conexión y sincronización.
 
 **Criterio de aceptación:** dos clientes pueden compartir una sesión y observar los movimientos y roles correctos.
 
@@ -477,3 +477,19 @@ Detalle y límites: Docs/Networking/FusionBlock1.md. Evidencias: Logs/OnlineBloc
 - [ ] Fases 5/6: inventario, acertijos, días, escape y serie completa online. No iniciadas; la captura es el límite explícito de este bloque.
 
 Evidencias y limitaciones: Docs/Networking/FusionBlock2.md. Las comprobaciones de red usan ejecutables reales conectados a Photon y dispositivos/intenciones automatizados. No equivalen a una partida humana completa ni a pruebas en dos equipos físicos.
+
+
+### Continuidad online integral — 12/11/2026
+
+- [x] Convertir Jugar en entrada a crear/unirse y conservar Modo entrenamiento, sin alterar recursos del menú.
+- [x] Integrar inventario de tres espacios, reemplazo seguro, objetos físicos persistentes, las dos cajas, curación, generador, nota y códigos mediante autoridad del Host.
+- [x] Conservar los 52 soportes, los 11 mecanismos y el progreso independiente de las dos salidas, compartiendo solamente su energía.
+- [x] Reutilizar los días y los spawns dedicados; conservar inventario y mundo entre días, sin Día 4.
+- [x] Conectar escape/captura, resultados por propietario, confirmaciones de ambos participantes, intercambio, decisiva y nueva serie a la misma instancia de SeriesState.
+- [x] Reutilizar los HUD completos y el menú sin pausa; evitar modales del superviviente en el monstruo y controles de preparación sobre el marcador.
+- [x] Comprobar series completas con procesos Photon independientes, Host en ambos roles y perfiles adversos; conservar pruebas de regresión local y del acceso de entrenamiento.
+- [ ] Jugar una serie humana completa en dos ordenadores físicos y redes diferentes; aprobar respuesta, navegación real, sonidos y legibilidad.
+- [ ] Decidir con esa prueba si la respuesta sin predicción resulta suficiente para persecuciones competitivas a RTT alto.
+- [ ] Reconexión y migración de Host (no implementadas; la desconexión cierra la sesión sin inventar victorias).
+
+Evidencias, métricas y límites: Docs/Networking/FusionFullGame.md y Logs/OnlineFullGame. Las pruebas automáticas usan fixtures que reposicionan actores; no se presentan como un recorrido humano de la mansión ni como una garantía de ausencia de lag.

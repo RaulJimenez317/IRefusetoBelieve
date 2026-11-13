@@ -592,3 +592,20 @@ OnlineDiagnostics separa RTT, variación de RTT, eco de entrada, tiempo de frame
 Se comprobaron procesos independientes con los tres perfiles, Host en ambos roles, clips reales y huesos, combate contra pared, ausencia de sangre en fallos, impacto único, parry, evasión, pistola, portales, trampas, liberación y captura. También una ejecución Windows con renderizado y cámaras propias. Quedan pruebas humanas en dos ordenadores/redes y evaluación competitiva de la respuesta sin predicción. Informes, métricas, archivos y límites: Docs/Networking/FusionBlock2.md y Logs/OnlineBlock2.
 
 El bloque se detiene en la captura mediante HoldAfterCapture: no implementa inventario, acertijos, curación por objeto, continuación de días, escape, resultados ni reinicio completo de serie online. Esas funciones corresponden a las fases 5/6. No se instala un addon de física ni se implementa migración de Host o reconexión.
+
+
+## Continuidad online integral — 12/11/2026
+
+Esta integración sustituye el límite histórico del bloque 2: la captura ya no retiene la partida indefinidamente y los acertijos dejan de permanecer desactivados online. Jugar abre el lobby Host/Client; Modo entrenamiento conserva la preparación y la partida offline, sin Runner.
+
+OnlineRound es el adaptador autoritativo de la ronda y reutiliza MansionPuzzleWorld, LocalCombatState y la misma Authority.Series de OnlineSessionController. Las propiedades Networked y NetworkArray publican inventario, siete objetos únicos, mecanismos, plazos de días, resultados y confirmaciones. Los métodos ReadPresentation solo reconstruyen modelos de lectura del Client; no ejecutan reglas ni sorteos. LocalSeriesSession permanece desactivado como coordinador online y ofrece sus referencias al HUD existente, sin crear otra serie.
+
+Las órdenes discretas se validan por emisor, rol, época, fase y límite de frecuencia. El Host reutiliza alcance, visibilidad, soporte, intercambio atómico y condiciones de escape originales. Apuntar con la pistola conserva la prioridad de interacción del modo local. Los rechazos de código tienen respuesta de presentación dirigida al propietario y los avisos de curación se replican desde el plazo original del Host.
+
+RoundDaySpawns y la validación inicial de acertijos comparten el mapa físico de MansionWalkability ya calculado desde el origen canónico. Se conservan las comprobaciones de los 52 soportes, los 11 accesos y las llegadas; no se cambia la mansión. Esto evita construir otro grafo desde una altura derivada del personaje recién colocado y elimina un escaneo redundante. Cada nuevo día sigue revalidando su llegada y publica el teletransporte de ambos actores.
+
+Los tres espacios, objetos soltados y mecanismos persisten entre los tres días. Las dos cajas consumen las llaves 1 y 2, la llave 3 se conserva y cada salida mantiene su propio código y desbloqueo; solamente la energía es compartida. Una victoria se registra una vez en SeriesState. Ambos participantes deben confirmar para pasar al resultado final o a la siguiente preparación. Se conservan el intercambio obligatorio, el sorteo decisivo y la instancia de la serie; la nueva ronda recrea únicamente su mundo y sus actores. El Client reintenta su aviso de llegada mientras espera los actores, sin duplicarlos si la carga adelanta a un snapshot de preparación.
+
+Se reutilizan MansionRoundUI, InGameMenu y TrapEscapeHUD. La presentación distingue propietarios, no abre el teclado o el inventario sobre la pantalla del monstruo y no intercambia sus cámaras. El control flotante de abandonar sala se reserva para preparación/resultados; durante el juego se usa Escape. Los sonidos y efectos de combate siguen procediendo de acciones confirmadas y el movimiento continuo sigue usando Fusion Input, sin RPC por fotograma ni predicción añadida.
+
+Detalle de archivos, pruebas y límites: [Networking/FusionFullGame.md](Networking/FusionFullGame.md). Las pruebas con ejecutables independientes no sustituyen una sesión humana en dos ordenadores. La respuesta autoritativa depende del RTT; no se garantiza ausencia de latencia, no se instala un addon de física y no se añade migración del Host ni reconexión.

@@ -14,6 +14,9 @@ public sealed class MansionRoundUI : MonoBehaviour
     public static MansionRoundUI Instance { get; private set; }
     public static bool OwnsPresentation => Instance!=null && Instance.Built && Instance.session!=null && Instance.session.Puzzles!=null && Instance.session.Puzzles.Ready && Instance.session.State.Current is SeriesState.Phase.Playing or SeriesState.Phase.RoundResult or SeriesState.Phase.FinalResult;
     public bool Built { get; private set; }
+    public bool InteractionModalVisible => modal!=null&&modal.gameObject.activeInHierarchy&&session.State.Current==SeriesState.Phase.Playing;
+    public string CodeFeedbackText=>codeText!=null?codeText.text:"";
+    public void PresentCodeFeedback(bool accepted){if(!accepted&&modalKey.StartsWith("code")&&codeText!=null)codeText.text="Código incorrecto";}
     private LocalSeriesSession session;
     private Canvas canvas;
     private RectTransform survivorRoot,monsterRoot,hud,modal;
@@ -39,6 +42,7 @@ public sealed class MansionRoundUI : MonoBehaviour
     private Image survivorIcon;
     private string modalKey="",digits="";
     private TMP_Text modalBody,codeText;
+    private TMP_Text onlineVotes;
     private int replaceSlot=-1,resultSeat,lastResultRound;
     private Button confirm;
     private static readonly Color Ivory=new Color32(216,204,176,255),Gold=new Color32(168,138,80,255),Danger=new Color32(166,64,74,255);
@@ -129,6 +133,7 @@ public sealed class MansionRoundUI : MonoBehaviour
         Edge(context.rectTransform,new Vector2(.5f,0),new Vector2(0,165));
         Edge(hud.Find("Alternar jugador").GetComponent<RectTransform>(),new Vector2(1,1),new Vector2(-117,-178));
         Edge(hud.Find("Esc · menú · F1 cursor").GetComponent<RectTransform>(),new Vector2(1,1),new Vector2(-117,-218));
+        if(OnlineRound.Instance!=null)hud.Find("Alternar jugador").gameObject.SetActive(false);
         Built=true;
         if(GetComponent<InGameMenu>()==null)gameObject.AddComponent<InGameMenu>();
     }
@@ -137,6 +142,12 @@ public sealed class MansionRoundUI : MonoBehaviour
     private void Update()
     {
         if(!Built)return;
+        // Network despawn and scene unload need not occur in the same render frame.
+        // Never fall back to the inactive training actors during that interval.
+        if(OnlineWorld.Instance!=null && (OnlineRound.Instance==null || !OnlineSessionController.Instance.GameplayRequested
+            || OnlineWorld.Instance.Monster==null || OnlineWorld.Instance.Survivor==null))
+        {canvas.enabled=false;return;}
+        canvas.enabled=true;
         var world=session.Puzzles;bool ready=world!=null && world.Ready;
         hud.gameObject.SetActive(ready && session.State.Current==SeriesState.Phase.Playing && !world.combat.State.Transitioning);
         dayGroup.gameObject.SetActive(ready && session.State.Current==SeriesState.Phase.Playing && world.combat.State.Transitioning);
@@ -154,7 +165,7 @@ public sealed class MansionRoundUI : MonoBehaviour
         objectiveTitle.text=survivor?"EL CAMINO DE SALIDA":"LA VIGILIA";
         progress.text=(survivor?Task(world.State.SafeOpened(0)&&world.State.SafeOpened(1),"Abrir las cajas fuertes")+"\n"+Task(world.State.Powered,"Restaurar la energía")
             :"Impide la huida.\nVigila las dos rutas.")+"\n"+Route(0)+"\n"+Route(1);
-        score.text=$"SERIE LOCAL · RONDA {session.State.Round}";
+        score.text=$"{(OnlineRound.Instance!=null?"ONLINE":"SERIE LOCAL")} · RONDA {session.State.Round}";
         for(int i=0;i<2;i++){scoreNames[i].text=PlayerName(i+1);scoreValues[i].text=session.State.Wins(i+1).ToString();}
         if(dayGroup.gameObject.activeSelf)
         {
@@ -179,8 +190,10 @@ public sealed class MansionRoundUI : MonoBehaviour
             healingFill.fillAmount=world.HealingFraction;healingPercent.text=Mathf.RoundToInt(world.HealingFraction*100)+"%";
             var ability=world.player.GetComponent<SurvivorAbilities>();var a=ability.State;
             survivorIcon.sprite=theme.abilities[(int)a.Ability];
-            double remaining=a.Remaining(Time.timeAsDouble);
-            skill.text=$"Q · {a.Ability switch { SurvivorAbilityState.Kind.Parry=>"Parry",SurvivorAbilityState.Kind.Dodge=>"Evasión",_=>"Pistola" }}\n{(!ability.Allowed?"No disponible":a.Ability==SurvivorAbilityState.Kind.Pistol && !a.UnlimitedAmmo && a.Ammo==0?"Sin munición":remaining>0?$"{remaining:0.0} s":"Disponible")}"+(a.Ability==SurvivorAbilityState.Kind.Pistol?" · ∞":"");
+            var network=OnlineRound.Instance!=null?world.player.GetComponent<OnlineActor>():null;
+            double remaining=network!=null?network.Cooldown:a.Remaining(Time.timeAsDouble);
+            bool abilityAllowed=network!=null?network.Flag(6)&&!network.Flag(5)&&network.TrapObject==null:ability.Allowed;
+            skill.text=$"Q · {a.Ability switch { SurvivorAbilityState.Kind.Parry=>"Parry",SurvivorAbilityState.Kind.Dodge=>"Evasión",_=>"Pistola" }}\n{(!abilityAllowed?"No disponible":a.Ability==SurvivorAbilityState.Kind.Pistol && !a.UnlimitedAmmo && a.Ammo==0?"Sin munición":remaining>0?$"{remaining:0.0} s":"Disponible")}"+(a.Ability==SurvivorAbilityState.Kind.Pistol?" · ∞":"");
 
             aimReticle.gameObject.SetActive(ability.Aiming);
             if(ability.Aiming)skill.text="Q · Guardar\n"+(remaining>0?$"{remaining:0.0} s":"Clic · Disparar")+" · ∞";
@@ -197,20 +210,28 @@ public sealed class MansionRoundUI : MonoBehaviour
         }
         else
         {
-            var actor=session.RoundInstance.GetComponentInChildren<MonsterMotor>();var abilities=actor.GetComponent<MonsterAbilities>();var stun=actor.GetComponent<LocalMonsterStatus>();
-            UpdatePortalDestinations(abilities,actor.CanAct);
+            var actor=OnlineRound.Instance!=null?OnlineWorld.Instance.Monster.GetComponent<MonsterMotor>():session.RoundInstance.GetComponentInChildren<MonsterMotor>();var abilities=actor.GetComponent<MonsterAbilities>();var stun=actor.GetComponent<LocalMonsterStatus>();
+            var network=OnlineRound.Instance!=null?actor.GetComponent<OnlineActor>():null;
+            bool canAct=network!=null?network.Flag(6)&&network.StunRemaining<=0:actor.CanAct;
+            UpdatePortalDestinations(abilities,canAct);
             monsterContext.text=abilities.PlacementFailureMessage;
-            monsterSkill.text=$"Q · Portal\n{(!actor.CanAct?"No disponible":Available(abilities.PortalRemaining))}";
-            trapSkill.text=$"F · Trampa\n{(!actor.CanAct?"No disponible":Available(abilities.TrapRemaining))}\n{abilities.ActiveTraps}/{abilities.TrapLimit} activas";
-            if(stun.IsStunned)monsterSkill.text=$"Aturdido\n{stun.Remaining:0.0} s";
+            monsterSkill.text=$"Q · Portal\n{(!canAct?"No disponible":Available(abilities.PortalRemaining))}";
+            trapSkill.text=$"F · Trampa\n{(!canAct?"No disponible":Available(abilities.TrapRemaining))}\n{abilities.ActiveTraps}/{abilities.TrapLimit} activas";
+            float stunTime=network!=null?network.StunRemaining:stun.Remaining;
+            if(stunTime>0)monsterSkill.text=$"Aturdido\n{stunTime:0.0} s";
             cooldowns[1].fillAmount=abilities.PortalFraction;cooldowns[2].fillAmount=abilities.TrapFraction;
         }
         if(session.State.Current==SeriesState.Phase.RoundResult && lastResultRound!=session.State.Round)
         { lastResultRound=session.State.Round;resultSeat=session.ObservedPlayer;modalKey=""; }
         string key=session.State.Current is SeriesState.Phase.RoundResult or SeriesState.Phase.FinalResult?"result-"+session.State.Current+"-"+resultSeat
-            :world.ReplacementTarget!=null?"replace-"+world.ReplacementTarget.GetEntityId():world.CodeTarget!=null?"code-"+world.CodeTarget.GetEntityId():"";
+            :!survivor?"":world.ReplacementTarget!=null?"replace-"+world.ReplacementTarget.GetEntityId():world.CodeTarget!=null?"code-"+world.CodeTarget.GetEntityId():"";
         if(key!=modalKey) { modalKey=key;BuildModal(world,key); }
         modal.gameObject.SetActive(key!="");
+        if(onlineVotes!=null&&OnlineRound.Instance!=null)
+        {
+            int votes=OnlineRound.Instance.ContinueVotes;
+            onlineVotes.text=$"Continuar · {PlayerName(1)}: {((votes&1)!=0?"listo":"pendiente")} · {PlayerName(2)}: {((votes&2)!=0?"listo":"pendiente")}";
+        }
         if(!InGameMenu.BlocksGameplay && key.StartsWith("code") && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)world.CloseCode();
         if(!InGameMenu.BlocksGameplay && key.StartsWith("replace") && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)world.CancelReplacement();
     }
@@ -224,7 +245,7 @@ public sealed class MansionRoundUI : MonoBehaviour
         MansionPuzzleState.Item.Fuse=>"Fusible\nInstálalo en el generador para dar energía a ambos teclados.",
         _=>"Nota con código\nCódigo: "+code+"\nÚsalo en cada teclado con energía."
     };
-    private string PlayerName(int seat)=>LocalStartFlow.Instance!=null?LocalStartFlow.Instance.PlayerName(seat):"Jugador "+seat;
+    private string PlayerName(int seat)=>OnlineRound.Instance!=null?(seat==1?OnlineSessionController.Instance.Snapshot.nameA:OnlineSessionController.Instance.Snapshot.nameB):LocalStartFlow.Instance!=null?LocalStartFlow.Instance.PlayerName(seat):"Jugador "+seat;
     private void BuildModal(MansionPuzzleWorld world,string key)
     {
         foreach(Transform child in modal) { child.gameObject.SetActive(false);Destroy(child.gameObject); }
@@ -254,8 +275,9 @@ public sealed class MansionRoundUI : MonoBehaviour
             var last=session.State.Results.Last();bool won=last.Winner==seat;var role=seat==last.SurvivorPlayer?SeriesState.Role.Survivor:SeriesState.Role.Monster;
             Art(modal,"Outcome artwork",theme.outcomes[OutcomeIndex(role,won)],new Vector2(0,100),new Vector2(760,190));
             Text(modal,$"{PlayerName(seat)} · {(role==SeriesState.Role.Monster?"Monstruo":"Superviviente")}\nRonda {last.Round} · ganó {PlayerName(last.Winner)}\nMarcador {session.State.Wins(1)} — {session.State.Wins(2)}"+(session.State.Current==SeriesState.Phase.FinalResult?$"\nGanador de la serie: {PlayerName(session.State.Winner)}":""),23,new Vector2(0,-40),new Vector2(760,130));
-            Action(modal,"Ver otro jugador",new Vector2(-170,-165),()=>{resultSeat=3-seat;modalKey="";});
-            Action(modal,session.State.Current==SeriesState.Phase.FinalResult?"NUEVA SERIE":"CONTINUAR",new Vector2(170,-165),()=>{confirm.interactable=false;if(LocalStartFlow.Instance!=null)LocalStartFlow.Instance.ContinueSeries(session);else if(session.State.Current==SeriesState.Phase.FinalResult)session.NewMatch();else session.Advance();modalKey="";},out confirm);
+            if(OnlineRound.Instance==null)Action(modal,"Ver otro jugador",new Vector2(-170,-165),()=>{resultSeat=3-seat;modalKey="";});
+            Action(modal,session.State.Current==SeriesState.Phase.FinalResult?"NUEVA SERIE":"CONTINUAR",new Vector2(170,-165),()=>{confirm.interactable=false;if(OnlineRound.Instance!=null)OnlineRound.Instance.Request("continue");else if(LocalStartFlow.Instance!=null)LocalStartFlow.Instance.ContinueSeries(session);else if(session.State.Current==SeriesState.Phase.FinalResult)session.NewMatch();else session.Advance();modalKey="";},out confirm);
+            if(OnlineRound.Instance!=null)onlineVotes=Text(modal,"",15,new Vector2(0,-235),new Vector2(780,40));
         }
         var first=modal.GetComponentsInChildren<Button>().FirstOrDefault(b=>b.interactable);if(first!=null)first.Select();
     }

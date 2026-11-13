@@ -18,6 +18,7 @@ public sealed class OnlineLobbyView : MonoBehaviour
     private bool waiting;
     private static readonly Color Ivory = new Color32(232,220,193,255), Gold = new Color32(168,138,80,255);
     public bool Visible => root != null && root.activeSelf;
+    public bool CancelBannerVisible => banner!=null&&banner.activeInHierarchy;
     public void Open() { EnsureBuilt(); waiting = false; root.SetActive(true); create.Select(); }
     public void ShowStatus() { EnsureBuilt(); bool wasVisible=Visible; waiting = true; root.SetActive(true); if(!wasVisible)leave.Select(); }
     public void Hide() { if (root != null) root.SetActive(false); }
@@ -64,7 +65,8 @@ public sealed class OnlineLobbyView : MonoBehaviour
     }
     private void Update()
     {
-        if(banner!=null)banner.SetActive(!Visible && session.Runner!=null && !session.Closing);
+        bool playing=session!=null&&session.GameplayRequested&&OnlineRound.Instance!=null&&OnlineRound.Instance.Series?.Current==SeriesState.Phase.Playing;
+        if(banner!=null)banner.SetActive(!Visible && session.Runner!=null && !session.Closing && !playing);
         if (!Visible) return;
         var snapshot = session.Snapshot;
         bool connected = session.Runner != null;
@@ -78,7 +80,7 @@ public sealed class OnlineLobbyView : MonoBehaviour
         status.text = snapshot?.stage == OnlinePreparationState.Stage.Countdown
             ? "Ambos listos · transición en " + Math.Max(0,Math.Ceiling(snapshot.startsAt-session.NetworkTime))
             : snapshot?.stage == OnlinePreparationState.Stage.Prepared
-                ? "Ambos jugadores preparados.\nLa entrada a la mansión se habilitará en el bloque de sincronización de personajes."
+                ? "Ambos jugadores preparados.\nCargando la mansión…"
                 : session.Notice;
         if (snapshot != null)
         {

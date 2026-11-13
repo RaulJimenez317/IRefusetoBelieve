@@ -32,6 +32,10 @@ public sealed class LocalSeriesSession : MonoBehaviour
     public MansionPuzzleWorld Puzzles { get; private set; }
     public GameObject RoundInstance => roundInstance;
     public string Notice { get; private set; } = "";
+    // Read-only facade for the existing HUD. This MonoBehaviour stays disabled online;
+    // OnlineRound owns updates and only the Host holds the real SeriesState instance.
+    public void BindOnlinePresentation(SeriesState state,LocalCombat roundCombat,MansionPuzzleWorld puzzles,GameObject root,int seat)
+    { State=state;combat=roundCombat;Puzzles=puzzles;roundInstance=root;ObservedPlayer=seat;enabled=false; }
     private void Awake()
     {
         if(OnlineSessionController.Instance!=null && OnlineSessionController.Instance.GameplayRequested)
@@ -51,6 +55,7 @@ public sealed class LocalSeriesSession : MonoBehaviour
     }
     public bool Advance()
     {
+        if(OnlineRound.Instance!=null)return OnlineRound.Instance.Request("continue");
         switch (State.Current)
         {
             case SeriesState.Phase.Start: return State.Begin();
@@ -126,6 +131,7 @@ public sealed class LocalSeriesSession : MonoBehaviour
     }
     public bool Observe(int player)
     {
+        if(OnlineRound.Instance!=null)return false;
         if ((player != 1 && player != 2) || State.Current != SeriesState.Phase.Playing) return false;
         ObservedPlayer = player; SetControl(true); return true;
     }
@@ -152,6 +158,7 @@ public sealed class LocalSeriesSession : MonoBehaviour
     }
     public bool NewMatch()
     {
+        if(OnlineRound.Instance!=null)return OnlineRound.Instance.Request("continue");
         if (!State.Restart()) return false;
         if (roundInstance != null) { roundInstance.SetActive(false); Destroy(roundInstance); }
         roundInstance = null; combat = null; survivor = null; monster = null; follow = null; Puzzles = null;

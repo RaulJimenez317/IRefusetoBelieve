@@ -21,6 +21,7 @@ public sealed class OnlinePreparationFlow : MonoBehaviour
         background.enabled=lobby.Visible || session.Runner!=null;
         var state=session.Snapshot;
         if (session.Closing || state==null) { shownEpoch=-1; return; }
+        if(session.LoadingPreparation)return;
         if(session.GameplayRequested){lobby.Hide();background.enabled=false;return;}
         if(state.stage==OnlinePreparationState.Stage.Prepared){session.BeginGameplay();if(session.GameplayRequested){lobby.Hide();background.enabled=false;return;}}
         if (loading) return;
@@ -38,12 +39,12 @@ public sealed class OnlinePreparationFlow : MonoBehaviour
     private IEnumerator Show(string scene,OnlinePreparationSnapshot state)
     {
         loading=true;lobby.Hide();
-        yield return SceneManager.LoadSceneAsync(scene);yield return null;
+        if(SceneManager.GetActiveScene().name!=scene)yield return SceneManager.LoadSceneAsync(scene);yield return null;
         if(session.Snapshot==null || session.Closing) {loading=false;yield break;}
         if(scene=="RoleAssignmentScene")
         {
             var view=FindAnyObjectByType<RoleAssignmentView>();view.SetPlayerNames(state.nameA,state.nameB);
-            view.PrepareLocal(state.survivor,0,session.AcknowledgeCeremony);
+            view.PrepareLocal(state.survivor,state.previousSurvivor,session.AcknowledgeCeremony);
         }
         else if(scene=="MonsterBriefingScene")FindAnyObjectByType<MonsterBriefingView>().PrepareOnline(state.LocalName,()=>session.ConfirmReady(),()=>{_ = session.Leave(true);});
         else FindAnyObjectByType<SurvivorSelectionView>().PrepareOnline(state.LocalName,i=>session.ConfirmReady(i));

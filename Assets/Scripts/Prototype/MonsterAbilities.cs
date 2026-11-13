@@ -14,6 +14,9 @@ public sealed class MonsterAbilities : MonoBehaviour
     public event System.Action Teleported;
     public System.Func<Vector3,Quaternion,Transform,BearTrap> TrapFactory { get; set; }
     public bool RemotePortal, RemotePlacing;
+    public float RemotePortalRemaining,RemoteTrapRemaining;
+    public int RemoteZone,RemotePendingZone,RemoteTrapCount;
+    public string RemoteNotice="";
     public float RemotePlacementFraction;
     public Vector3 RemotePlacementPosition;
     public Quaternion RemotePlacementRotation;
@@ -28,11 +31,12 @@ public sealed class MonsterAbilities : MonoBehaviour
     private Quaternion trapRotation;
     private double portalReady, trapReady, finishAt;
     private int pending; // 0 none, 1 portal, 2 placement
-    public int SelectedZone { get; private set; }
+    private int selectedZone;
+    public int SelectedZone {get=>!enabled?RemoteZone:selectedZone;private set=>selectedZone=value;}
     public string Notice { get; private set; } = "";
     private double placementFailureUntil;
     private string placementFailureMessage="";
-    public string PlacementFailureMessage => Time.timeAsDouble < placementFailureUntil ? placementFailureMessage : "";
+    public string PlacementFailureMessage => !enabled?RemoteNotice:Time.timeAsDouble < placementFailureUntil ? placementFailureMessage : "";
     private bool TrapFailure(string message)
     { Notice=placementFailureMessage=message;placementFailureUntil=Time.timeAsDouble+3.5;return false; }
     public bool IsTrapPlacing=>pending==2 || RemotePlacing;
@@ -40,12 +44,12 @@ public sealed class MonsterAbilities : MonoBehaviour
     public Quaternion TrapPlacementRotation=>!enabled?RemotePlacementRotation:trapRotation;
     public float TrapPlacementFraction=>!enabled?RemotePlacementFraction:pending==2?Mathf.Clamp01(1-(float)(finishAt-Time.timeAsDouble)/Mathf.Max(.01f,trapCastTime)):0;
     public bool IsPortalCasting => pending == 1 || RemotePortal;
-    public int PendingPortalZone => pendingDestination != null ? (int)pendingDestination.zone : -1;
+    public int PendingPortalZone => !enabled?RemotePendingZone:pendingDestination != null ? (int)pendingDestination.zone : -1;
     public bool IsBusy => pending != 0;
     public bool Allowed => isActiveAndEnabled && motor.CanAct && !GetComponent<MonsterAttack>().Presenting;
-    public float PortalRemaining => (float)System.Math.Max(0, portalReady - Time.timeAsDouble);
-    public float TrapRemaining => (float)System.Math.Max(0, trapReady - Time.timeAsDouble);
-    public int ActiveTraps { get { traps.RemoveAll(t => t == null || !t.Active); return traps.Count; } }
+    public float PortalRemaining => !enabled?RemotePortalRemaining:(float)System.Math.Max(0, portalReady - Time.timeAsDouble);
+    public float TrapRemaining => !enabled?RemoteTrapRemaining:(float)System.Math.Max(0, trapReady - Time.timeAsDouble);
+    public int ActiveTraps { get {if(!enabled)return RemoteTrapCount;traps.RemoveAll(t => t == null || !t.Active); return traps.Count; } }
     public int TrapLimit => maxActiveTraps;
     public float PortalFraction => portalCooldown>0?PortalRemaining/portalCooldown:0;
     public float TrapFraction => trapCooldown>0?TrapRemaining/trapCooldown:0;
