@@ -519,3 +519,29 @@ Informe: Docs/Networking/OnlineResponse.md. Vista del menú: Logs/OnlineResponse
 - [ ] Evaluar predicción/reconciliación como bloque independiente si la respuesta autoritativa sigue siendo insuficiente; no implementada en esta revisión.
 
 Evidencias y limitaciones: Docs/Networking/OnlineResponse.md, Logs/OnlineDefenseResponse. Se conservan los cambios previos del menú y del transporte.
+
+### Segundo mapa — estructura del cementerio — 13/11/2026
+
+- [x] Inspeccionar la escala de la mansión completa y los recursos del Cemetery Kit V1.25 sin modificar los originales.
+- [x] Crear CemeteryScene independiente: trece sectores, dos salidas opuestas, terrazas, puente, seis escaleras y cripta de doble acceso.
+- [x] Crear seis prefabs propios y arquitectura adicional; conservar originales y usar copias URP de los materiales antiguos.
+- [x] Incorporar cuatro pasos agachados y rutas de pie alternativas, con volúmenes de los dos personajes comprobados mediante MansionWalkability.
+- [x] Validar 249 condiciones de estructura/referencias/conectividad y generar cinco vistas, incluidas cámaras a baja altura.
+- [x] Ejecutar 155 comprobaciones en Play Mode con los motores Rigidbody existentes: ambas cápsulas recorren las once rutas de pie, el superviviente atraviesa los cuatro pasos bajos y el monstruo queda bloqueado por sus techos. Corrida final sin excepciones; no es una partida online o humana.
+- [ ] Aprobar la distribución mediante un recorrido humano y persecuciones con ambos roles; no equivale al recorrido automático.
+- [ ] Acabado artístico del cementerio: vegetación, variación de superficies, narrativa ambiental y perfil gráfico en build.
+- [ ] Distribución de objetos, once mecanismos reales y pruebas completas de las dos salidas con la cadena de acertijos existente.
+- [ ] Spawns por día y destinos de portal específicos; integrar selección/carga del mapa en el flujo local y Fusion sin duplicar SeriesState.
+
+Alcance actual: estructura y recorrido independiente. No se cambia el mapa cargado por las partidas actuales. Detalle y evidencias: Docs/Maps/CemeteryStructure.md, Logs/Cemetery.
+
+### Ambientación y balance de comienzo — 14/11/2026
+
+- [x] Conservar la ampliación manual guardada del cementerio, verificando 1.109 transforms originales sin cambios y 249 condiciones de estructura.
+- [x] Añadir paisaje exterior, cielo y niebla para ocultar el vacío desde terrazas, sin colliders o luces adicionales.
+- [x] Reducir 10 % la velocidad nominal del monstruo en el motor compartido: 3,6/5,4 m/s con las bases actuales.
+- [x] Imponer diez segundos a las cinco habilidades especiales tras cada tarjeta de día/ronda, con autoridad local/Host y HUD alimentado por los estados existentes.
+- [x] Verificar 350 controles locales de ronda y 55 de habilidades, combate y serie completa con dos ejecutables Photon; mantener recargas normales después de utilizar habilidades.
+- [ ] Validación humana de balance y horizonte en el mapa ampliado; repetir en dos equipos con la carpeta completa de la nueva build.
+
+La integración del cementerio en partidas continúa pendiente. Evidencias y decisiones autorizadas: Docs/Gameplay/DayStartBalance.md, Logs/DayStartBalance y Logs/CemeteryPolish.

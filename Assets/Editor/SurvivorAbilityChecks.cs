@@ -22,6 +22,7 @@ public static class SurvivorAbilityChecks
     private static Rigidbody body;
     private static LocalCombat combat;
     private static SurvivorAbilities ability;
+    private static bool initialCooldownBlocked;
     private static Transform monster;
     private static Vector3 start;
     static SurvivorAbilityChecks()
@@ -57,6 +58,7 @@ public static class SurvivorAbilityChecks
         player = UnityEngine.Object.FindAnyObjectByType<LocalPlayerMovement>().gameObject;
         combat = player.GetComponent<LocalCombat>(); body = player.GetComponent<Rigidbody>();
         ability = player.GetComponent<SurvivorAbilities>();
+        initialCooldownBlocked=ability.State.Remaining(Time.timeAsDouble)>9&&!ability.TryActivate();
         string character = SessionState.GetString(Pending + ".Character", "Duelista");
         Select(character);
         var follow = Camera.main.GetComponent<FollowCamera>(); follow.enabled = false; follow.enabled = true;
@@ -110,7 +112,11 @@ public static class SurvivorAbilityChecks
         fullDodge.TryActivate(10,true,1.7);
         Check(!fullDodge.Active(10.4)&&fullDodge.Defending(11.69)&&!fullDodge.Defending(11.7),"Dodge defense outlasts impulse without extending physical motion");
         fullDodge.CancelActive();Check(!fullDodge.Defending(10.1)&&!fullDodge.Active(10.1),"Interruption cancels defense and motion together");
+        var dayPistol=new SurvivorAbilityState(SurvivorAbilityState.Kind.Pistol,90,.5,3);dayPistol.TryActivate(1,true);dayPistol.BeginDayCooldown(12,10);
+        Check(dayPistol.Ammo==2&&dayPistol.Uses==1&&!dayPistol.TryActivate(21.999,true)&&dayPistol.TryActivate(22,true)&&dayPistol.Remaining(22)==90,"day wait replaces old cooldown at exact ten-second boundary without restoring ammo or changing normal cooldown");
         yield return Wait(0.15f);
+        Check(initialCooldownBlocked||(ability.State.Remaining(Time.timeAsDouble)>9&&!ability.TryActivate()),"first playable day blocks ability before explicit test-profile reset");
+        while(ability.State.Remaining(Time.timeAsDouble)>0)yield return null;
         yield return PressQ();
         Check(ability.State.Uses == 1, "Q activates Duelista through existing input/interactor");
         Check(player.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(1).IsName("Parry"), "existing Parry clip on ability layer");
@@ -214,9 +220,9 @@ public static class SurvivorAbilityChecks
         Check(combat.State.Wounded,"ability uses do not heal prior wounds within the same day");
         monster.position = body.position + Vector3.forward; Physics.SyncTransforms(); combat.TryAttack();
         Check(combat.State.Transitioning && !ability.TryActivate(), "capture transition blocks ability");
-        int ammoBeforeDay = ability.State.Ammo; double readyBeforeDay = ability.State.ReadyAt;
+        int ammoBeforeDay = ability.State.Ammo;
         while(combat.State.Transitioning)yield return null;
-        Check(!combat.State.Transitioning && ability.State.Ammo == ammoBeforeDay && ability.State.ReadyAt == readyBeforeDay, "new day preserves ammunition and cooldown");
+        Check(!combat.State.Transitioning && ability.State.Ammo == ammoBeforeDay && ability.State.Remaining(Time.timeAsDouble)>9.5 && !ability.TryActivate(), "new day preserves ammunition and resets ability wait to ten seconds, including Police aim");
         var match = new LocalCombatState(); for (int day = 0; day < 3; day++) { match.TryAttack(day * 10, true); match.TryAttack(day * 10 + 2, true); match.Advance(day * 10 + 7); }
         Check(!match.CanAct && !new SurvivorAbilityState(SurvivorAbilityState.Kind.Pistol, 12, 0.5, 3).TryActivate(40, match.CanAct), "finished match blocks ability");
         Check(combat.State.Day==2 && !combat.State.Wounded && combat.State.HitsToday==0, "Day 2 restores approved mobility without changing ability persistence");

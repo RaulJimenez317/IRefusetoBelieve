@@ -30,6 +30,13 @@ public sealed class MonsterAbilities : MonoBehaviour
     private Vector3 trapPosition;
     private Quaternion trapRotation;
     private double portalReady, trapReady, finishAt;
+    public void BeginDayCooldown(float seconds)
+    {
+        pending=0;pendingDestination=null;finishAt=0;
+        portalReady=trapReady=Time.timeAsDouble+Mathf.Max(0,seconds);
+        Notice="";placementFailureUntil=0;placementFailureMessage="";
+        if(portalSignal!=null)portalSignal.enabled=false;
+    }
     private int pending; // 0 none, 1 portal, 2 placement
     private int selectedZone;
     public int SelectedZone {get=>!enabled?RemoteZone:selectedZone;private set=>selectedZone=value;}

@@ -78,6 +78,7 @@ public sealed class OnlineFullGameProbe : MonoBehaviour
         yield return Wait(()=>OnlineRound.Instance!=null&&OnlineRound.Instance.Bound,"Both actors and authoritative puzzle world initialized",150);
         yield return Wait(()=>OnlineRound.Instance.Series.Round==round&&World.combat.State.CanAct,"Actual Day 1 presentation completes");
         Check(World.combat.State.Day==1&&World.combat.State.Captures==0,"New round starts Day 1");
+        yield return Wait(()=>OnlineWorld.Instance.Survivor.Cooldown>8&&OnlineWorld.Instance.Monster.Cooldown>8&&OnlineWorld.Instance.Monster.TrapCooldown>8,"Both roles receive ten-second start cooldown after each round card",3);
         Check(World.points.Length==52&&World.mechanisms.Length==11,"52 object supports and 11 authored mechanisms retained");
         Check(World.Pickups.Length==7&&World.State.Count==0&&World.State.PresentationBits==0,"Fresh seven unique pickups and empty inventory/progress");
         Check(FindObjectsByType<OnlineActor>().Length==2&&FindObjectsByType<OnlineRound>().Length==1,"Exactly two network actors and one round authority");
@@ -113,6 +114,7 @@ public sealed class OnlineFullGameProbe : MonoBehaviour
         {
             yield return Wait(()=>World.combat.State.Day==expectedDay&&!World.combat.State.Transitioning,"Death, next day card and validated respawn",15);
             yield return Wait(()=>World.player.transform.position.y>6,"Daily survivor spawn arrives upstairs on render timeline",5);
+            Check(OnlineWorld.Instance.Survivor.Cooldown>8&&OnlineWorld.Instance.Monster.Cooldown>8&&OnlineWorld.Instance.Monster.TrapCooldown>8,"Next day ten-second cooldown replicated for survivor, portal and trap");
         }
         else
         {

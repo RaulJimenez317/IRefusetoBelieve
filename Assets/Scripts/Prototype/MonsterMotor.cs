@@ -5,6 +5,9 @@ using UnityEngine;
 public sealed class MonsterMotor : MonoBehaviour
 {
     [SerializeField] private float walkSpeed = 4f, runSpeed = 6f;
+    public const float MovementBalanceMultiplier = .9f;
+    public float WalkSpeed => walkSpeed * MovementBalanceMultiplier;
+    public float RunSpeed => runSpeed * MovementBalanceMultiplier;
     [SerializeField] private Transform visual;
     private Rigidbody body;
     private MonsterInput input;
@@ -29,7 +32,7 @@ public sealed class MonsterMotor : MonoBehaviour
         bool allowed = CanAct && (abilities == null || !abilities.IsBusy) && (attack==null || !attack.MovementBlocked);
         Direction = allowed ? Vector3.ClampMagnitude(forward * input.Move.y + right * input.Move.x, 1) : Vector3.zero;
         Running = allowed && input.Sprint && Direction.sqrMagnitude > 0.001f;
-        var velocity = Direction * (Running ? runSpeed : walkSpeed); velocity.y = body.linearVelocity.y;
+        var velocity = Direction * (Running ? RunSpeed : WalkSpeed); velocity.y = body.linearVelocity.y;
         body.linearVelocity = velocity;
         if (visual != null && Direction.sqrMagnitude > 0.001f)
             visual.rotation = Quaternion.RotateTowards(visual.rotation, Quaternion.LookRotation(Direction), 540 * Time.fixedDeltaTime);

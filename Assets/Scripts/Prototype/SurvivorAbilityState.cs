@@ -36,4 +36,6 @@ public sealed class SurvivorAbilityState
         return true;
     }
     public void CancelActive() { ActiveUntil = DefenseUntil = double.NegativeInfinity; }
+    public void BeginDayCooldown(double now,double seconds)
+    { CancelActive(); ReadyAt=now+Math.Max(0,seconds); }
 }

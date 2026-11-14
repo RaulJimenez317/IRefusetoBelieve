@@ -98,6 +98,12 @@ public static class MansionRoundChecks
             }
             yield return Wait(Mathf.Max(1.4f,(float)world.combat.State.CaptureVisualRemaining(Time.timeAsDouble)+.15f));
         }
+        if(world.combat.State.CanAct)
+        {
+            var abilities=world.player.GetComponent<SurvivorAbilities>();var monsterAbilities=monster.GetComponent<MonsterAbilities>();
+            Check(abilities.State.Remaining(Time.timeAsDouble)>8&&monsterAbilities.PortalRemaining>8&&monsterAbilities.TrapRemaining>8,"next day imposes shared ten-second ability start wait");
+            Check(!abilities.TryActivate()&&!monsterAbilities.TryPortal(2)&&!monsterAbilities.TryPlaceTrap(),"next day blocks survivor, portal and trap before start cooldown expires");
+        }
     }
     private static IEnumerator Suite()
     {
@@ -129,6 +135,9 @@ public static class MansionRoundChecks
         Time.timeScale=0;
         typeof(LocalCombatState).GetField("_resumeAt",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(world.combat.State,Time.timeAsDouble+.7);
         yield return CaptureUI("Day1");Time.timeScale=1;yield return Wait(1.3f);session.Observe(session.State.SurvivorPlayer);
+        var startMonster=session.RoundInstance.GetComponentInChildren<MonsterMotor>();var startSkills=startMonster.GetComponent<MonsterAbilities>();
+        Check(Mathf.Abs(startMonster.WalkSpeed-3.6f)<.001f&&Mathf.Abs(startMonster.RunSpeed-5.4f)<.001f,"monster effective walk/run speeds reduced by exactly ten percent");
+        Check(world.player.GetComponent<SurvivorAbilities>().State.Remaining(Time.timeAsDouble)>8&&startSkills.PortalRemaining>8&&startSkills.TrapRemaining>8,"Day 1 ability wait starts after card instead of being consumed by it");
         Check(world.player.GetComponent<Rigidbody>().position.y>6,"survivor begins in validated upper room");
         var anchors=session.RoundInstance.GetComponentInChildren<RoundDaySpawns>();Check(anchors.survivorPoints.Length>=2,"dedicated upper floor actor anchors exist");
         world.player.GetComponent<Rigidbody>().position=session.RoundInstance.GetComponentInChildren<MonsterMotor>().GetComponent<Rigidbody>().position;
@@ -194,7 +203,8 @@ public static class MansionRoundChecks
             InputSystem.QueueStateEvent(portalKeys,new KeyboardState());yield return Wait(.06f);
         }
         InputSystem.QueueStateEvent(portalKeys,new KeyboardState(Key.Digit3));yield return Wait(.12f);InputSystem.QueueStateEvent(portalKeys,new KeyboardState());yield return Wait(.08f);
-        Check(portal.TryPortal(2),"existing garden portal starts without changed ability rules");yield return Wait(.12f);
+        while(portal.PortalRemaining>0)yield return null;
+        Check(portal.TryPortal(2),"existing garden portal starts after authorized initial cooldown");yield return Wait(.12f);
         InputSystem.QueueStateEvent(portalKeys,new KeyboardState(Key.Digit4));yield return Wait(.12f);InputSystem.QueueStateEvent(portalKeys,new KeyboardState());
         Check(portal.SelectedZone==3&&portal.PendingPortalZone==2&&MansionRoundUI.Instance.DisplayingPortalCast&&MansionRoundUI.Instance.DisplayedPortalZone==2,"cast highlights actual committed arrival even if next selection changes");
         yield return CaptureUI("PortalCast");yield return Wait(1.2f);

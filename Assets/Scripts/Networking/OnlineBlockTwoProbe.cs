@@ -73,6 +73,7 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         Check(OnlineWorld.Instance.Follow.enabled,"One local following camera");
         Check(FindObjectsByType<LocalSeriesSession>().All(s=>!s.enabled),"Local round authority dormant online");
         yield return Wait(()=>OnlineRound.Instance!=null&&OnlineRound.Instance.Bound&&OnlineRound.Instance.World.combat.State.CanAct,"Full online round ready after Day 1");
+        yield return Wait(()=>OnlineWorld.Instance.Survivor.Cooldown>8&&OnlineWorld.Instance.Monster.Cooldown>8&&OnlineWorld.Instance.Monster.TrapCooldown>8,"Host replicates ten-second initial wait for both roles and traps",3);
         Check(OnlineRound.Instance.World.Ready,"Same combat runs with real puzzle authority active");
         Check(!session.GetComponent<OnlineLobbyView>().CancelBannerVisible,"Preparation banner does not cover gameplay scoreboard");
         Check(!sampler.Actor.GetComponentInChildren<Animator>().applyRootMotion,"No root motion");
@@ -83,10 +84,11 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         File.AppendAllText(folder+"/"+peer+".txt","CLOCK fusionHz="+session.Runner.TickRate+" physicsHz="+(1/Time.fixedDeltaTime)+"\n");
         var animated=actor.GetComponentInChildren<Animator>();var foot=animated.GetBoneTransform(HumanBodyBones.LeftFoot);Vector3 footBefore=actor.transform.InverseTransformPoint(foot.position);
         bool walked=false,posed=false;double movementStarted=Time.realtimeSinceStartupAsDouble,movementEnd=movementStarted+1.2;
-        double moveResponse=-1,walkResponse=-1;
+        double moveResponse=-1,walkResponse=-1;float measuredWalk=0;
         sampler.ProbeInput=Input(new Vector2(.35f,0));
         while(Time.realtimeSinceStartupAsDouble<movementEnd)
         {
+            measuredWalk=Mathf.Max(measuredWalk,Vector3.ProjectOnPlane(actor.Velocity,Vector3.up).magnitude);
             var clip=animated.GetCurrentAnimatorStateInfo(0);walked|=clip.IsName("Walk")||clip.IsName("Walking");
             posed|=(actor.transform.InverseTransformPoint(foot.position)-footBefore).sqrMagnitude>.0001f;
             if(moveResponse<0&&Vector3.ProjectOnPlane(actor.transform.position-before,Vector3.up).magnitude>.02f)moveResponse=(Time.realtimeSinceStartupAsDouble-movementStarted)*1000;
@@ -104,6 +106,7 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         File.AppendAllText(folder+"/"+peer+".txt","STOP_ECHO_MS "+((Time.realtimeSinceStartupAsDouble-releasedAt)*1000).ToString(System.Globalization.CultureInfo.InvariantCulture)+"\n");
         File.AppendAllText(folder+"/"+peer+".txt","ANIM walked="+walked+" posed="+posed+" renders="+actor.RenderSamples+" net="+actor.BaseState+" current="+animated.GetCurrentAnimatorStateInfo(0).fullPathHash+" walkHash="+Animator.StringToHash("Base Layer.Walk")+" enabled="+animated.enabled+" speed="+animated.speed+" cull="+animated.cullingMode+"\n");
         Check(walked&&posed,"Walking clip actually plays and moves skinned foot bones");
+        if(actor.IsMonster)Check(measuredWalk>1.1f&&measuredWalk<1.35f,"Host monster physics uses 3.6 m/s walk base at 35 percent input");
         if(!host)File.AppendAllText(folder+"/"+peer+".txt",FormattableString.Invariant($"POSE confirmed_gap_m={Vector3.Distance(actor.transform.position,actor.GetComponent<OnlinePhysicsTransform>().LatestConfirmedPosition):F3} buffered={OnlineResponseSettings.BufferedOwnedPose}\n"));
         File.AppendAllText(folder+"/"+peer+".txt","RTT "+session.Runner.GetPlayerRtt(actor.Object.InputAuthority)+"\n");
         yield return Barrier("movement");
@@ -138,6 +141,12 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         yield return Wait(()=>File.Exists(folder+"/fixture"),"Authoritative fixture placement");yield return new WaitForSecondsRealtime(.6f);
         var sprint=Input(new Vector2(-.3f,0),OnlineButton.Sprint);sampler.ProbeInput=sprint;
         yield return Wait(()=>actor.Flag(0)&&actor.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(0).IsName(actor.IsMonster?"Run":"Running"),"Actual running clip and physical running state",4);
+        if(actor.IsMonster)
+        {
+            File.AppendAllText(folder+"/"+peer+".txt","RUN_DIAGNOSTIC velocity="+actor.Velocity+" requested="+actor.RequestedMove+" base="+actor.GetComponent<MonsterMotor>().RunSpeed+"\n");
+            // Post-physics velocity includes floor friction; it is not exactly the motor command.
+            Check(Mathf.Abs(actor.GetComponent<MonsterMotor>().RunSpeed-5.4f)<.001f&&Vector3.ProjectOnPlane(actor.Velocity,Vector3.up).magnitude>1.3f&&Vector3.ProjectOnPlane(actor.Velocity,Vector3.up).magnitude<1.75f,"Reduced 5.4 m/s run base and actual Host-resolved movement with floor contact");
+        }
         sampler.ProbeInput=Input(Vector2.zero);yield return Barrier("run");
         if(!actor.IsMonster)sampler.ProbeInput=Input(Vector2.zero,OnlineButton.Crouch);
         yield return Wait(()=>OnlineWorld.Instance.Survivor.Flag(1)&&OnlineWorld.Instance.Survivor.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(0).IsName("Crouch Idle"),"Crouch idle capsule and actual clip replicated",4);

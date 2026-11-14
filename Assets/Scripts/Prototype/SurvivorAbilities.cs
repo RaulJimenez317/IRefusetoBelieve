@@ -25,6 +25,9 @@ public sealed class SurvivorAbilities : MonoBehaviour
     public event System.Action Parried,Shot;
     public bool MovementBlocked => Presenting && ability==SurvivorAbilityState.Kind.Parry;
     private double visualUntil;
+    private double dayReadyAt;
+    public void BeginDayCooldown(float seconds)
+    { Interrupt();dayReadyAt=Time.timeAsDouble+Mathf.Max(0,seconds);State.BeginDayCooldown(Time.timeAsDouble,seconds);Notice=""; }
     public SurvivorAbilityState State { get; private set; }
     public Vector3 DodgeDirection { get; private set; }
     public float DodgeSpeed => dodgeSpeed;
@@ -33,7 +36,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
     public Vector3 LastShotEnd { get; private set; }
     public Vector3 LastShotNormal { get; private set; }
     public SurvivorAnimationSet AnimationSet => animationSet;
-    public bool Allowed => isActiveAndEnabled && !motor.MovementLocked && !motor.IsRestrained && !(exploration != null && exploration.Completed)
+    public bool Allowed => isActiveAndEnabled && Time.timeAsDouble>=dayReadyAt && !motor.MovementLocked && !motor.IsRestrained && !(exploration != null && exploration.Completed)
         && (combat == null || combat.CanSurvivorAct);
     public bool Presenting => Allowed && (ability==SurvivorAbilityState.Kind.Pistol?Aiming:Time.timeAsDouble < visualUntil);
 
@@ -62,7 +65,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
     {
         State = new SurvivorAbilityState(ability, ability == SurvivorAbilityState.Kind.Parry ? parryCooldown : ability == SurvivorAbilityState.Kind.Dodge ? dodgeCooldown : PoliceCooldown,
             ability == SurvivorAbilityState.Kind.Parry ? parryWindow : ability == SurvivorAbilityState.Kind.Dodge ? dodgeDuration : 0.5f, 0, ability==SurvivorAbilityState.Kind.Pistol);
-        visualUntil = 0; Aiming=false; Notice = "";
+        visualUntil = 0; dayReadyAt=0; Aiming=false; Notice = "";
     }
     // Character selection/setup only; never called on capture or at a day boundary.
     public void Configure(SurvivorAbilityState.Kind kind, SurvivorAnimationSet set)

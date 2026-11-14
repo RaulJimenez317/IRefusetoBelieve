@@ -24,6 +24,8 @@ public sealed class LocalCombat : MonoBehaviour
     public void BindMonster(Transform target) => monster = target;
     private Vector3 _spawnPosition;
     private Quaternion _spawnRotation;
+    public const float DayAbilityCooldown = 10f;
+    private bool awaitingDayAbilities = true;
 
     private void Awake()
     {
@@ -41,6 +43,7 @@ public sealed class LocalCombat : MonoBehaviour
 
     private void Update()
     {
+        if(State.Transitioning)awaitingDayAbilities=true;
         if (exploration != null && exploration.Completed) State.FinishEscape();
         if (!HoldAfterCapture && State.Advance(Time.timeAsDouble))
         {
@@ -86,6 +89,14 @@ public sealed class LocalCombat : MonoBehaviour
 
     private void ApplyMovementState()
     {
+        // This adapter is enabled only on the local authority / online Host.
+        // Wait for the actual day card and validated respawn, not a second UI timer.
+        if(awaitingDayAbilities && CanSurvivorAct)
+        {
+            awaitingDayAbilities=false;
+            GetComponent<SurvivorAbilities>()?.BeginDayCooldown(DayAbilityCooldown);
+            MonsterStatus?.GetComponent<MonsterAbilities>()?.BeginDayCooldown(DayAbilityCooldown);
+        }
         movement.SpeedMultiplier = State.SpeedMultiplier;
         movement.MovementLocked = !CanSurvivorAct;
         if (!CanSurvivorAct)
