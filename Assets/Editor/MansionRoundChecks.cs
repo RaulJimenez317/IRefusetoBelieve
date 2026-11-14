@@ -37,9 +37,16 @@ public static class MansionRoundChecks
         if(EditorApplication.isPlayingOrWillChangePlaymode || Enumerable.Range(0,SceneManager.sceneCount).Any(i=>SceneManager.GetSceneAt(i).isDirty))throw new InvalidOperationException("Save scene work before tests.");
         EditorSceneManager.OpenScene("Assets/Scenes/MansionEscapeScene.unity");SessionState.SetBool(Pending,true);EditorApplication.isPlaying=true;
     }
+    [MenuItem("Tools/Cemetery/17 Run Complete Local Game Checks")]
+    public static void RunCemetery()
+    {
+        if(EditorApplication.isPlayingOrWillChangePlaymode || Enumerable.Range(0,SceneManager.sceneCount).Any(i=>SceneManager.GetSceneAt(i).isDirty))throw new InvalidOperationException("Save before tests");
+        EditorSceneManager.OpenScene(GameMaps.Path(1));SessionState.SetBool(Pending,true);EditorApplication.isPlaying=true;
+    }
+    private static string ReportPath=>GameMaps.Cemetery?"Logs/TwoMaps/CemeteryLocalChecks.txt":"Logs/MansionRoundChecks.txt";
     private static void Check(bool condition,string label)
     {
-        report.AppendLine((condition?"PASS ":"FAIL ")+label);File.WriteAllText("Logs/MansionRoundChecks.txt",report.ToString());
+        report.AppendLine((condition?"PASS ":"FAIL ")+label);File.WriteAllText(ReportPath,report.ToString());
         if(!condition)throw new InvalidOperationException(label);
     }
     private static IEnumerator Wait(float seconds) { double end=Time.timeAsDouble+seconds;while(Time.timeAsDouble<end)yield return null; }
@@ -138,10 +145,10 @@ public static class MansionRoundChecks
         var startMonster=session.RoundInstance.GetComponentInChildren<MonsterMotor>();var startSkills=startMonster.GetComponent<MonsterAbilities>();
         Check(Mathf.Abs(startMonster.WalkSpeed-3.6f)<.001f&&Mathf.Abs(startMonster.RunSpeed-5.4f)<.001f,"monster effective walk/run speeds reduced by exactly ten percent");
         Check(world.player.GetComponent<SurvivorAbilities>().State.Remaining(Time.timeAsDouble)>8&&startSkills.PortalRemaining>8&&startSkills.TrapRemaining>8,"Day 1 ability wait starts after card instead of being consumed by it");
-        Check(world.player.GetComponent<Rigidbody>().position.y>6,"survivor begins in validated upper room");
+        Check(world.player.GetComponent<Rigidbody>().position.y>(GameMaps.Cemetery?4:6),"survivor begins in validated upper room");
         var anchors=session.RoundInstance.GetComponentInChildren<RoundDaySpawns>();Check(anchors.survivorPoints.Length>=2,"dedicated upper floor actor anchors exist");
         world.player.GetComponent<Rigidbody>().position=session.RoundInstance.GetComponentInChildren<MonsterMotor>().GetComponent<Rigidbody>().position;
-        Physics.SyncTransforms();Check(anchors.Place() && world.player.GetComponent<Rigidbody>().position.y>6,"atomic daily respawn vacates monster origin safely");
+        Physics.SyncTransforms();Check(anchors.Place() && world.player.GetComponent<Rigidbody>().position.y>(GameMaps.Cemetery?4:6),"atomic daily respawn vacates monster origin safely");
         yield return CaptureUI("SurvivorHUD");
         yield return Use(Item(MansionPuzzleState.Item.Hammer));yield return Use(Item(MansionPuzzleState.Item.Fuse));yield return Use(Item(MansionPuzzleState.Item.CodeNote));
         var key=Item(MansionPuzzleState.Item.Key1);yield return Approach(key);
@@ -227,7 +234,7 @@ public static class MansionRoundChecks
         Physics.SyncTransforms();
         foreach(float d in new[]{.5f,2f,4f})
             Check(Physics.Raycast(floor+outward*d+Vector3.up*.3f,Vector3.down,out var support,.5f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&Mathf.Abs(support.point.y-floor.y)<.03f,"exit "+route+" new room continuous physical floor at "+d+"m");
-        Check(Physics.Raycast(floor+Vector3.up*1.5f,outward,out var end,6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&end.collider.name=="Dark end wall","exit "+route+" sightline ends at room wall instead of void");
+        Check(Physics.Raycast(floor+Vector3.up*1.5f,outward,out var end,GameMaps.Cemetery?UnityEngine.Object.FindAnyObjectByType<CemeteryStructure>().navigationBounds.size.z:6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&end.collider.name==(GameMaps.Cemetery?"Antechamber back":"Dark end wall"),"exit "+route+" sightline ends at room wall instead of void");
         yield return CaptureUI(route==0?"AntechamberMain":"AntechamberBasement");camera.transform.SetPositionAndRotation(position,rotation);follow.enabled=enabled;
     }
     private static IEnumerator CaptureUI(string name)
@@ -257,7 +264,7 @@ public static class MansionRoundChecks
     private static void Tick()
     {
         try {if(stack.Count==0){Finish();return;}var e=stack.Peek();if(!e.MoveNext())stack.Pop();else if(e.Current is IEnumerator nested)stack.Push(nested);}
-        catch(Exception e){report.AppendLine("FAIL "+e);File.WriteAllText("Logs/MansionRoundChecks.txt",report.ToString());Finish();}
+        catch(Exception e){report.AppendLine("FAIL "+e);File.WriteAllText(ReportPath,report.ToString());Finish();}
     }
     private static void Finish(){if(portalKeys!=null&&portalKeys.added)InputSystem.RemoveDevice(portalKeys);portalKeys=null;Time.timeScale=1;EditorApplication.update-=Tick;EditorApplication.isPlaying=false;}
 }

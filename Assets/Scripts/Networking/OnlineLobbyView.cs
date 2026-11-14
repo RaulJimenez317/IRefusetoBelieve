@@ -16,6 +16,9 @@ public sealed class OnlineLobbyView : MonoBehaviour
     private TMP_FontAsset font;
     private OnlineSessionController session;
     private bool waiting;
+    private GameObject mapCards;
+    private GameMaps.Choice mapChoice;
+    private readonly Image[] mapFrames=new Image[3];
     private static readonly Color Ivory = new Color32(232,220,193,255), Gold = new Color32(168,138,80,255);
     public bool Visible => root != null && root.activeSelf;
     public bool CancelBannerVisible => banner!=null&&banner.activeInHierarchy;
@@ -44,19 +47,32 @@ public sealed class OnlineLobbyView : MonoBehaviour
         var theme = Resources.Load<RoundUITheme>("OnlinePreparationTheme");
         if(theme!=null && theme.body!=null)font=theme.body;
         if (theme != null && theme.panel != null) { var art = card.gameObject.AddComponent<Image>(); art.sprite = theme.panel; art.color = Color.white; }
-        title = Text(card,"MULTIJUGADOR · EL UMBRAL",30,new Vector2(0,215),new Vector2(900,48)); title.color = Gold;
-        codeLabel = Text(card,"",23,new Vector2(0,170),new Vector2(900,36));
-        form = Node(card,"Connection fields",new Vector2(0,56),new Vector2(850,210)).gameObject;
-        nameField = Field(form.transform,"Tu nombre",new Vector2(0,80),"Jugador");
-        codeField = Field(form.transform,"Código de sala",new Vector2(0,18),""); codeField.characterLimit = 6;
-        regionField = Field(form.transform,"Región compartida",new Vector2(0,-44),"sa"); regionField.characterLimit = 5;
-        Text(form.transform,"Ambos equipos deben elegir la misma región: sa / us / usw / eu / asia / jp / au",16,new Vector2(0,-96),new Vector2(890,36));
-        create = Action(card,"CREAR SALA",new Vector2(-180,-90),()=>{ _ = session.Connect(true,"",nameField.text,regionField.text); });
-        join = Action(card,"UNIRSE",new Vector2(180,-90),()=>{ _ = session.Connect(false,codeField.text,nameField.text,regionField.text); });
+        title = Text(card,"MULTIJUGADOR · EL UMBRAL",26,new Vector2(0,212),new Vector2(900,38)); title.color = Gold;
+        codeLabel = Text(card,"",20,new Vector2(0,174),new Vector2(900,30));
+        form = Node(card,"Connection fields",new Vector2(0,90),new Vector2(850,210)).gameObject;
+        nameField = Field(form.transform,"Tu nombre",new Vector2(0,50),"Jugador");
+        codeField = Field(form.transform,"Código de sala",new Vector2(0,0),""); codeField.characterLimit = 6;
+        regionField = Field(form.transform,"Región compartida",new Vector2(0,-50),"sa"); regionField.characterLimit = 5;
+        Text(form.transform,"Ambos equipos deben elegir la misma región: sa / us / usw / eu / asia / jp / au",15,new Vector2(0,-86),new Vector2(890,28));
+        mapCards=Node(card,"Mapa de la sala · lo elige el Host",new Vector2(0,-90),new Vector2(850,150)).gameObject;
+        for(int i=0;i<3;i++)
+        {
+            int choice=i;
+            var rect=Node(mapCards.transform,"Map "+i,new Vector2((i-1)*280,0),new Vector2(260,150));
+            var frame=rect.gameObject.AddComponent<Image>();mapFrames[i]=frame;
+            var art=Node(rect,"Map preview",new Vector2(0,15),new Vector2(244,104)).gameObject.AddComponent<Image>();
+            art.sprite=i<2?Resources.Load<Sprite>("Maps/"+(i==0?"Mansion":"Cemetery")):null;art.preserveAspect=true;art.raycastTarget=false;
+            if(i==2){art.color=Color.clear;Text(rect,"?",72,new Vector2(0,15),new Vector2(220,104));}
+            Text(rect,i==2?"ALEATORIO":GameMaps.Name(i).ToUpperInvariant(),20,new Vector2(0,-54),new Vector2(245,35));
+            var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=frame;button.onClick.AddListener(()=>mapChoice=(GameMaps.Choice)choice);
+
+        }
+        create = Action(card,"CREAR SALA",new Vector2(-180,-200),()=>{ _ = session.Connect(true,"",nameField.text,regionField.text,mapChoice); });
+        join = Action(card,"UNIRSE",new Vector2(180,-200),()=>{ _ = session.Connect(false,codeField.text,nameField.text,regionField.text); });
         players = Text(card,"",23,new Vector2(0,65),new Vector2(850,150));
-        status = Text(card,"",19,new Vector2(0,-161),new Vector2(870,90));
-        leave = Action(card,"CANCELAR / ABANDONAR",new Vector2(-180,-250),()=>{ _ = session.Leave(); });
-        back = Action(card,"VOLVER AL MENÚ",new Vector2(180,-250),()=>{ _ = session.Leave(true); });
+        status = Text(card,"",17,new Vector2(0,-245),new Vector2(870,42));
+        leave = Action(card,"CANCELAR / ABANDONAR",new Vector2(-180,-290),()=>{ _ = session.Leave(); });
+        back = Action(card,"VOLVER AL MENÚ",new Vector2(180,-290),()=>{ _ = session.Leave(true); });
         banner = new GameObject("Online cancel control",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
         banner.transform.SetParent(transform,false);banner.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;banner.GetComponent<Canvas>().sortingOrder=201;
         var bannerScaler=banner.GetComponent<CanvasScaler>();bannerScaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;bannerScaler.referenceResolution=new Vector2(1280,720);bannerScaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
@@ -71,16 +87,17 @@ public sealed class OnlineLobbyView : MonoBehaviour
         var snapshot = session.Snapshot;
         bool connected = session.Runner != null;
         bool showForm = !waiting && !connected && !session.Busy && !session.Closing;
+        mapCards.SetActive(showForm);for(int i=0;i<3;i++)mapFrames[i].color=i==(int)mapChoice?new Color32(116,73,53,255):new Color32(35,29,29,255);
         form.SetActive(showForm); create.gameObject.SetActive(showForm); join.gameObject.SetActive(showForm);
         players.gameObject.SetActive(!showForm);
         leave.interactable = !session.Closing && (connected || session.Busy);
         back.interactable = !session.Closing;
-        codeLabel.text = connected ? "SALA " + session.RoomCode + " · " + (session.IsHost ? "HOST" : "CLIENT") : "DOS JUGADORES · HOST MODE";
+        codeLabel.text = connected ? "SALA " + session.RoomCode + " · " + (session.IsHost ? "HOST" : "CLIENT") : "DOS JUGADORES · EL HOST ELIGE EL MAPA";
         title.text = snapshot?.stage == OnlinePreparationState.Stage.Prepared ? "PREPARACIÓN COMPLETADA" : "MULTIJUGADOR · EL UMBRAL";
         status.text = snapshot?.stage == OnlinePreparationState.Stage.Countdown
             ? "Ambos listos · transición en " + Math.Max(0,Math.Ceiling(snapshot.startsAt-session.NetworkTime))
             : snapshot?.stage == OnlinePreparationState.Stage.Prepared
-                ? "Ambos jugadores preparados.\nCargando la mansión…"
+                ? "Ambos jugadores preparados.\nCargando "+GameMaps.Name(session.Map)+"…"
                 : session.Notice;
         if (snapshot != null)
         {
@@ -92,7 +109,7 @@ public sealed class OnlineLobbyView : MonoBehaviour
                     (snapshot.survivor!=0 ? " · "+(seat==snapshot.survivor?"Superviviente":"Monstruo") : "") +
                     (seat == snapshot.seat ? " (tú)" : "") + " · " + (!present ? "Esperando conexión" : ready ? "Listo" : snapshot.stage == OnlinePreparationState.Stage.Lobby ? "Conectado" : "Preparándose");
             }
-            players.text = Slot(1) + "\n\n" + Slot(2);
+            players.text = GameMaps.Name(snapshot.map)+ (snapshot.mapChoice==2?" · Sorteado una sola vez":"")+"\n\n"+Slot(1)+"\n"+Slot(2);
         }
         else players.text = session.Busy ? "Conectando…\nPuedes cancelar sin abrir otra sesión." : "";
         if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) { _ = session.Leave(true); }

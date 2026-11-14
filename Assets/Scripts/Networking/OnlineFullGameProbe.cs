@@ -12,7 +12,7 @@ using UnityEngine.UI;
 /// every puzzle command still travels through the authenticated Fusion RPC.</summary>
 public sealed class OnlineFullGameProbe : MonoBehaviour
 {
-    private string folder,peer;private bool host;private int checks,step;private double boot;
+    private string folder,peer;private bool host;private int checks,step;private int firstMap=-1;private double boot;
     private OnlineSessionController session;private OnlinePlayerInput sampler;
     private MansionPuzzleWorld World=>OnlineRound.Instance.World;
     private static string Arg(string key,string fallback="")=>OnlineDiagnostics.Argument(key,fallback);
@@ -77,9 +77,12 @@ public sealed class OnlineFullGameProbe : MonoBehaviour
         if(OwnSurvivor){Button("Superviviente "+(profile+1)).onClick.Invoke();Button("CONFIRMAR SELECCIÓN").onClick.Invoke();}else Button("ESTOY LISTO").onClick.Invoke();
         yield return Wait(()=>OnlineRound.Instance!=null&&OnlineRound.Instance.Bound,"Both actors and authoritative puzzle world initialized",150);
         yield return Wait(()=>OnlineRound.Instance.Series.Round==round&&World.combat.State.CanAct,"Actual Day 1 presentation completes");
+        if(firstMap<0){firstMap=session.Map;File.AppendAllText(folder+"/"+peer+".txt","MAP choice="+session.MapChoice+" resolved="+GameMaps.Name(firstMap)+"\n");}
+        Check(session.Map==firstMap,"Room map is retained through days, role swaps, decider and new series");
+        Check(GameMaps.Valid(session.Map)&&UnityEngine.SceneManagement.SceneManager.GetSceneByName(GameMaps.SceneName(session.Map)).isLoaded&&session.Map==session.Snapshot.map,"Host map survives synchronized scene transitions");
         Check(World.combat.State.Day==1&&World.combat.State.Captures==0,"New round starts Day 1");
         yield return Wait(()=>OnlineWorld.Instance.Survivor.Cooldown>8&&OnlineWorld.Instance.Monster.Cooldown>8&&OnlineWorld.Instance.Monster.TrapCooldown>8,"Both roles receive ten-second start cooldown after each round card",3);
-        Check(World.points.Length==52&&World.mechanisms.Length==11,"52 object supports and 11 authored mechanisms retained");
+        Check(World.points.Length==(session.Map==1?26:52)&&World.mechanisms.Length==11,"Map-specific object supports and eleven mechanisms retained");
         Check(World.Pickups.Length==7&&World.State.Count==0&&World.State.PresentationBits==0,"Fresh seven unique pickups and empty inventory/progress");
         Check(FindObjectsByType<OnlineActor>().Length==2&&FindObjectsByType<OnlineRound>().Length==1,"Exactly two network actors and one round authority");
         Check(sampler.Actor.HasInputAuthority&&sampler.Actor.IsMonster!=OwnSurvivor,"Own controls follow identity, not Host role");
@@ -113,7 +116,7 @@ public sealed class OnlineFullGameProbe : MonoBehaviour
         if(expectedDay<=3)
         {
             yield return Wait(()=>World.combat.State.Day==expectedDay&&!World.combat.State.Transitioning,"Death, next day card and validated respawn",15);
-            yield return Wait(()=>World.player.transform.position.y>6,"Daily survivor spawn arrives upstairs on render timeline",5);
+            yield return Wait(()=>World.player.transform.position.y>(session.Map==1?4:6),"Daily survivor spawn arrives upstairs on render timeline",5);
             Check(OnlineWorld.Instance.Survivor.Cooldown>8&&OnlineWorld.Instance.Monster.Cooldown>8&&OnlineWorld.Instance.Monster.TrapCooldown>8,"Next day ten-second cooldown replicated for survivor, portal and trap");
         }
         else
@@ -218,7 +221,7 @@ public sealed class OnlineFullGameProbe : MonoBehaviour
         yield return null;yield return null;OnlineSessionController.TestRoleDraw=()=>int.Parse(Arg("--survivorSeat","1"));
         session=OnlineSessionController.Open();sampler=session.GetComponent<OnlinePlayerInput>();
         if(!host)yield return Wait(()=>File.Exists(folder+"/code"),"Host room code");
-        var connection=session.Connect(host,host?"":File.ReadAllText(folder+"/code"),host?"Ana":"Bruno","sa");yield return Wait(()=>connection.IsCompleted,"Photon connection");
+        var connection=session.Connect(host,host?"":File.ReadAllText(folder+"/code"),host?"Ana":"Bruno","sa",(GameMaps.Choice)int.Parse(Arg("--map","0")));yield return Wait(()=>connection.IsCompleted,"Photon connection");
         Check(session.Runner!=null&&session.Runner.IsRunning,"Real Photon transport");if(host)File.WriteAllText(folder+"/code",session.RoomCode);
         yield return Prepare(1,0);int originalSurvivor=session.Snapshot.survivor;
         var identity=host?session.Authority.Series:null;

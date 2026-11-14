@@ -318,7 +318,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     private void CompleteEscape()
     {
         combat.State.FinishEscape();player.GetComponent<Rigidbody>().linearVelocity=Vector3.zero;
-        Notice="Has escapado de la mansión";
+        Notice=GameMaps.Cemetery?"Has escapado del cementerio":"Has escapado de la mansión";
     }
     private void CheckExitCrossing()
     {

@@ -530,10 +530,10 @@ Evidencias y limitaciones: Docs/Networking/OnlineResponse.md, Logs/OnlineDefense
 - [x] Ejecutar 155 comprobaciones en Play Mode con los motores Rigidbody existentes: ambas cápsulas recorren las once rutas de pie, el superviviente atraviesa los cuatro pasos bajos y el monstruo queda bloqueado por sus techos. Corrida final sin excepciones; no es una partida online o humana.
 - [ ] Aprobar la distribución mediante un recorrido humano y persecuciones con ambos roles; no equivale al recorrido automático.
 - [ ] Acabado artístico del cementerio: vegetación, variación de superficies, narrativa ambiental y perfil gráfico en build.
-- [ ] Distribución de objetos, once mecanismos reales y pruebas completas de las dos salidas con la cadena de acertijos existente.
-- [ ] Spawns por día y destinos de portal específicos; integrar selección/carga del mapa en el flujo local y Fusion sin duplicar SeriesState.
+- [x] Distribución de objetos, once mecanismos reales y pruebas completas de ambas salidas con la cadena existente; integración y evidencias del 14/11/2026 en Docs/Maps/CemeteryGameplay.md.
+- [x] Spawns diarios y destinos de portal específicos; selección de mapa por el Host y carga Fusion, sin duplicar SeriesState. Entrenamiento mantiene Mansión; CemeteryScene también se verifica localmente.
 
-Alcance actual: estructura y recorrido independiente. No se cambia el mapa cargado por las partidas actuales. Detalle y evidencias: Docs/Maps/CemeteryStructure.md, Logs/Cemetery.
+El alcance inicial fue estructura y recorrido independiente. La integración posterior en partidas está documentada en Docs/Maps/CemeteryGameplay.md; la evidencia estructural original sigue en Docs/Maps/CemeteryStructure.md y Logs/Cemetery.
 
 ### Ambientación y balance de comienzo — 14/11/2026
 
@@ -544,4 +544,17 @@ Alcance actual: estructura y recorrido independiente. No se cambia el mapa carga
 - [x] Verificar 350 controles locales de ronda y 55 de habilidades, combate y serie completa con dos ejecutables Photon; mantener recargas normales después de utilizar habilidades.
 - [ ] Validación humana de balance y horizonte en el mapa ampliado; repetir en dos equipos con la carpeta completa de la nueva build.
 
-La integración del cementerio en partidas continúa pendiente. Evidencias y decisiones autorizadas: Docs/Gameplay/DayStartBalance.md, Logs/DayStartBalance y Logs/CemeteryPolish.
+La integración posterior del cementerio en partidas se registra en el bloque siguiente. Evidencias de balance/horizonte: Docs/Gameplay/DayStartBalance.md, Logs/DayStartBalance y Logs/CemeteryPolish.
+
+### Integración jugable del cementerio y selector de mapas — 14/11/2026
+
+- [x] Conservar la geometría y poses originales; desactivar el recorrido de prueba y usar exclusivamente los actores de la ronda.
+- [x] Añadir 26 soportes válidos en 13 sectores, once mecanismos, seis apariciones diarias y cuatro destinos de portal, reutilizando inventario, acertijos, combate y HUD.
+- [x] Host elige Mansión/Cementerio/Aleatorio con fotografías reales y «?»; sincronizar la resolución y conservarla mientras la sala esté abierta.
+- [x] Conservar SeriesState y los sorteos/intercambios existentes; añadir CemeteryScene al final de Build Settings sin cambiar los índices previos.
+- [x] Aprobar 1.489 validaciones físicas/referencias/generación, 350 controles locales por mapa, 45 de preparación y las seis suites online de dos procesos de Docs/Maps/CemeteryGameplay.md.
+- [x] Verificar el selector mediante 114 controles y capturas a cuatro resoluciones reales, incluida ultrawide, y generar build sin errores/advertencias.
+- [ ] Recorrido humano de escape y persecuciones en el cementerio con dos ordenadores físicos; perfil gráfico, balance, escondites y legibilidad durante juego real.
+- [ ] Selector de mapas para entrenamiento, si se solicita; el botón actual conserva la mansión predeterminada.
+
+Detalle completo, fallos corregidos, archivos y evidencia: Docs/Maps/CemeteryGameplay.md, Logs/TwoMaps. Las pruebas online usan procesos independientes y transporte Photon con latencia simulada; no se presentan como pruebas humanas ni de dos redes físicas.

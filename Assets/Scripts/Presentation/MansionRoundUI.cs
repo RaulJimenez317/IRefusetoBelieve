@@ -47,7 +47,7 @@ public sealed class MansionRoundUI : MonoBehaviour
     private Button confirm;
     private static readonly Color Ivory=new Color32(216,204,176,255),Gold=new Color32(168,138,80,255),Danger=new Color32(166,64,74,255);
     private static readonly Color Iron=new Color32(24,23,27,248),Wine=new Color32(83,32,44,255),MutedGold=new Color32(113,95,70,255),Spectral=new Color32(123,183,164,255);
-    public static string PortalZoneName(int index) => index switch {0=>"Piso I",1=>"Piso II",2=>"Jardín",3=>"Sótano",_=>"Sin destino"};
+    public static string PortalZoneName(int index) => GameMaps.PortalName(index);
     private void Awake() { session=GetComponent<LocalSeriesSession>(); }
     private void Start()
     {
@@ -160,7 +160,7 @@ public sealed class MansionRoundUI : MonoBehaviour
         day.text="Día "+state.Day;health.text=state.Wounded?"HERIDO · velocidad reducida":"SIN HERIDAS";health.color=state.Wounded?Danger:Ivory;
         health.text=state.Wounded?"HERIDO":"";
         string Task(bool done,string title)=>(done?"<color=#7BB7A4>[x]</color> ":"<color=#A88A50>[ ]</color> ")+title;
-        string Route(int route)=>Task(world.State.DoorOpened(route),route==0?"Principal":"Sótano")+
+        string Route(int route)=>Task(world.State.DoorOpened(route),GameMaps.ExitName(route))+
             (world.State.DoorOpened(route)?" · abierta":!world.State.BoardBroken(route)?" · tablas":!world.State.CodeAccepted(route)?" · código pendiente":" · llave final");
         objectiveTitle.text=survivor?"EL CAMINO DE SALIDA":"LA VIGILIA";
         progress.text=(survivor?Task(world.State.SafeOpened(0)&&world.State.SafeOpened(1),"Abrir las cajas fuertes")+"\n"+Task(world.State.Powered,"Restaurar la energía")
@@ -237,8 +237,8 @@ public sealed class MansionRoundUI : MonoBehaviour
     }
     public static string ItemDetails(MansionPuzzleState.Item item,string code) => item switch
     {
-        MansionPuzzleState.Item.Key1=>"Llave 1\nAbre la caja de la biblioteca.",
-        MansionPuzzleState.Item.Key2=>"Llave 2\nAbre la caja del estudio superior.",
+        MansionPuzzleState.Item.Key1=>GameMaps.Cemetery?"Llave 1\nAbre la caja del archivo del guardián.":"Llave 1\nAbre la caja de la biblioteca.",
+        MansionPuzzleState.Item.Key2=>GameMaps.Cemetery?"Llave 2\nAbre la caja de la cripta oriental.":"Llave 2\nAbre la caja del estudio superior.",
         MansionPuzzleState.Item.Key3=>"Llave final\nDesbloquea cada salida tras resolver sus mecanismos.",
         MansionPuzzleState.Item.Hammer=>"Martillo\nRompe las tablas de las salidas.",
         MansionPuzzleState.Item.Healing=>"Curación\nMantén clic izquierdo durante 5 segundos.",

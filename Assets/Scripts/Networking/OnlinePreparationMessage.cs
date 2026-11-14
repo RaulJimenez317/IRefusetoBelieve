@@ -4,7 +4,7 @@ using System;
 [Serializable]
 public sealed class OnlinePreparationMessage
 {
-    public const int Protocol = 1;
+    public const int Protocol = 2;
     public int protocol = Protocol;
     public string kind;
     public string name;
@@ -16,6 +16,7 @@ public sealed class OnlinePreparationSnapshot
 {
     public int protocol = OnlinePreparationMessage.Protocol;
     public int revision, epoch, seat, round, survivor, previousSurvivor;
+    public int map, mapChoice;
     public OnlinePreparationState.Stage stage;
     public string nameA, nameB;
     public bool connectedA, connectedB, acknowledgedA, acknowledgedB, readyA, readyB;

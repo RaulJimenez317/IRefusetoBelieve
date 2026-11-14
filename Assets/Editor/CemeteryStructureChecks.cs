@@ -92,7 +92,7 @@ public static class CemeteryStructureChecks
         void Check(bool condition,string message){report.AppendLine((condition?"PASS ":"FAIL ")+message);if(condition)pass++;else fail++;}
         Physics.SyncTransforms();
         Check(map.areas.Length==13,"13 distinct sectors");Check(map.mechanismReservations.Length==11,"11 reserved mechanism approaches, no duplicate puzzle authority");Check(map.exitDoors.Length==2,"Two independent physical doors on opposed ends");
-        Check(UnityEngine.Object.FindObjectsByType<LocalSeriesSession>(FindObjectsSortMode.None).Length==0&&UnityEngine.Object.FindObjectsByType<MansionPuzzleWorld>(FindObjectsSortMode.None).Length==0,"No competing series or puzzle system added");
+        Check(UnityEngine.Object.FindObjectsByType<LocalSeriesSession>(FindObjectsInactive.Include).Length<=1&&UnityEngine.Object.FindObjectsByType<MansionPuzzleWorld>(FindObjectsInactive.Include).Length<=1,"At most one shared series and puzzle authority");
         foreach(var character in new[]{"Survivor","Monster"})
         {
             var capsule=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Characters/"+character+".prefab").GetComponent<CapsuleCollider>();

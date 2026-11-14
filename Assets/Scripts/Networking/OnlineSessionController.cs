@@ -27,10 +27,12 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     public int LoadedPeerCount=>loadedSeats.Count;
     public bool GameplayRequested { get; private set; }
     public bool LoadingPreparation {get;private set;}
+    public GameMaps.Choice MapChoice {get;private set;}
+    public int Map {get;private set;}
     public string PreviousLayout {get;private set;}="";
     public string PreviousCode {get;private set;}="";
     public void RememberLayout(string layout,string code){PreviousLayout=layout;PreviousCode=code;}
-    public void WorldFailed(string reason){if(IsHost)shutdownWanted="No se pudo preparar la mansión: "+reason;}
+    public void WorldFailed(string reason){if(IsHost)shutdownWanted="No se pudo preparar "+GameMaps.Name(Map)+": "+reason;}
     public void ContinueOnlineSeries()
     {
         if(!IsHost||LoadingPreparation)return;
@@ -52,7 +54,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     {
         if(PreparationOnlyForTests || !IsHost || GameplayRequested || Snapshot?.stage!=OnlinePreparationState.Stage.Prepared)return;
         GameplayRequested=true;loadedSeats.Clear();
-        Runner.LoadScene(SceneRef.FromIndex(SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/MansionEscapeScene.unity")),LoadSceneMode.Single);
+        Runner.LoadScene(SceneRef.FromIndex(SceneUtility.GetBuildIndexByScenePath(GameMaps.Path(Map))),LoadSceneMode.Single);
     }
     private readonly Dictionary<PlayerRef, int> seats = new();
     private readonly Dictionary<PlayerRef, double> lastMessage = new();
@@ -64,7 +66,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     private string playerName, shutdownWanted;
     private int revision, sequence;
     private double nextHello,nextWorldReady;
-    private const string Token = "IRTB-FULL-3";
+    private const string Token = "IRTB-MAPS-4";
 
     public static OnlineSessionController Open()
     {
@@ -80,7 +82,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
         gameObject.AddComponent<OnlinePlayerInput>();
         gameObject.AddComponent<OnlineDiagnostics>();
     }
-    public Task Connect(bool host, string code, string name, string region)
+    public Task Connect(bool host, string code, string name, string region, GameMaps.Choice mapChoice=GameMaps.Choice.Mansion)
     {
         if (Busy || closing || Runner != null || LocalStartFlow.Instance != null) return Task.CompletedTask;
         code = (code ?? "").Trim().ToUpperInvariant();
@@ -89,6 +91,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
         { Notice = "Escribe el código de seis caracteres."; return Task.CompletedTask; }
         if (!new[] { "sa", "us", "usw", "eu", "asia", "jp", "au" }.Contains(region))
         { Notice = "Elige la misma región en ambos equipos: sa, us, usw, eu, asia, jp o au."; return Task.CompletedTask; }
+        if(host) { MapChoice=mapChoice;Map=GameMaps.Resolve(mapChoice,()=>UnityEngine.Random.Range(0,2)); }
         startTask = ConnectCore(host, code, name, region); return startTask;
     }
     private async Task ConnectCore(bool host, string code, string name, string region)
@@ -227,6 +230,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
         if (changed || message.kind == "hello") Publish();
     }
     private OnlinePreparationSnapshot MakeSnapshot(int seat) => new() {
+        map=Map,mapChoice=(int)MapChoice,
         revision = revision, epoch = Authority.Epoch, seat = seat, round = Authority.Series.Round,
         survivor = Authority.Series.SurvivorPlayer, previousSurvivor=Authority.Series.Round==2&&Authority.Series.Results.Count>0?Authority.Series.Results[0].SurvivorPlayer:0, stage = Authority.Current, startsAt = Authority.StartsAt,
         nameA = Authority.Name(1), nameB = Authority.Name(2), connectedA = Authority.Connected(1), connectedB = Authority.Connected(2),
@@ -274,10 +278,10 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
             else
             {
                 var state = JsonUtility.FromJson<OnlinePreparationSnapshot>(json);
-                if (state != null && state.protocol == OnlinePreparationMessage.Protocol && state.seat == 2 && (Snapshot == null || state.revision > Snapshot.revision))
+                if (state != null && state.protocol == OnlinePreparationMessage.Protocol && GameMaps.Valid(state.map) && state.mapChoice>=0 && state.mapChoice<=2 && state.seat == 2 && (Snapshot == null || state.revision > Snapshot.revision))
                 {
                     if(GameplayRequested&&state.stage==OnlinePreparationState.Stage.Ceremony){LoadingPreparation=true;GameplayRequested=false;GetComponent<OnlinePlayerInput>().ResetGameplay();}
-                    Snapshot=state;
+                    Map=state.map;MapChoice=(GameMaps.Choice)state.mapChoice;Snapshot=state;
                 }
             }
         }
@@ -301,7 +305,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     public void OnSceneLoadDone(NetworkRunner runner)
     {
         if(runner==Runner&&SceneManager.GetActiveScene().name=="RoleAssignmentScene"){GameplayRequested=false;LoadingPreparation=false;GetComponent<OnlinePlayerInput>().ResetGameplay();return;}
-        var scene=SceneManager.GetSceneByName("MansionEscapeScene");
+        var scene=SceneManager.GetSceneByName(GameMaps.SceneName(Map));
         Debug.Log("ONLINE SCENE DONE requested="+GameplayRequested+" scene="+scene.name+" loaded="+scene.isLoaded+" mode="+runner.Config.PeerMode);
         if(runner!=Runner || !scene.isLoaded || !GameplayRequested)return;
         if(OnlineWorld.Instance==null) { var root=new GameObject("Online authored world adapter");SceneManager.MoveGameObjectToScene(root,scene);root.AddComponent<OnlineWorld>().Prepare(scene); }

@@ -47,7 +47,7 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         OnlineSessionController.TestRoleDraw=()=>int.Parse(Arg("--survivorSeat","1"));
         session=OnlineSessionController.Open();sampler=session.GetComponent<OnlinePlayerInput>();
         if(!host)yield return Wait(()=>File.Exists(folder+"/code"),"Host room code");
-        var start=session.Connect(host,host?"":File.ReadAllText(folder+"/code"),host?"Ana":"Bruno","sa");
+        var start=session.Connect(host,host?"":File.ReadAllText(folder+"/code"),host?"Ana":"Bruno","sa",(GameMaps.Choice)int.Parse(Arg("--map","0")));
         yield return Wait(()=>start.IsCompleted,"Connected to Photon");Check(session.Runner!=null&&session.Runner.IsRunning,"Transport is real");
         var conditions=session.Runner.Config.NetworkConditions;
         File.AppendAllText(folder+"/"+peer+".txt","RATES "+TickRate.Resolve(session.Runner.Config.Simulation.TickRateSelection)+" legacy="+OnlineResponseSettings.LegacyTiming+"\n");
