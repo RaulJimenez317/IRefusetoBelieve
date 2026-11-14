@@ -22,10 +22,19 @@ public sealed class OnlineDiagnostics : MonoBehaviour
     private float bytesIn,bytesOut;
     private double sampledAt,lastCpu;
     private System.Diagnostics.Process process;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    private bool visible;
+    private void OnGUI()
+    {
+        if(!visible || OnlineSessionController.Instance?.GameplayRequested!=true)return;
+        GUI.Box(new Rect(12,215,360,100),$"DIAGNÓSTICO LOCAL · F4\nRTT {RttMs:0} ms · frame {FrameMs:0.0} ms\nEco de entrada {InputEchoMs:0} ms\nCaptura → envío {GetComponent<OnlinePlayerInput>().CaptureWaitMs:0.0} ms");
+    }
+#endif
     public static string Argument(string name,string fallback="")=>Environment.GetCommandLineArgs().FirstOrDefault(s=>s.StartsWith(name+"="))?.Substring(name.Length+1)??fallback;
     public static NetworkProjectConfig Configuration()
     {
         var config=NetworkProjectConfig.Deserialize(NetworkProjectConfig.Serialize(NetworkProjectConfig.Global));
+        OnlineResponseSettings.Configure(config);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         float Number(string key)=>float.TryParse(Argument(key,"0"),NumberStyles.Float,CultureInfo.InvariantCulture,out var value)?value:0;
         float delay=Mathf.Clamp(Number("--netDelayMs"),0,500),jitter=Mathf.Clamp(Number("--netJitterMs"),0,100),loss=Mathf.Clamp01(Number("--netLoss"));
@@ -49,6 +58,9 @@ public sealed class OnlineDiagnostics : MonoBehaviour
     }
     private void Update()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if(UnityEngine.InputSystem.Keyboard.current?.f4Key.wasPressedThisFrame==true)visible=!visible;
+#endif
         FrameMs=Mathf.Lerp(FrameMs,Time.unscaledDeltaTime*1000,.1f);
         var session=OnlineSessionController.Instance;var runner=session?.Runner;
         if(runner==null||!runner.IsRunning)return;

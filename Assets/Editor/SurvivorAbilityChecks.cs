@@ -103,6 +103,13 @@ public static class SurvivorAbilityChecks
         Check(infinite.TryActivate(0,true) && !infinite.TryActivate(89.99,true) && infinite.TryActivate(90,true) && infinite.TryActivate(180,true),"production pistol: unlimited shots and 90s cooldown boundary");
         var dodge = new SurvivorAbilityState(SurvivorAbilityState.Kind.Dodge, 24, 0.4, 0);
         Check(!dodge.TryActivate(1, false) && dodge.TryActivate(1, true) && !dodge.Active(1.4) && !dodge.TryActivate(24.99, true) && dodge.TryActivate(25, true), "dodge 0.4s duration, 24s cooldown, blocked state");
+        var fullParry=new SurvivorAbilityState(SurvivorAbilityState.Kind.Parry,22,.25,0);
+        fullParry.TryActivate(10,true,1.4);
+        Check(fullParry.Defending(10.01)&&fullParry.TryParry(11.3,true)&&fullParry.Defending(11.39)&&!fullParry.TryParry(11.39,true)&&!fullParry.Defending(11.4),"Parry protects full clip, including after one success; never repeats stun; exact expiry");
+        var fullDodge=new SurvivorAbilityState(SurvivorAbilityState.Kind.Dodge,24,.4,0);
+        fullDodge.TryActivate(10,true,1.7);
+        Check(!fullDodge.Active(10.4)&&fullDodge.Defending(11.69)&&!fullDodge.Defending(11.7),"Dodge defense outlasts impulse without extending physical motion");
+        fullDodge.CancelActive();Check(!fullDodge.Defending(10.1)&&!fullDodge.Active(10.1),"Interruption cancels defense and motion together");
         yield return Wait(0.15f);
         yield return PressQ();
         Check(ability.State.Uses == 1, "Q activates Duelista through existing input/interactor");
@@ -118,7 +125,10 @@ public static class SurvivorAbilityChecks
         yield return Wait(1.1f); Check(!combat.MonsterStatus.IsStunned, "monster recovers from stun");
         Check(ability.MovementBlocked,"Parry remains stationary after defense window until full visual ends");
         yield return Wait(.3f);Check(!ability.MovementBlocked,"Parry movement lock releases after clip");
-        ResetAbility(); yield return PressQ(); yield return Wait(0.3f); combat.TryAttack();
+        ResetAbility(); yield return PressQ(); yield return Wait((float)ability.AnimationSet.special.length*.72f); combat.TryAttack();
+        Check(combat.State.HitsToday==hits&&ability.State.ParrySucceeded,"Late actual Parry contact blocks beyond old 0.25s window");
+        yield return Wait(1.1f);
+        ResetAbility(); yield return PressQ(); yield return Wait(ability.AnimationSet.special.length+.12f); combat.TryAttack();
         Check(combat.State.Wounded && combat.State.HitsToday == hits + 1 && !ability.State.ParrySucceeded, "failed parry has no extended protection; wound applied");
         Select("YoungBoy"); ResetPosition(); monster.position = start + Vector3.right * 8;
         var camera = Camera.main; camera.GetComponent<FollowCamera>().enabled = false;
@@ -136,8 +146,10 @@ public static class SurvivorAbilityChecks
         yield return Wait(.3f);
         CombatRevisionSetup.Capture(player,"YoungBoy-Dodge");
         Check(ability.Presenting && player.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(1).IsName("Dodge"),"sprint does not truncate Dodge after physical impulse");
+        Check(!ability.State.Active(Time.timeAsDouble)&&ability.TryDefend(true),"Dodge still rejects melee after physical impulse while clip plays");
         yield return Wait(1f);
         Check(!ability.Presenting && player.GetComponentInChildren<Animator>().GetLayerWeight(1)<.01f,"Dodge returns to locomotion after full clip");
+        Check(!ability.TryDefend(true),"Dodge cannot defend after the clip ends");
         ResetPosition(); ResetAbility(); yield return PressQ(Key.A);
         Check(Vector3.Dot(ability.DodgeDirection, Vector3.left) > 0.95f, "dodge direction left");
         InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return Wait(0.45f);

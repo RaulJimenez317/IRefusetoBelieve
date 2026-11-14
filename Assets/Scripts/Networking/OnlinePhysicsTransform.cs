@@ -7,6 +7,9 @@ public sealed class OnlinePhysicsTransform : NetworkTRSP, IAfterAllTicks, INetwo
 {
     private Rigidbody body;
     private Tick initial;
+    private bool ownedPoseInitialized;
+    private int teleportKey;
+    public Vector3 LatestConfirmedPosition => State.Position;
     public override void Spawned()
     {
         body=GetComponent<Rigidbody>();
@@ -21,7 +24,15 @@ public sealed class OnlinePhysicsTransform : NetworkTRSP, IAfterAllTicks, INetwo
     public void AfterAllTicks(bool resimulation,int tickCount){if(HasStateAuthority)Capture();}
     public override void Render()
     {
-        if(!HasStateAuthority)NetworkTRSP.Render(this,transform,false,false,true,ref initial);
+        if(HasStateAuthority)return;
+        if(!HasInputAuthority || OnlineResponseSettings.BufferedOwnedPose)
+        {NetworkTRSP.Render(this,transform,false,false,true,ref initial);return;}
+        // Our own proxy consumes the newest CONFIRMED pose, not the historical opponent
+        // interpolation buffer. No input extrapolation, prediction or client-side physics.
+        bool snap=!ownedPoseInitialized || teleportKey!=State.TeleportKey;
+        float blend=snap?1f:1-Mathf.Exp(-50*Time.unscaledDeltaTime);
+        transform.SetPositionAndRotation(Vector3.Lerp(transform.position,State.Position,blend),Quaternion.Slerp(transform.rotation,State.Rotation,blend));
+        teleportKey=State.TeleportKey;ownedPoseInitialized=true;
     }
     public void Teleport(Vector3? position=null,Quaternion? rotation=null)
     {

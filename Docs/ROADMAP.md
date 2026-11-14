@@ -493,3 +493,29 @@ Evidencias y limitaciones: Docs/Networking/FusionBlock2.md. Las comprobaciones d
 - [ ] Reconexión y migración de Host (no implementadas; la desconexión cierra la sesión sin inventar victorias).
 
 Evidencias, métricas y límites: Docs/Networking/FusionFullGame.md y Logs/OnlineFullGame. Las pruebas automáticas usan fixtures que reposicionan actores; no se presentan como un recorrido humano de la mansión ni como una garantía de ausencia de lag.
+
+
+### Respuesta online y botón de entrenamiento — 13/11/2026
+
+- [x] Registrar la prueba humana del usuario con dos ordenadores en la misma conexión: vista correcta del Client, demora perceptible al correr/golpear. No equivale a validar redes distintas ni esta nueva revisión.
+- [x] Medir antes/después con la misma build y perfil 100; publicar también RTT, frames y coste de envío.
+- [x] Enviar la transición de Animator ya iniciada por el Host, muestrear entrada desde OnInput y utilizar la frecuencia completa de envío sin modificar la física ni reglas.
+- [x] Conservar autoridad del Host y verificar combate de los tres supervivientes, roles, trampas y serie completa con perfil adverso.
+- [x] Mejorar Modo entrenamiento con recursos aprobados y comprobar su navegación y flujo offline (11 controles), sin Runner.
+- [x] Repetir 340 comprobaciones locales de días, inventario y HUD sin fallos.
+- [ ] Repetir la prueba humana en dos equipos con la nueva build y registrar F4; evaluar la respuesta con sus RTT/FPS reales.
+- [ ] Bloque específico de predicción/reconciliación si sigue siendo insuficiente: no implementado ni sustituido por desplazamientos visuales sin validar.
+
+Informe: Docs/Networking/OnlineResponse.md. Vista del menú: Logs/OnlineResponse/Training/training-menu.png. No se modificaron escenas, prefabs, FBX ni paquetes.
+
+### Defensa completa y ajuste de presentación propia — 13/11/2026
+
+- [x] Aplicar la autorización de protección durante el clip completo de Parry y Dodge, sin extender el impulso físico de evasión ni cambiar recargas.
+- [x] Mantener un solo aturdimiento por parry y cancelar la protección al terminar/interrumpir la presentación.
+- [x] Comprobar defensa tardía con combate real del Host y dos procesos Photon; daño y sangre no se generan por el contacto defendido.
+- [x] Reducir el retraso de presentación del proxy propio, conservando interpolación de oponentes y saltos de teletransporte sin suavizar.
+- [x] Comparar ambas presentaciones a perfil 100: inicio visible de movimiento 306,0 → 260,9 ms en una corrida por variante; sin afirmar mejora del RTT ni respuesta inmediata.
+- [ ] Repetir prueba humana en dos equipos: parry/evasión al principio y final del clip, correr/parar, colisiones y cámara. La prueba automatizada adversa no equivale a sensación de fluidez aprobada.
+- [ ] Evaluar predicción/reconciliación como bloque independiente si la respuesta autoritativa sigue siendo insuficiente; no implementada en esta revisión.
+
+Evidencias y limitaciones: Docs/Networking/OnlineResponse.md, Logs/OnlineDefenseResponse. Se conservan los cambios previos del menú y del transporte.

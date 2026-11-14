@@ -609,3 +609,20 @@ Los tres espacios, objetos soltados y mecanismos persisten entre los tres días.
 Se reutilizan MansionRoundUI, InGameMenu y TrapEscapeHUD. La presentación distingue propietarios, no abre el teclado o el inventario sobre la pantalla del monstruo y no intercambia sus cámaras. El control flotante de abandonar sala se reserva para preparación/resultados; durante el juego se usa Escape. Los sonidos y efectos de combate siguen procediendo de acciones confirmadas y el movimiento continuo sigue usando Fusion Input, sin RPC por fotograma ni predicción añadida.
 
 Detalle de archivos, pruebas y límites: [Networking/FusionFullGame.md](Networking/FusionFullGame.md). Las pruebas con ejecutables independientes no sustituyen una sesión humana en dos ordenadores. La respuesta autoritativa depende del RTT; no se garantiza ausencia de latencia, no se instala un addon de física y no se añade migración del Host ni reconexión.
+
+
+## Ajuste de respuesta online y entrenamiento — 13/11/2026
+
+Se mantiene movimiento autoritativo sin predicción ni cambios del Rigidbody. OnlineResponseSettings utiliza la copia de configuración de cada sesión para enviar inputs/snapshots a 64/s en lugar de 32/s con la selección actual, conservando la simulación a 64 ticks y la física a 50 Hz. No modifica el asset global ni cambia a LatestState: se conserva la redundancia de las pulsaciones. OnlinePlayerInput puede muestrear el dispositivo desde OnInput sin repetir la cámara o el atajo F1.
+
+OnlineActor publica GetNextAnimatorStateInfo durante el blend confirmado del Host, evitando que el Client espere el fin de la transición y luego inicie otra. No anticipa daño, efectos ni defensas. En la comparación a RTT mediano aproximadamente 133 ms, el inicio visible del movimiento del Client pasó de 455,5 a 283,0 ms y el del golpe de 435,0 a 251,4 ms. Son medidas de inicio por corrida, no una garantía general. El envío mediano del Client aumentó de unos 4,7 a 9,3 KB/s. La interpolación remota permanece intacta y a RTT alto sigue existiendo demora.
+
+F4 muestra diagnóstico local solamente en Editor/Development Build y está oculto por defecto. El botón de entrenamiento reutiliza arte votivo, sello, serif y colores de la biblioteca sin cambiar su callback ni los otros botones. Entrenamiento: 11 verificaciones; combate en ambas variantes y con los tres perfiles sin fallos; serie completa 150/jitter/pérdida y 340 controles locales de HUD/días/inventario aprobados. Detalle, límites y archivos: Docs/Networking/OnlineResponse.md; evidencias locales: Logs/OnlineResponse.
+
+## Defensa durante el clip y pose propia del Client — 13/11/2026
+
+Por autorización posterior del usuario, el parry y la evasión protegen durante toda su presentación especial, calculada con el clip existente. SurvivorAbilityState separa DefenseUntil de ActiveUntil: el desplazamiento físico de Dodge sigue durando 0,4 s, con su barrido de cápsula y velocidad originales. SurvivorAbilities utiliza ese mismo intervalo para presentación y defensa. Interrumpir la acción cancela ambos plazos; la recarga no se reinicia. El parry solo bloquea ataques bloqueables, continúa protegiendo tras su primer éxito y no repite el aturdimiento en ese uso. Dodge rechaza el impacto de LocalCombat durante su clip; no se cambia la captura de trampas. Recargas de parry/evasión: 22/24 s. Esta autorización sustituye la ventana inicial de parry de 0,25 s del GDD para el prototipo, sin reescribir el GDD.
+
+OnlinePhysicsTransform conserva la interpolación nativa de oponentes. Solo el proxy propio del Client sigue la última pose confirmada, con suavizado exponencial de 50/s e instantaneidad ante cambios de TeleportKey. No calcula movimiento a partir del input, no extrapola y no modifica el Rigidbody autoritativo del Host. Reduce espera de presentación, no RTT ni el tiempo de recepción de Q. Con jitter/pérdida la respuesta puede seguir siendo alta; no constituye predicción/reconciliación ni compensación retrospectiva de golpes.
+
+Pruebas y métricas de esta revisión, incluidos los ajustes de fixtures: sección final de Docs/Networking/OnlineResponse.md y Logs/OnlineDefenseResponse.

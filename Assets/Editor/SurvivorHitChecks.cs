@@ -99,6 +99,13 @@ public static class SurvivorHitChecks
             Check(events==0,name+" miss produces no hit presentation");yield return Wait(1.1f);
             Check(ability.TryActivate(),name+" ability starts before valid hit");
             monster.position=body.position+Vector3.forward*1.2f;Physics.SyncTransforms();combat.TryAttack(false);
+            if(name=="YoungBoy")
+            {
+                Check(events==0&&combat.State.HitsToday==0,"Dodge prevents damage and Hit reaction during the authorized defense animation");
+                while(ability.Presenting)yield return null;
+                yield return Wait(1.1f);
+                monster.position=body.position+Vector3.forward*1.2f;Physics.SyncTransforms();combat.TryAttack(false);
+            }
             Check(events==1 && combat.State.HitsToday==1 && combat.State.Wounded && player.GetComponent<LocalPlayerMovement>().SpeedMultiplier==.8f,name+" valid hit recorded immediately with existing 80 percent speed");
             yield return SampleHit(name+" first impact");
             combat.TryAttack(false);Check(events==1,name+" repeated attack cannot restart reaction");

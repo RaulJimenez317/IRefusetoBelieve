@@ -23,16 +23,22 @@ public sealed class OnlinePlayerInput : MonoBehaviour
     public OnlineInput? ProbeInput { get; set; }
     private bool captured;
     private int captureFrame;
+    public float CaptureWaitMs {get;private set;}
     private void Update()
     {
         if(Actor==null || Actor.Object==null || !Actor.Object.IsValid || !Actor.HasInputAuthority)return;
         if(!MenuOpen&&Keyboard.current?.f1Key.wasPressedThisFrame==true)Capture(!captured);
+        SampleDevice(true);
+    }
+    private void SampleDevice(bool sampleLook)
+    {
+        if(Actor==null || Actor.Object==null || !Actor.Object.IsValid || !Actor.HasInputAuthority)return;
         if(!Application.isFocused || MenuOpen){latched=default;frame=default;frame.Zone=-1;Actor.Controls.Look=Vector2.zero;return;}
         if(!captured || Time.frameCount<=captureFrame) {frame=default;frame.Zone=-1;Actor.Controls.Look=Vector2.zero;return;}
         var keyboard=Keyboard.current;var mouse=Mouse.current;if(keyboard==null||mouse==null)return;
         frame.Move=new Vector2((keyboard.dKey.isPressed?1:0)-(keyboard.aKey.isPressed?1:0),(keyboard.wKey.isPressed?1:0)-(keyboard.sKey.isPressed?1:0));
         frame.Move=Vector2.ClampMagnitude(frame.Move,1);
-        Actor.Controls.Look=mouse.delta.ReadValue();Actor.Controls.Shoulder=mouse.rightButton.isPressed;
+        if(sampleLook)Actor.Controls.Look=mouse.delta.ReadValue();Actor.Controls.Shoulder=mouse.rightButton.isPressed;
         var camera=Camera.main;
         frame.Forward=camera!=null?Vector3.ProjectOnPlane(camera.transform.forward,Vector3.up).normalized:Vector3.forward;
         if(Actor.IsMonster){frame.AimOrigin=Vector3.zero;frame.AimDirection=Vector3.forward;}
@@ -58,10 +64,16 @@ public sealed class OnlinePlayerInput : MonoBehaviour
         }
         frame.Zone=-1;
         if(keyboard.digit1Key.isPressed)frame.Zone=0;if(keyboard.digit2Key.isPressed)frame.Zone=1;if(keyboard.digit3Key.isPressed)frame.Zone=2;if(keyboard.digit4Key.isPressed)frame.Zone=3;
+        frame.LocalStamp=Time.realtimeSinceStartup;
     }
     public OnlineInput Read()
     {
-        var result=ProbeInput??frame;result.LocalStamp=Time.realtimeSinceStartup;
+        // Fusion may request input before MonoBehaviour.Update. Poll the device here
+        // too, without applying mouse delta or cursor-toggle actions more than once.
+        if(!ProbeInput.HasValue && !OnlineResponseSettings.LegacyTiming)SampleDevice(false);
+        var result=ProbeInput??frame;
+        CaptureWaitMs=ProbeInput.HasValue||frame.LocalStamp<=0?0:Mathf.Max(0,(Time.realtimeSinceStartup-frame.LocalStamp)*1000);
+        if(ProbeInput.HasValue || result.LocalStamp<=0)result.LocalStamp=Time.realtimeSinceStartup;
         if(ProbeInput.HasValue)return result;
         for(int i=0;i<11;i++)if(latched.IsSet(i))result.Buttons.Set(i,true);
         latched=default;return result;

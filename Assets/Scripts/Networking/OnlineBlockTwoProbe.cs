@@ -50,6 +50,7 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         var start=session.Connect(host,host?"":File.ReadAllText(folder+"/code"),host?"Ana":"Bruno","sa");
         yield return Wait(()=>start.IsCompleted,"Connected to Photon");Check(session.Runner!=null&&session.Runner.IsRunning,"Transport is real");
         var conditions=session.Runner.Config.NetworkConditions;
+        File.AppendAllText(folder+"/"+peer+".txt","RATES "+TickRate.Resolve(session.Runner.Config.Simulation.TickRateSelection)+" legacy="+OnlineResponseSettings.LegacyTiming+"\n");
         bool requested=float.Parse(Arg("--netDelayMs","0"),System.Globalization.CultureInfo.InvariantCulture)>0 || float.Parse(Arg("--netJitterMs","0"),System.Globalization.CultureInfo.InvariantCulture)>0 || float.Parse(Arg("--netLoss","0"),System.Globalization.CultureInfo.InvariantCulture)>0;
         Check(conditions.Enabled==requested,"Runtime network simulation configuration matches requested profile");
         File.AppendAllText(folder+"/"+peer+".txt",FormattableString.Invariant($"CONDITIONS enabled={conditions.Enabled} delay_setting_ms={conditions.DelayMin*1000} jitter_ms={conditions.AdditionalJitter*1000} loss_setting={conditions.LossChanceMin}\n"));
@@ -81,12 +82,16 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         var metrics=session.GetComponent<OnlineDiagnostics>();metrics.Phase="movement";
         File.AppendAllText(folder+"/"+peer+".txt","CLOCK fusionHz="+session.Runner.TickRate+" physicsHz="+(1/Time.fixedDeltaTime)+"\n");
         var animated=actor.GetComponentInChildren<Animator>();var foot=animated.GetBoneTransform(HumanBodyBones.LeftFoot);Vector3 footBefore=actor.transform.InverseTransformPoint(foot.position);
-        bool walked=false,posed=false;double movementEnd=Time.realtimeSinceStartupAsDouble+1.2;
+        bool walked=false,posed=false;double movementStarted=Time.realtimeSinceStartupAsDouble,movementEnd=movementStarted+1.2;
+        double moveResponse=-1,walkResponse=-1;
         sampler.ProbeInput=Input(new Vector2(.35f,0));
         while(Time.realtimeSinceStartupAsDouble<movementEnd)
         {
             var clip=animated.GetCurrentAnimatorStateInfo(0);walked|=clip.IsName("Walk")||clip.IsName("Walking");
             posed|=(actor.transform.InverseTransformPoint(foot.position)-footBefore).sqrMagnitude>.0001f;
+            if(moveResponse<0&&Vector3.ProjectOnPlane(actor.transform.position-before,Vector3.up).magnitude>.02f)moveResponse=(Time.realtimeSinceStartupAsDouble-movementStarted)*1000;
+            var next=animated.GetNextAnimatorStateInfo(0);
+            if(walkResponse<0&&(walked||animated.IsInTransition(0)&&(next.IsName("Walk")||next.IsName("Walking"))))walkResponse=(Time.realtimeSinceStartupAsDouble-movementStarted)*1000;
             yield return null;
         }
         foreach(var observed in new[]{OnlineWorld.Instance.Monster,OnlineWorld.Instance.Survivor})
@@ -95,9 +100,11 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         yield return Wait(()=>actor.RequestedMove.sqrMagnitude<.001f&&Vector3.ProjectOnPlane(actor.Velocity,Vector3.up).magnitude<.1f,"Released input stops actor",3);
         File.AppendAllText(folder+"/"+peer+".txt","MOTION before="+before+" after="+actor.transform.position+" inputs="+session.InputsSubmitted+" accepted="+actor.InputSamples+" requested="+actor.RequestedMove+" velocity="+actor.Velocity+" body="+actor.GetComponent<Rigidbody>().isKinematic+" constraints="+actor.GetComponent<Rigidbody>().constraints+" flags="+actor.Flags+" physics="+Physics.simulationMode+"\n");
         Check(Vector3.ProjectOnPlane(actor.transform.position-before,Vector3.up).magnitude>.25f,"Own input moves actor via Host physics");
+        File.AppendAllText(folder+"/"+peer+".txt",FormattableString.Invariant($"RESPONSE move_ms={moveResponse:F1} walk_animation_ms={walkResponse:F1}\n"));
         File.AppendAllText(folder+"/"+peer+".txt","STOP_ECHO_MS "+((Time.realtimeSinceStartupAsDouble-releasedAt)*1000).ToString(System.Globalization.CultureInfo.InvariantCulture)+"\n");
         File.AppendAllText(folder+"/"+peer+".txt","ANIM walked="+walked+" posed="+posed+" renders="+actor.RenderSamples+" net="+actor.BaseState+" current="+animated.GetCurrentAnimatorStateInfo(0).fullPathHash+" walkHash="+Animator.StringToHash("Base Layer.Walk")+" enabled="+animated.enabled+" speed="+animated.speed+" cull="+animated.cullingMode+"\n");
         Check(walked&&posed,"Walking clip actually plays and moves skinned foot bones");
+        if(!host)File.AppendAllText(folder+"/"+peer+".txt",FormattableString.Invariant($"POSE confirmed_gap_m={Vector3.Distance(actor.transform.position,actor.GetComponent<OnlinePhysicsTransform>().LatestConfirmedPosition):F3} buffered={OnlineResponseSettings.BufferedOwnedPose}\n"));
         File.AppendAllText(folder+"/"+peer+".txt","RTT "+session.Runner.GetPlayerRtt(actor.Object.InputAuthority)+"\n");
         yield return Barrier("movement");
         if(Arg("--movementOnly")=="1")
@@ -144,7 +151,11 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         if(host)Move(OnlineWorld.Instance.Monster,OnlineWorld.Instance.Survivor.transform.position+Vector3.forward*4);
         yield return Barrier("far");yield return new WaitForSecondsRealtime(.3f);
         int bloodBefore=CombatBloodEffect.SpawnedCount;
-        if(actor.IsMonster){sampler.ProbeInput=Input(Vector2.zero,OnlineButton.Attack);yield return new WaitForSecondsRealtime(.1f);sampler.ProbeInput=Input(Vector2.zero);}
+        double attackStarted=Time.realtimeSinceStartupAsDouble;
+        if(actor.IsMonster)sampler.ProbeInput=Input(Vector2.zero,OnlineButton.Attack);
+        yield return Wait(()=>{var a=OnlineWorld.Instance.Monster.GetComponentInChildren<Animator>();return a.GetCurrentAnimatorStateInfo(0).IsName("Attack")||a.IsInTransition(0)&&a.GetNextAnimatorStateInfo(0).IsName("Attack");},"Attack visual begins during confirmed Host transition",4);
+        File.AppendAllText(folder+"/"+peer+".txt",FormattableString.Invariant($"RESPONSE attack_animation_ms={(Time.realtimeSinceStartupAsDouble-attackStarted)*1000:F1}\n"));
+        if(actor.IsMonster)sampler.ProbeInput=Input(Vector2.zero);
         yield return new WaitForSecondsRealtime(2.8f);Check(OnlineWorld.Instance.Survivor.Hits==0,"Out-of-range swing causes no damage");
         Check(CombatBloodEffect.SpawnedCount==bloodBefore,"Miss produces no confirmed blood effect");
         yield return Barrier("miss");
@@ -314,6 +325,7 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         if(!actor.IsMonster){sampler.ProbeInput=Input(Vector2.zero,OnlineButton.Hold);yield return new WaitForSecondsRealtime(5.5f);sampler.ProbeInput=Input(Vector2.zero);}
         yield return Wait(()=>OnlineWorld.Instance.Survivor.TrapObject==null && FindObjectsByType<OnlineTrap>().Length==0,"Continuous hold frees survivor and despawns trap");
         yield return Barrier("trap-released");
+        if(profile<2)yield return FullDefenseWindow();
         // End this block at the capture boundary, never start the next day's puzzle/reset flow.
         if(host){var w=OnlineWorld.Instance;Move(w.Monster,w.Survivor.transform.position+Vector3.forward*1.1f);w.Monster.GetComponent<MonsterMotor>().VisualRoot.rotation=Quaternion.LookRotation(Vector3.back);}
         yield return Barrier("capture-position");yield return new WaitForSecondsRealtime(.4f);
@@ -327,6 +339,48 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         Application.Quit();
     }
     [Serializable] private sealed class Fixture {public Vector3 position;}
+    private IEnumerator FullDefenseWindow()
+    {
+        var w=OnlineWorld.Instance;
+        if(host)
+        {
+            yield return Wait(AttackReady,"Attack ready for full-clip defense check");
+            var a=w.Survivor.GetComponent<SurvivorAbilities>();a.Configure(a.State.Ability,a.AnimationSet);
+        }
+        yield return Barrier("full-defense-ready");
+        if(!sampler.Actor.IsMonster){sampler.ProbeInput=Input(Vector2.zero,OnlineButton.Ability);yield return new WaitForSecondsRealtime(.12f);sampler.ProbeInput=Input(Vector2.zero);}
+        if(host)
+        {
+            var a=w.Survivor.GetComponent<SurvivorAbilities>();
+            yield return Wait(()=>a.Presenting,"Host starts full-clip defense from real Fusion input");
+            float duration=a.AnimationSet.special.length;
+            Check(a.TryDefend(false)==(profile==1),"Only Dodge protects against non-blockable attack; Parry remains selective");
+            yield return new WaitForSecondsRealtime(duration*.78f);
+            Check(a.Presenting&&a.State.Defending(Time.timeAsDouble),"Defense still active near clip end, beyond former short window");
+            var pose=w.Survivor.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(1);
+            Check(pose.IsName(profile==0?"Parry":"Dodge")&&pose.normalizedTime>.5f&&pose.normalizedTime<1,"Actual defense clip is playing its latter half at contact");
+            if(profile==1)Check(!a.State.Active(Time.timeAsDouble),"Late Dodge defense does not extend physical impulse");
+            Move(w.Monster,w.Survivor.transform.position+Vector3.forward*1.1f);
+            var target=w.Survivor.GetComponent<Rigidbody>();Vector3 origin=w.Monster.transform.position;
+            bool clear=!Physics.Linecast(origin,target.worldCenterOfMass,out var obstruction,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)||obstruction.rigidbody==target;
+            Check(clear&&Vector3.Distance(origin,target.worldCenterOfMass)<1.7f&&w.Survivor.GetComponent<LocalCombat>().State.CanAttack(Time.timeAsDouble),"Late contact fixture is reachable, unobstructed and outside attack cooldown");
+            int hits=w.Survivor.GetComponent<LocalCombat>().State.HitsToday,blood=CombatBloodEffect.SpawnedCount;
+            w.Survivor.GetComponent<LocalCombat>().TryAttack();
+            Check(w.Survivor.GetComponent<LocalCombat>().State.HitsToday==hits&&CombatBloodEffect.SpawnedCount==blood,"Real late Host melee contact is defended without wound or blood");
+            if(profile==0)Check(w.Monster.GetComponent<LocalMonsterStatus>().IsStunned,"Late parry still stuns once");
+            yield return Wait(()=>!a.Presenting,"Full defense presentation ends",4);
+            Check(!a.TryDefend(true),"No protection after presentation or during remaining cooldown");
+            Check(a.State.Remaining(Time.timeAsDouble)>18,"Full defense preserves original cooldown");
+            yield return Wait(()=>!w.Monster.GetComponent<LocalMonsterStatus>().IsStunned,"Monster recovers after late defense",8);
+            // The deliberate defended contact still spends the existing attack cooldown.
+            // Do not send the next fixture swing while the real combat rejects it.
+            yield return Wait(()=>w.Survivor.GetComponent<LocalCombat>().State.CanAttack(Time.timeAsDouble)&&AttackReady(),"Original attack cooldown finished after defended contact",4);
+            File.WriteAllText(folder+"/full-defense-done","ok");
+        }
+        yield return Wait(()=>File.Exists(folder+"/full-defense-done"),"Host verifies full defense interval");
+        Check(w.Survivor.Hits==1,"Late defended contact replicates without extra damage");
+        yield return Barrier("full-defense-complete");
+    }
     private bool AttackReady()
     {
         var attack=OnlineWorld.Instance.Monster.GetComponent<MonsterAttack>();

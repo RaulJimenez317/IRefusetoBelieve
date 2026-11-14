@@ -11,6 +11,7 @@ public sealed class SurvivorAbilityState
     public int Ammo { get; private set; }
     public double ReadyAt { get; private set; }
     public double ActiveUntil { get; private set; }
+    public double DefenseUntil { get; private set; }
     public bool ParrySucceeded { get; private set; }
     public int Uses { get; private set; }
 
@@ -19,18 +20,20 @@ public sealed class SurvivorAbilityState
 
     public double Remaining(double now) => Math.Max(0, ReadyAt - now);
     public bool Active(double now) => now < ActiveUntil;
-    public bool TryActivate(double now, bool allowed)
+    public bool Defending(double now) => Ability != Kind.Pistol && Uses > 0 && now < DefenseUntil;
+    public bool TryActivate(double now, bool allowed, double? defenseDuration = null)
     {
         if (!allowed || now < ReadyAt || Active(now) || (Ability == Kind.Pistol && !UnlimitedAmmo && Ammo == 0)) return false;
         if (Ability == Kind.Pistol && !UnlimitedAmmo) Ammo--;
         Uses++; ParrySucceeded = false; ReadyAt = now + Cooldown; ActiveUntil = now + Duration;
+        DefenseUntil = now + Math.Max(0, defenseDuration ?? Duration);
         return true;
     }
     public bool TryParry(double now, bool blockable)
     {
-        if (Ability != Kind.Parry || !blockable || !Active(now) || ParrySucceeded) return false;
+        if (Ability != Kind.Parry || !blockable || !Defending(now) || ParrySucceeded) return false;
         ParrySucceeded = true; ActiveUntil = now;
         return true;
     }
-    public void CancelActive() => ActiveUntil = double.NegativeInfinity;
+    public void CancelActive() { ActiveUntil = DefenseUntil = double.NegativeInfinity; }
 }

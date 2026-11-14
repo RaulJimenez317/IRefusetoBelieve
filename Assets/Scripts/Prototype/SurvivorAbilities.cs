@@ -55,7 +55,7 @@ public sealed class SurvivorAbilities : MonoBehaviour
     private void Update()
     {
         if (!Allowed) Interrupt();
-        if (State.Ability == SurvivorAbilityState.Kind.Parry && State.Uses > 0 && !State.Active(Time.timeAsDouble) && !State.ParrySucceeded && Notice == "Parry preparado")
+        if (State.Ability == SurvivorAbilityState.Kind.Parry && State.Uses > 0 && !State.Defending(Time.timeAsDouble) && !State.ParrySucceeded && Notice == "Parry preparado")
             Notice = "Parry fallido";
     }
     private void ResetState()
@@ -76,8 +76,10 @@ public sealed class SurvivorAbilities : MonoBehaviour
             if(Aiming){Aiming=false;Notice="Pistola guardada";return true;}
             if(!Allowed)return false;Aiming=true;Notice="Clic izquierdo · disparar | Q · guardar";return true;
         }
-        if(Presenting || !State.TryActivate(now, Allowed))return false;
-        visualUntil = now + (ability == SurvivorAbilityState.Kind.Parry ? Mathf.Max(parryWindow, animationSet != null && animationSet.special != null ? animationSet.special.length : parryWindow) : Mathf.Max((float)State.Duration,animationSet!=null&&animationSet.special!=null?animationSet.special.length:0));
+        // Defense follows the same clip interval as presentation, not the short physical impulse.
+        double presentationDuration = System.Math.Max(State.Duration,animationSet!=null&&animationSet.special!=null?animationSet.special.length:0);
+        if(Presenting || !State.TryActivate(now, Allowed, presentationDuration))return false;
+        visualUntil = now + presentationDuration;
         if (ability == SurvivorAbilityState.Kind.Parry) Notice = "Parry preparado";
         else if (ability == SurvivorAbilityState.Kind.Dodge)
         {
@@ -95,7 +97,12 @@ public sealed class SurvivorAbilities : MonoBehaviour
     }
     public bool TryDefend(bool blockable)
     {
-        if (!Allowed || !State.TryParry(Time.timeAsDouble, blockable)) return false;
+        if (!Allowed || !Presenting || !State.Defending(Time.timeAsDouble)) return false;
+        if(State.Ability==SurvivorAbilityState.Kind.Dodge)return true;
+        if(!blockable || State.Ability!=SurvivorAbilityState.Kind.Parry)return false;
+        // Keep blocking through the clip, but never restart the stun for the same use.
+        if(State.ParrySucceeded)return true;
+        if(!State.TryParry(Time.timeAsDouble,true))return false;
         combat.MonsterStatus?.Stun(parryStun);
         Notice = "Parry: monstruo aturdido";
         Parried?.Invoke();

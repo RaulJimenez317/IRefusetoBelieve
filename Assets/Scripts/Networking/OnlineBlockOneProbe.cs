@@ -116,7 +116,13 @@ public sealed class OnlineBlockOneProbe : MonoBehaviour
     }
     private IEnumerator LocalFlow()
     {
-        FindObjectsByType<Button>().First(b=>b.name=="Modo entrenamiento").onClick.Invoke();
+        var training=FindObjectsByType<Button>().First(b=>b.name=="Modo entrenamiento");
+        Check(training.GetComponent<Image>().sprite!=null,"Training uses approved votive sprite");
+        Check(training.GetComponentsInChildren<TMP_Text>().Any(t=>t.text=="PRÁCTICA SIN CONEXIÓN"),"Training is clearly identified as offline");
+        Check(training.navigation.selectOnDown!=null&&training.navigation.selectOnUp!=null,"Training remains keyboard accessible");
+        if(OnlineDiagnostics.Argument("--menuCapture")=="1")
+        {ScreenCapture.CaptureScreenshot(folder+"/training-menu.png");yield return null;yield return null;}
+        training.onClick.Invoke();
         yield return Wait(()=>LocalStartFlow.Instance!=null,"Existing local coordinator starts");
         var identity=LocalStartFlow.Instance.State;
         yield return Wait(()=>FindObjectsByType<Button>().Any(b=>b.GetComponentInChildren<TMP_Text>()?.text=="CONTINUAR") && FindAnyObjectByType<RoleAssignmentView>()?.RevealedSurvivorSeat>0 && !FindAnyObjectByType<RoleAssignmentView>().IsAnimating,"Local ceremony works");

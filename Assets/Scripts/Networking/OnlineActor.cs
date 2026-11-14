@@ -161,8 +161,15 @@ public sealed class OnlineActor : NetworkBehaviour
             if(TrapObject!=null&&TrapObject!=previousTrapObject)GetComponent<OnlinePhysicsTransform>().Teleport(body.position,body.rotation);
             previousTrapObject=TrapObject;
         }
-        var baseInfo=animator.GetCurrentAnimatorStateInfo(0);BaseState=baseInfo.fullPathHash;BaseTime=baseInfo.normalizedTime;BaseDuration=baseInfo.length;
-        if(animator.layerCount>1){var extra=animator.GetCurrentAnimatorStateInfo(1);ExtraState=extra.fullPathHash;ExtraTime=extra.normalizedTime;ExtraDuration=extra.length;ExtraWeight=animator.GetLayerWeight(1);}
+        var baseInfo=PresentationState(0);BaseState=baseInfo.fullPathHash;BaseTime=baseInfo.normalizedTime;BaseDuration=baseInfo.length;
+        if(animator.layerCount>1){var extra=PresentationState(1);ExtraState=extra.fullPathHash;ExtraTime=extra.normalizedTime;ExtraDuration=extra.length;ExtraWeight=animator.GetLayerWeight(1);}
+    }
+    private AnimatorStateInfo PresentationState(int layer)
+    {
+        // The Host has already started blending into this state. Sending the outgoing
+        // state until the blend ends adds a second transition delay on the Client.
+        return !OnlineResponseSettings.LegacyTiming && animator.IsInTransition(layer)
+            ?animator.GetNextAnimatorStateInfo(layer):animator.GetCurrentAnimatorStateInfo(layer);
     }
     public override void Render()
     {

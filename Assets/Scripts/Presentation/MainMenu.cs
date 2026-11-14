@@ -58,7 +58,7 @@ public sealed class MainMenu : MonoBehaviour
         Action[] actions = { PlayOnline, Options, ConfirmExit };
         for(int i=0;i<3;i++)
             buttons[i] = SpriteButton(main.transform,labels[i],normal[i],hover[i],54-i*62,actions[i]);
-        buttons[3] = TextButton(main.transform,"Modo entrenamiento",new Vector2(0,174),Play);
+        buttons[3] = TrainingButton(main.transform);
         Wire(buttons);
         events.firstSelectedGameObject = buttons[0].gameObject;
         events.SetSelectedGameObject(buttons[0].gameObject);
@@ -200,6 +200,20 @@ public sealed class MainMenu : MonoBehaviour
         button.colors = colors;
         button.onClick.AddListener(() => click());
         return button;
+    }
+    private Button TrainingButton(Transform parent)
+    {
+        var theme=Resources.Load<RoundUITheme>("OnlinePreparationTheme");
+        if(theme==null || theme.button==null)return TextButton(parent,"Modo entrenamiento",new Vector2(0,174),Play);
+        var plate=Panel("Modo entrenamiento",parent,Color.white);
+        Place(plate.rectTransform,new Vector2(.5f,.5f),new Vector2(0,178),new Vector2(242,64));plate.sprite=theme.button;
+        var seal=Panel("Training seal",plate.transform,new Color(.66f,.54f,.31f,.85f));seal.sprite=theme.seal;seal.preserveAspect=true;seal.raycastTarget=false;
+        Place(seal.rectTransform,new Vector2(.5f,.5f),new Vector2(-91,0),new Vector2(24,28));
+        var title=Label(plate.transform,"ENTRENAMIENTO",15,Paper,new Vector2(17,8),new Vector2(182,24));title.font=theme.body;title.characterSpacing=2;
+        var detail=Label(plate.transform,"PRÁCTICA SIN CONEXIÓN",9,Gold,new Vector2(17,-12),new Vector2(182,18));detail.font=theme.body;detail.characterSpacing=2;
+        var button=plate.gameObject.AddComponent<Button>();button.targetGraphic=plate;
+        var colors=button.colors;colors.normalColor=new Color(.85f,.79f,.72f);colors.highlightedColor=colors.selectedColor=new Color(1f,.68f,.64f);colors.pressedColor=new Color(.65f,.34f,.35f);colors.fadeDuration=.14f;button.colors=colors;
+        button.onClick.AddListener(Play);return button;
     }
 
     private static void Wire(Selectable[] list)
