@@ -571,3 +571,16 @@ Detalle completo, fallos corregidos, archivos y evidencia: Docs/Maps/CemeteryGam
 - [ ] Revisión humana final en dos PC de visibilidad de teclados, generador, circulación y opciones; las pruebas sintéticas no sustituyen esa partida.
 
 Resultados online y archivos de la revisión: Docs/Gameplay/MechanismRevision.md, Logs/MechanismRevision y las corridas recientes de Logs/TwoMaps. Esta petición posterior sustituye la reducción del 10 % registrada en el bloque de balance anterior; no modifica los cooldowns de inicio.
+
+### Ajustes de sala y resultados — 14/11/2026
+
+- [x] Compactar el formulario y la espera de sala conservando el selector de mapas separado.
+- [x] Corregir la creación del caret de TMP y comprobar foco/escritura mediante clics repetidos en los tres campos.
+- [x] Centrar CONTINUAR / NUEVA SERIE y mantener Ver otro jugador debajo en entrenamiento.
+- [x] Anunciar el ganador por nombre de identidad según SeriesState, verificando finales de dos y tres rondas y reinicio en las pruebas de presentación.
+- [x] Verificar 197 condiciones de formulario/selector y 390 de ciclo local con resultados a cuatro resoluciones; build sin errores ni advertencias.
+- [x] Repetir la serie decisiva con dos ejecutables Photon: 399/370 controles Host/Client aprobados, incluido anuncio final y reinicio.
+- [x] Repetir la serie de dos victorias consecutivas en Mansión con dos ejecutables: 280/268 PASS Host/Client, nombres correctos y anuncio eliminado al reiniciar.
+- [ ] Revisión humana de foco de escritura y resultados con nombres personalizados en dos PC físicos.
+
+Detalle y evidencia: Docs/Gameplay/UIPolish.md. No se cambian reglas de serie, escenas, prefabs ni recursos visuales.

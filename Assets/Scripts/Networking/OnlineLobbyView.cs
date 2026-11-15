@@ -13,6 +13,7 @@ public sealed class OnlineLobbyView : MonoBehaviour
     private TMP_Text title, status, players, codeLabel;
     private TMP_InputField nameField, codeField, regionField;
     private Button create, join, leave, back;
+    private RectTransform card;
     private TMP_FontAsset font;
     private OnlineSessionController session;
     private bool waiting, choosingMap;
@@ -44,7 +45,7 @@ public sealed class OnlineLobbyView : MonoBehaviour
         scaler.referenceResolution = new Vector2(1280,720); scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         var shade = Node(root.transform,"Online modal backdrop",Vector2.zero,new Vector2(6000,3000)).gameObject.AddComponent<Image>();
         shade.color = new Color32(16,14,14,250);
-        var card = Node(root.transform,"Online preparation panel",Vector2.zero,new Vector2(1020,700));
+        card = Node(root.transform,"Online preparation panel",Vector2.zero,new Vector2(1020,700));
         var theme = Resources.Load<RoundUITheme>("OnlinePreparationTheme");
         if(theme!=null && theme.body!=null)font=theme.body;
         if (theme != null && theme.panel != null) { var art = card.gameObject.AddComponent<Image>(); art.sprite = theme.panel; art.color = Color.white; }
@@ -93,6 +94,17 @@ public sealed class OnlineLobbyView : MonoBehaviour
         var snapshot = session.Snapshot;
         bool connected = session.Runner != null;
         bool showForm = !waiting && !connected && !session.Busy && !session.Closing;
+        bool compact=!choosingMap;
+        card.sizeDelta=new Vector2(1020,compact?560:700);
+        title.rectTransform.anchoredPosition=new Vector2(0,compact?170:212);
+        codeLabel.rectTransform.anchoredPosition=new Vector2(0,compact?132:174);
+        form.GetComponent<RectTransform>().anchoredPosition=new Vector2(0,compact?40:90);
+        create.GetComponent<RectTransform>().anchoredPosition=new Vector2(-180,compact?-100:-200);
+        join.GetComponent<RectTransform>().anchoredPosition=new Vector2(180,compact?-100:-200);
+        players.rectTransform.anchoredPosition=new Vector2(0,compact?20:65);
+        status.rectTransform.anchoredPosition=new Vector2(0,compact?(showForm?-153:-120):-245);
+        leave.GetComponent<RectTransform>().anchoredPosition=new Vector2(-180,compact?-210:-290);
+        back.GetComponent<RectTransform>().anchoredPosition=new Vector2(180,compact?-210:-290);
         mapCards.SetActive(showForm&&choosingMap);mapCards.GetComponent<RectTransform>().anchoredPosition=new Vector2(0,20);for(int i=0;i<3;i++)mapFrames[i].color=i==(int)mapChoice?new Color32(116,73,53,255):new Color32(35,29,29,255);
         form.SetActive(showForm&&!choosingMap); create.gameObject.SetActive(showForm&&!choosingMap); join.gameObject.SetActive(showForm&&!choosingMap);
         players.gameObject.SetActive(!showForm);
@@ -134,13 +146,17 @@ public sealed class OnlineLobbyView : MonoBehaviour
     {
         Text(parent,label,21,position+new Vector2(-235,0),new Vector2(300,42));
         var node = Node(parent,label+" input",position+new Vector2(150,0),new Vector2(360,44));
-        node.gameObject.AddComponent<Image>().color = new Color32(43,34,35,255);
-        var field = node.gameObject.AddComponent<TMP_InputField>();
+        // TMP creates its caret in OnEnable, after the text component is assigned.
+        node.gameObject.SetActive(false);
+        var background=node.gameObject.AddComponent<Image>();background.color=new Color32(43,34,35,255);
+        var field = node.gameObject.AddComponent<TMP_InputField>();field.targetGraphic=background;
         var viewport = Node(node,"Viewport",Vector2.zero,new Vector2(335,40));
         viewport.gameObject.AddComponent<RectMask2D>();
         var text = Text(viewport,"",22,Vector2.zero,new Vector2(330,40)); text.alignment = TextAlignmentOptions.Left;
         field.textViewport = viewport; field.textComponent = text; field.characterLimit = 24; field.text = initial;
-        return field;
+        field.lineType=TMP_InputField.LineType.SingleLine;field.customCaretColor=true;field.caretColor=Ivory;field.caretWidth=2;field.caretBlinkRate=.7f;
+        field.selectionColor=new Color(.5f,.25f,.28f,.8f);
+        node.gameObject.SetActive(true);return field;
     }
     private TMP_Text Text(Transform parent, string value, int size, Vector2 position, Vector2 dimensions)
     {

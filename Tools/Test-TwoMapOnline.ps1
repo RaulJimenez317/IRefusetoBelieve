@@ -5,6 +5,7 @@ $player = Join-Path $taskRoot 'Logs/OnlineBlock2/Player/IRTBOnline.exe'
 $cases = @{
     CemeterySeries = @('fullGameProbe', 1, 2, 0)
     MansionSeries = @('fullGameProbe', 0, 1, 0)
+    MansionTwoRound = @('fullGameProbe', 0, 1, 0)
     RandomSeries = @('fullGameProbe', 2, 2, 0)
     CemeteryParry = @('combatProbe', 1, 2, 0)
     CemeteryDodge = @('combatProbe', 1, 1, 1)
@@ -20,6 +21,7 @@ try {
         # The Client deliberately passes a different map choice: only the Host may configure it.
         $map = if ($peer -eq 'host') { $spec[1] } else { 0 }
         $arguments = @('-batchmode', '-nographics', "--$($spec[0])=$peer", "--probeFolder=$folder", "--map=$map", "--survivorSeat=$($spec[2])", "--probeProfile=$($spec[3])", '--netDelayMs=100', '-logFile', (Join-Path $folder "$peer-runtime.log"))
+        if ($Case -eq 'MansionTwoRound') { $arguments += '--twoRoundWin=1' }
         $owned += Start-Process -FilePath $player -ArgumentList $arguments -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru
     }
     Write-Output "RUNNING $Case $folder"

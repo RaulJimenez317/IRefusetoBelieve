@@ -223,7 +223,7 @@ public sealed class MansionRoundUI : MonoBehaviour
         }
         if(session.State.Current==SeriesState.Phase.RoundResult && lastResultRound!=session.State.Round)
         { lastResultRound=session.State.Round;resultSeat=session.ObservedPlayer;modalKey=""; }
-        string key=session.State.Current is SeriesState.Phase.RoundResult or SeriesState.Phase.FinalResult?"result-"+session.State.Current+"-"+resultSeat
+        string key=session.State.Current is SeriesState.Phase.RoundResult or SeriesState.Phase.FinalResult?"result-"+session.State.Current+"-"+resultSeat+"-"+session.State.Winner
             :!survivor?"":world.ReplacementTarget!=null?"replace-"+world.ReplacementTarget.GetEntityId():world.CodeTarget!=null?"code-"+world.CodeTarget.GetEntityId():"";
         if(key!=modalKey) { modalKey=key;BuildModal(world,key); }
         modal.gameObject.SetActive(key!="");
@@ -245,9 +245,12 @@ public sealed class MansionRoundUI : MonoBehaviour
         MansionPuzzleState.Item.Fuse=>"Fusible\nInstálalo en el generador para dar energía a ambos teclados.",
         _=>"Nota con código\nCódigo: "+code+"\nÚsalo en cada teclado con energía."
     };
+    public static string SeriesWinnerMessage(SeriesState state,Func<int,string> playerName)
+        => state.Winner is 1 or 2?"GANADOR DE LA SERIE\n"+playerName(state.Winner):"";
     private string PlayerName(int seat)=>OnlineRound.Instance!=null?(seat==1?OnlineSessionController.Instance.Snapshot.nameA:OnlineSessionController.Instance.Snapshot.nameB):LocalStartFlow.Instance!=null?LocalStartFlow.Instance.PlayerName(seat):"Jugador "+seat;
     private void BuildModal(MansionPuzzleWorld world,string key)
     {
+        onlineVotes=null;
         foreach(Transform child in modal) { child.gameObject.SetActive(false);Destroy(child.gameObject); }
         if(key=="")return;
         var shade=Art(modal,"Shade",null,Vector2.zero,new Vector2(4000,2000));shade.color=new Color(0.063f,.055f,.055f,.97f);shade.raycastTarget=true;
@@ -273,10 +276,16 @@ public sealed class MansionRoundUI : MonoBehaviour
         {
             int seat=resultSeat==0?session.ObservedPlayer:resultSeat;
             var last=session.State.Results.Last();bool won=last.Winner==seat;var role=seat==last.SurvivorPlayer?SeriesState.Role.Survivor:SeriesState.Role.Monster;
-            Art(modal,"Outcome artwork",theme.outcomes[OutcomeIndex(role,won)],new Vector2(0,100),new Vector2(760,190));
-            Text(modal,$"{PlayerName(seat)} · {(role==SeriesState.Role.Monster?"Monstruo":"Superviviente")}\nRonda {last.Round} · ganó {PlayerName(last.Winner)}\nMarcador {session.State.Wins(1)} — {session.State.Wins(2)}"+(session.State.Current==SeriesState.Phase.FinalResult?$"\nGanador de la serie: {PlayerName(session.State.Winner)}":""),23,new Vector2(0,-40),new Vector2(760,130));
-            if(OnlineRound.Instance==null)Action(modal,"Ver otro jugador",new Vector2(-170,-165),()=>{resultSeat=3-seat;modalKey="";});
-            Action(modal,session.State.Current==SeriesState.Phase.FinalResult?"NUEVA SERIE":"CONTINUAR",new Vector2(170,-165),()=>{confirm.interactable=false;if(OnlineRound.Instance!=null)OnlineRound.Instance.Request("continue");else if(LocalStartFlow.Instance!=null)LocalStartFlow.Instance.ContinueSeries(session);else if(session.State.Current==SeriesState.Phase.FinalResult)session.NewMatch();else session.Advance();modalKey="";},out confirm);
+            Art(modal,"Outcome artwork",theme.outcomes[OutcomeIndex(role,won)],new Vector2(0,105),new Vector2(760,170));
+            string winner=SeriesWinnerMessage(session.State,PlayerName);
+            if(winner!="")
+            {
+                var announcement=Text(modal,winner,27,new Vector2(0,0),new Vector2(760,76),true);announcement.name="Series winner";
+                Text(modal,$"{PlayerName(seat)} · {(role==SeriesState.Role.Monster?"Monstruo":"Superviviente")}\nRonda {last.Round} · Marcador {session.State.Wins(1)} — {session.State.Wins(2)}",19,new Vector2(0,-88),new Vector2(760,80));
+            }
+            else Text(modal,$"{PlayerName(seat)} · {(role==SeriesState.Role.Monster?"Monstruo":"Superviviente")}\nRonda {last.Round} · ganó {PlayerName(last.Winner)}\nMarcador {session.State.Wins(1)} — {session.State.Wins(2)}",23,new Vector2(0,-50),new Vector2(760,110));
+            Action(modal,session.State.Current==SeriesState.Phase.FinalResult?"NUEVA SERIE":"CONTINUAR",new Vector2(0,-165),()=>{confirm.interactable=false;if(OnlineRound.Instance!=null)OnlineRound.Instance.Request("continue");else if(LocalStartFlow.Instance!=null)LocalStartFlow.Instance.ContinueSeries(session);else if(session.State.Current==SeriesState.Phase.FinalResult)session.NewMatch();else session.Advance();modalKey="";},out confirm);
+            if(OnlineRound.Instance==null)Action(modal,"Ver otro jugador",new Vector2(0,-225),()=>{resultSeat=3-seat;modalKey="";},new Vector2(245,45));
             if(OnlineRound.Instance!=null)onlineVotes=Text(modal,"",15,new Vector2(0,-235),new Vector2(780,40));
         }
         var first=modal.GetComponentsInChildren<Button>().FirstOrDefault(b=>b.interactable);if(first!=null)first.Select();

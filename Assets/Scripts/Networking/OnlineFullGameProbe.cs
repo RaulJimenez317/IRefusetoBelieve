@@ -190,6 +190,14 @@ public sealed class OnlineFullGameProbe : MonoBehaviour
     }
     private IEnumerator Continue()
     {
+        yield return Wait(()=>FindObjectsByType<Button>().Any(b=>b.name is "CONTINUAR" or "NUEVA SERIE"),"Result action rendered",5);
+        var primary=FindObjectsByType<Button>().Single(b=>b.name is "CONTINUAR" or "NUEVA SERIE");
+        Check(Mathf.Abs(primary.GetComponent<RectTransform>().anchoredPosition.x)<.01f,"Online result primary action centered");
+        if(OnlineRound.Instance.Series.Winner!=0)
+        {
+            string winnerName=OnlineRound.Instance.Series.Winner==1?session.Snapshot.nameA:session.Snapshot.nameB;
+            yield return Wait(()=>GameObject.Find("Series winner")?.GetComponent<TMP_Text>()?.text=="GANADOR DE LA SERIE\n"+winnerName,"Named final winner appears on both peers",5);
+        }
         yield return Barrier("before-continue");var before=OnlineRound.Instance.Series.Current;
         if(host)OnlineRound.Instance.Request("continue");yield return new WaitForSecondsRealtime(.4f);
         Check(OnlineRound.Instance!=null&&OnlineRound.Instance.Series.Current==before,"One confirmation cannot advance the round");
@@ -254,6 +262,17 @@ public sealed class OnlineFullGameProbe : MonoBehaviour
         yield return Prepare(2,1);Check(session.Snapshot.survivor==3-originalSurvivor,"Round 2 swaps roles without reroll");
         if(host)Check(ReferenceEquals(identity,session.Authority.Series),"Same SeriesState retained across network scene loads");
         yield return Healing();
+        if(Arg("--twoRoundWin")=="1")
+        {
+            yield return CaptureDay(2);yield return CaptureDay(3);yield return CaptureDay(4);
+            Check(OnlineRound.Instance.Series.Results.Count==2&&OnlineRound.Instance.Series.Winner==originalSurvivor,"Two consecutive victories finish series after two rounds");
+            yield return Continue();yield return Wait(()=>OnlineRound.Instance.Series.Current==SeriesState.Phase.FinalResult,"Both confirm two-round final screen",5);
+            yield return Continue();yield return Prepare(1,2);
+            Check(OnlineRound.Instance.Series.Results.Count==0&&GameObject.Find("Series winner")==null,"New two-round series clears previous winner UI");
+            yield return Barrier("done-two");File.AppendAllText(folder+"/"+peer+".txt","TOTAL "+checks+" PASS\n");
+            if(host){yield return new WaitForSecondsRealtime(1);var leave=session.Leave(true);yield return Wait(()=>leave.IsCompleted,"Leave complete");}else yield return Wait(()=>session.Runner==null,"Peer closes cleanly");
+            Application.Quit();yield break;
+        }
         yield return Solve(false,1);yield return Continue();
         yield return Prepare(3,2);Check(session.Snapshot.survivor==originalSurvivor,"Decisive round uses authoritative test draw");
         yield return CaptureDay(2);yield return CaptureDay(3);yield return CaptureDay(4);

@@ -65,6 +65,16 @@ public static class MansionRoundChecks
         }
         var rb=world.player.GetComponent<Rigidbody>();var capsule=world.player.GetComponent<CapsuleCollider>();
         rb.position=floor+Vector3.up*(capsule.height/2-capsule.center.y+.06f);rb.linearVelocity=Vector3.zero;Physics.SyncTransforms();yield return Wait(.15f);
+        if(!world.Reach(target)&&approach==null)
+        {
+            report.AppendLine("Dropped-item fixture needs a standing approach beside the item, not on its XZ: "+target.label+" item="+target.Point+" body="+rb.position);
+            for(int n=0;n<8&&!world.Reach(target);n++)
+            {
+                float angle=n*Mathf.PI/4;var candidate=floor+new Vector3(Mathf.Sin(angle)*.75f,0,Mathf.Cos(angle)*.75f);
+                if(!MonsterDestination.TryPosition(candidate,capsule,out var position))continue;
+                rb.position=position;rb.transform.position=position;rb.linearVelocity=Vector3.zero;Physics.SyncTransforms();yield return Wait(.15f);
+            }
+        }
         Check(world.Reach(target),"physical approach "+target.label);
     }
     private static IEnumerator Use(MansionPuzzleTarget target)
@@ -251,11 +261,20 @@ public static class MansionRoundChecks
             foreach(var label in labels)label.ForceMeshUpdate();
             Check(labels.All(t=>!t.isTextOverflowing),name+" text fits "+screen+" "+string.Join(",",labels.Where(t=>t.isTextOverflowing).Select(t=>t.text)));
             Check(labels.All(t=>{var corners=new Vector3[4];t.rectTransform.GetWorldCorners(corners);return corners.All(c=>{var pixel=RectTransformUtility.WorldToScreenPoint(camera,c);return pixel.x>=-1&&pixel.x<=w+1&&pixel.y>=-1&&pixel.y<=h+1;});}),name+" text inside viewport "+screen);
+            if(session.State.Current is SeriesState.Phase.RoundResult or SeriesState.Phase.FinalResult)
+            {
+                var primary=canvas.GetComponentsInChildren<Button>().Single(b=>b.name is "CONTINUAR" or "NUEVA SERIE");
+                Check(Mathf.Abs(primary.GetComponent<RectTransform>().anchoredPosition.x)<.01f,name+" primary result action centered "+screen);
+                var other=canvas.GetComponentsInChildren<Button>().Single(b=>b.name=="Ver otro jugador");
+                Check(Mathf.Abs(other.GetComponent<RectTransform>().anchoredPosition.x)<.01f&&other.GetComponent<RectTransform>().anchoredPosition.y<primary.GetComponent<RectTransform>().anchoredPosition.y-55,"Training secondary action below primary "+screen);
+                if(session.State.Winner!=0)Check(GameObject.Find("Series winner").GetComponent<TMP_Text>().text=="GANADOR DE LA SERIE\nJugador "+session.State.Winner,"Correct final training winner identity "+screen);
+            }
             Check(Mathf.Abs(canvas.scaleFactor-Mathf.Min(w/1280f,h/720f))<.015f,name+" responsive scaler "+screen);var previous=RenderTexture.active;RenderTexture.active=rt;
             var image=new Texture2D(w,h,TextureFormat.RGB24,false);image.ReadPixels(new Rect(0,0,w,h),0,0);image.Apply();
             string path="Docs/UI/Previews/HUDArtFinal-"+name+"-"+screen+".png";
             // Never overwrite a preview that may still be memory-mapped by a viewer.
             if(File.Exists(path))path="Docs/UI/Previews/HUDArtFinal-"+name+"-"+screen+"-"+captureRun+".png";
+            if(screen=="1920x1080"&&name is "MonsterVictory" or "SurvivorVictory"){Directory.CreateDirectory("Logs/UIPolish");File.WriteAllBytes("Logs/UIPolish/Training-"+name+".png",image.EncodeToPNG());}
             if(GameplayVerificationMedia.SaveScreenshots){Directory.CreateDirectory("Docs/UI/Previews");File.WriteAllBytes(path,image.EncodeToPNG());}
             RenderTexture.active=previous;UnityEngine.Object.Destroy(image);camera.targetTexture=null;rt.Release();UnityEngine.Object.Destroy(rt);
         }
