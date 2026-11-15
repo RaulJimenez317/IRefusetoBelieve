@@ -558,3 +558,16 @@ La integración posterior del cementerio en partidas se registra en el bloque si
 - [ ] Selector de mapas para entrenamiento, si se solicita; el botón actual conserva la mansión predeterminada.
 
 Detalle completo, fallos corregidos, archivos y evidencia: Docs/Maps/CemeteryGameplay.md, Logs/TwoMaps. Las pruebas online usan procesos independientes y transporte Photon con latencia simulada; no se presentan como pruebas humanas ni de dos redes físicas.
+
+### Revisión de controles, creación de sala y mecanismos — 14/11/2026
+
+- [x] Abrir elección de mapa después de Crear sala; sin Runner hasta elegir, con cancelación y foco de teclado.
+- [x] Restaurar velocidad original del monstruo 4/6 m/s y cancelar curación al caminar/correr sin consumir el objeto.
+- [x] Usar el prefab Keypad URP en las cuatro salidas conservando la autoridad y códigos independientes existentes.
+- [x] Alinear tablas/candados/umbrales con las hojas reales del cementerio y agrupar sus conjuntos; colocar el generador junto a pared y usar su panel frontal.
+- [x] Añadir Ventana / Pantalla completa a las opciones compartidas y comprobar ambos modos en un ejecutable gráfico.
+- [x] Verificar 233 condiciones de mecanismos, 333 de curación, 350 de ciclo local por mapa y 70 de selector en cuatro resoluciones.
+- [x] Ejecutar las tres series online (Mansión, Cementerio y Aleatorio) mediante la creación de sala real de UI, más combate con velocidades originales, con dos ejecutables y 100 ms simulados; todas las corridas finales sin fallos.
+- [ ] Revisión humana final en dos PC de visibilidad de teclados, generador, circulación y opciones; las pruebas sintéticas no sustituyen esa partida.
+
+Resultados online y archivos de la revisión: Docs/Gameplay/MechanismRevision.md, Logs/MechanismRevision y las corridas recientes de Logs/TwoMaps. Esta petición posterior sustituye la reducción del 10 % registrada en el bloque de balance anterior; no modifica los cooldowns de inicio.

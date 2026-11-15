@@ -140,6 +140,13 @@ public static class HealingChecks
             yield return Hit();
             Click(true);yield return Wait(.8f);Check(world.IsHealing&&world.HealingFraction>.1f,"healing starts after an actual hit: "+profile);Click(false);yield return Wait(.15f);
             Check(!world.IsHealing&&!world.State.HealingUsed&&world.combat.State.HitsToday==1,"releasing early resets progress without consuming: "+profile);
+            foreach(bool sprinting in new[]{false,true})
+            {
+                Click(true);yield return Wait(.35f);Check(world.IsHealing,"stationary hold starts before movement interruption");
+                InputSystem.QueueStateEvent(keyboard,sprinting?new KeyboardState(Key.W,Key.LeftShift):new KeyboardState(Key.W));yield return Wait(.3f);
+                Check(!world.IsHealing&&!world.State.HealingUsed&&world.State.Has(MansionPuzzleState.Item.Healing)&&world.combat.State.HitsToday==1,"walk/sprint input cancels without consuming medicine: "+profile+" sprint="+sprinting);
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());Click(false);yield return Wait(.3f);
+            }
             if(profile==LocalSeriesSession.Profile.Duelista)
             {
                 var poses=world.Pickups.Where(p=>p.gameObject.activeSelf).ToDictionary(p=>p,p=>p.transform.position);
@@ -155,7 +162,7 @@ public static class HealingChecks
             {
                 if(profile==LocalSeriesSession.Profile.Police)
                 {
-                    Click(true);yield return Wait(.2f);var ability=world.player.GetComponent<SurvivorAbilities>();Check(ability.TryActivate()&&ability.Aiming,"Police shoulder aiming remains available");yield return Wait(.1f);
+                    var ability=world.player.GetComponent<SurvivorAbilities>();while(ability.State.Remaining(Time.timeAsDouble)>0)yield return null;Click(true);yield return Wait(.2f);Check(ability.TryActivate()&&ability.Aiming,"Police shoulder aiming remains available");yield return Wait(.1f);
                     Check(!world.IsHealing&&!world.State.HealingUsed,"aiming cancels treatment without healing or consuming");Click(false);ability.TryActivate();yield return Wait(.15f);
                 }
                 yield return HoldHeal();Check(world.combat.State.Captures==0,"first-hit treatment grants one recovered hit without adding captures");

@@ -2,7 +2,7 @@
 
 ## Elección de mapa
 
-Jugar abre la preparación online existente. Antes de crear sala, el Host selecciona Mansión, Cementerio o Aleatorio. Las dos primeras tarjetas usan fotografías reales de las escenas; Aleatorio usa un signo «?». El Client se une mediante código y recibe la decisión del Host, sin otro sorteo. La resolución se conserva mientras la sala permanece abierta, incluidas sus rondas, días y nuevas series. Para cambiar de mapa se crea otra sala.
+Jugar abre la preparación online existente. Al pulsar Crear sala, el Host abre la selección de Mansión, Cementerio o Aleatorio; la sala se crea únicamente al elegir la tarjeta. Las dos primeras tarjetas usan fotografías reales de las escenas; Aleatorio usa un signo «?». El Client se une mediante código y recibe la decisión del Host, sin otro sorteo. La resolución se conserva mientras la sala permanece abierta, incluidas sus rondas, días y nuevas series. Para cambiar de mapa se crea otra sala.
 
 `GameMaps` solo describe mapas y nombres de zonas. `OnlineSessionController` conserva y publica la elección/resolución en el snapshot fiable de preparación; carga el mapa mediante `NetworkRunner.LoadScene`. El token/protocolo de preparación cambia para impedir mezclar esta build con versiones anteriores. `SeriesState` sigue siendo la única lógica de roles/resultados. El modo entrenamiento del menú conserva la mansión como escenario predeterminado.
 
@@ -77,3 +77,7 @@ Las otras escenas, los prefabs compartidos y los FBX no se modificaron. La compa
 5. Revisar también capturas, persistencia de objetos, apariciones superiores, portales, trampas, habilidades de los tres supervivientes y continuación a la segunda ronda.
 
 La mansión, los recursos originales, las cuatro pantallas aprobadas y las reglas de juego se conservan. No se instalan dependencias ni se hacen commits.
+
+## Revisión posterior de posiciones y controles
+
+La revisión de Docs/Gameplay/MechanismRevision.md sustituye la colocación inicial de mecanismos y el formulario de creación: ahora se mide la geometría real de la puerta sur (su hijo visible está alrededor de Z=−71,82, aunque el pivote sigue en Z=−35), se agrupan los conjuntos de salida, se reutiliza el prefab Keypad URP y se coloca el generador junto a la pared con interacción frontal. No utilizar la antigua herramienta Finish Mechanism Presentation para restaurar coordenadas anteriores; queda protegida al detectar los teclados nuevos. La velocidad del monstruo vuelve a 4/6 m/s por petición posterior. El token de build es IRTB-MAPS-5.

@@ -143,7 +143,7 @@ public static class MansionRoundChecks
         typeof(LocalCombatState).GetField("_resumeAt",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(world.combat.State,Time.timeAsDouble+.7);
         yield return CaptureUI("Day1");Time.timeScale=1;yield return Wait(1.3f);session.Observe(session.State.SurvivorPlayer);
         var startMonster=session.RoundInstance.GetComponentInChildren<MonsterMotor>();var startSkills=startMonster.GetComponent<MonsterAbilities>();
-        Check(Mathf.Abs(startMonster.WalkSpeed-3.6f)<.001f&&Mathf.Abs(startMonster.RunSpeed-5.4f)<.001f,"monster effective walk/run speeds reduced by exactly ten percent");
+        Check(Mathf.Abs(startMonster.WalkSpeed-4f)<.001f&&Mathf.Abs(startMonster.RunSpeed-6f)<.001f,"monster original walk/run bases restored without changing survivor speed");
         Check(world.player.GetComponent<SurvivorAbilities>().State.Remaining(Time.timeAsDouble)>8&&startSkills.PortalRemaining>8&&startSkills.TrapRemaining>8,"Day 1 ability wait starts after card instead of being consumed by it");
         Check(world.player.GetComponent<Rigidbody>().position.y>(GameMaps.Cemetery?4:6),"survivor begins in validated upper room");
         var anchors=session.RoundInstance.GetComponentInChildren<RoundDaySpawns>();Check(anchors.survivorPoints.Length>=2,"dedicated upper floor actor anchors exist");

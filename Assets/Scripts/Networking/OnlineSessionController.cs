@@ -66,7 +66,7 @@ public sealed class OnlineSessionController : MonoBehaviour, INetworkRunnerCallb
     private string playerName, shutdownWanted;
     private int revision, sequence;
     private double nextHello,nextWorldReady;
-    private const string Token = "IRTB-MAPS-4";
+    private const string Token = "IRTB-MAPS-5";
 
     public static OnlineSessionController Open()
     {

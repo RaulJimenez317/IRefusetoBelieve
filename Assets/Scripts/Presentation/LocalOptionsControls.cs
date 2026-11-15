@@ -10,12 +10,17 @@ public static class LocalOptionsControls
     public static Selectable[] Build(Transform parent,TMP_FontAsset font,Action back)
     {
         var volume=Setting(parent,font,"Volumen general",35,0,1,LocalGamePreferences.Volume,LocalGamePreferences.SetVolume);
-        var look=Setting(parent,font,"Sensibilidad de cámara",-40,.5f,2,LocalGamePreferences.LookMultiplier,LocalGamePreferences.SetLookMultiplier);
-        var image=Image(parent,"Volver",new Vector2(0,-117),new Vector2(196,44),new Color(.33f,.22f,.24f));
-        Text(image.transform,font,"Volver",19,Vector2.zero,new Vector2(190,40),Paper);
+        var look=Setting(parent,font,"Sensibilidad de cámara",-20,.5f,2,LocalGamePreferences.LookMultiplier,LocalGamePreferences.SetLookMultiplier);
+        var modeImage=Image(parent,"Display mode",new Vector2(0,-89),new Vector2(360,36),new Color(.23f,.16f,.18f));
+        string Mode()=>LocalGamePreferences.Fullscreen?"Modo: Pantalla completa":"Modo: Ventana";
+        var modeText=Text(modeImage.transform,font,Mode(),18,Vector2.zero,new Vector2(350,34),Paper);
+        var mode=modeImage.gameObject.AddComponent<Button>();mode.targetGraphic=modeImage;
+        mode.onClick.AddListener(()=>{LocalGamePreferences.SetFullscreen(!LocalGamePreferences.Fullscreen);modeText.text=Mode();});
+        var image=Image(parent,"Volver",new Vector2(0,-140),new Vector2(196,36),new Color(.33f,.22f,.24f));
+        Text(image.transform,font,"Volver",19,Vector2.zero,new Vector2(190,34),Paper);
         var button=image.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(()=>{PlayerPrefs.Save();back();});
         var colors=button.colors;colors.normalColor=new Color(.72f,.65f,.67f);colors.highlightedColor=colors.selectedColor=new Color(1,.8f,.62f);button.colors=colors;
-        return new Selectable[]{volume,look,button};
+        return new Selectable[]{volume,look,mode,button};
     }
     static Slider Setting(Transform parent,TMP_FontAsset font,string title,float y,float min,float max,float value,Action<float> save)
     {

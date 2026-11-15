@@ -11,9 +11,31 @@ public sealed class OnlineMapLobbyProbe : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
     {if(OnlineDiagnostics.Argument("--mapLobbyProbe","")!="")new GameObject("Map lobby visual verification").AddComponent<OnlineMapLobbyProbe>();}
+    IEnumerator DisplayModes()
+    {
+        var keys=new[]{"irtb.fullscreen","irtb.windowWidth","irtb.windowHeight"};
+        var existed=keys.Select(PlayerPrefs.HasKey).ToArray();var values=keys.Select(k=>PlayerPrefs.GetInt(k)).ToArray();
+        var mode=Screen.fullScreenMode;int width=Screen.width,height=Screen.height;string report="";
+        yield return null;yield return null;
+        FindObjectsByType<Button>().First(b=>b.name=="Opciones").onClick.Invoke();yield return null;yield return null;
+        var button=FindObjectsByType<Button>().Single(b=>b.name=="Display mode");
+        foreach(bool fullscreen in new[]{true,false})
+        {
+            if(LocalGamePreferences.Fullscreen!=fullscreen)button.onClick.Invoke();else LocalGamePreferences.SetFullscreen(fullscreen);
+            yield return new WaitForSecondsRealtime(1.2f);
+            bool ok=Screen.fullScreenMode==(fullscreen?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed)&&Screen.fullScreen==fullscreen;
+            report+=(ok?"PASS ":"FAIL ")+"Actual standalone display mode "+fullscreen+" observed="+Screen.fullScreenMode+" size="+Screen.width+"x"+Screen.height+"\n";
+            report+=(LocalGamePreferences.Fullscreen==fullscreen?"PASS ":"FAIL ")+"Saved local display preference\n";
+        }
+        for(int i=0;i<keys.Length;i++)if(existed[i])PlayerPrefs.SetInt(keys[i],values[i]);else PlayerPrefs.DeleteKey(keys[i]);
+        PlayerPrefs.Save();Screen.SetResolution(width,height,mode);Directory.CreateDirectory("Logs/MechanismRevision");File.WriteAllText("Logs/MechanismRevision/DisplayModes.txt",report);
+        yield return new WaitForSecondsRealtime(.3f);Application.Quit(report.Contains("FAIL ")?2:0);
+    }
     IEnumerator Start()
     {
+        if(OnlineDiagnostics.Argument("--displayModeProbe","")=="1"){yield return DisplayModes();yield break;}
         OnlineSessionController.Open();yield return null;yield return null;yield return new WaitForSecondsRealtime(2);
+        if(OnlineDiagnostics.Argument("--mapChooserProbe","")=="1"){FindObjectsByType<Button>().Single(b=>b.name=="CREAR SALA").onClick.Invoke();yield return null;yield return null;}
         var report="";
         foreach(var image in FindObjectsByType<Image>().Where(i=>i.name=="Map preview"))
             report+=(image.transform.parent.name=="Map 2"||image.sprite!=null?"PASS ":"FAIL ")+"Real preview "+image.transform.parent.name+"\n";

@@ -40,13 +40,14 @@ public static class OnlineMapLobbyChecks
     {
         var session=OnlineSessionController.Open();yield return null;yield return null;
         var canvas=session.GetComponentsInChildren<Canvas>().Single(c=>c.name=="Online lobby and preparation");
+        var lobby=session.GetComponent<OnlineLobbyView>();
+        Check(!lobby.ChoosingMap&&session.Runner==null,"Initial form has no room or map choice");
+        var cards=canvas.GetComponentsInChildren<Button>(true).Where(b=>b.name.StartsWith("Map ")).ToArray();
+        Check(cards.Length==3&&cards.All(b=>!b.gameObject.activeInHierarchy),"Maps remain hidden until Create");
+        canvas.GetComponentsInChildren<Button>().Single(b=>b.name=="CREAR SALA").onClick.Invoke();yield return null;yield return null;
+        Check(lobby.ChoosingMap&&session.Runner==null,"Create opens chooser without connecting");
+        Check(cards.All(b=>b.gameObject.activeInHierarchy&&b.interactable),"All three choices are available");
         foreach(var image in canvas.GetComponentsInChildren<Image>().Where(i=>i.name=="Map preview"))Check(image.transform.parent.name=="Map 2"||image.sprite!=null&&image.preserveAspect,"Actual Sprite with preserved aspect "+image.transform.parent.name);
-        foreach(int choice in new[]{1,2,0})
-        {
-            var button=canvas.GetComponentsInChildren<Button>().Single(b=>b.name=="Map "+choice);button.onClick.Invoke();yield return null;
-            Check(button.GetComponent<Image>().color.r>.4f,"Selection visibly highlights map "+choice);
-            Check(session.Runner==null,"Choosing a map alone does not open a connection");
-        }
         var camera=new GameObject("Temporary lobby render camera").AddComponent<Camera>();camera.orthographic=true;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Color.black;
         foreach(var pair in new[]{new Vector2Int(1280,720),new Vector2Int(1920,1080),new Vector2Int(2560,1440),new Vector2Int(3440,1440)})
         {
@@ -63,7 +64,9 @@ public static class OnlineMapLobbyChecks
             var previous=RenderTexture.active;RenderTexture.active=rt;var texture=new Texture2D(pair.x,pair.y,TextureFormat.RGB24,false);texture.ReadPixels(new Rect(0,0,pair.x,pair.y),0,0);texture.Apply();
             File.WriteAllBytes("Logs/TwoMaps/Lobby-"+pair.x+"x"+pair.y+".png",texture.EncodeToPNG());RenderTexture.active=previous;Object.Destroy(texture);camera.targetTexture=null;rt.Release();Object.Destroy(rt);
         }
-        Check(session.Runner==null,"Visual checks leave no Runner or room");report.AppendLine("TOTAL "+report.ToString().Split('\n').Count(s=>s.StartsWith("PASS "))+" PASS");File.WriteAllText("Logs/TwoMaps/LobbyLayouts.txt",report.ToString());
+        canvas.GetComponentsInChildren<Button>().Single(b=>b.name=="CANCELAR / ABANDONAR").onClick.Invoke();yield return null;yield return null;
+        Check(!lobby.ChoosingMap&&cards.All(b=>!b.gameObject.activeInHierarchy),"Cancel returns to form and keeps maps hidden");
+        Check(session.Runner==null,"Cancelling chooser leaves no Runner or room");Check(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject?.name=="CREAR SALA","Cancel restores keyboard focus to Create");report.AppendLine("TOTAL "+report.ToString().Split('\n').Count(s=>s.StartsWith("PASS "))+" PASS");File.WriteAllText("Logs/TwoMaps/LobbyLayouts.txt",report.ToString());
     }
     static void Tick()
     {

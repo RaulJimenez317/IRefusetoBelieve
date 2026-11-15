@@ -5,7 +5,7 @@ using UnityEngine;
 public sealed class MonsterMotor : MonoBehaviour
 {
     [SerializeField] private float walkSpeed = 4f, runSpeed = 6f;
-    public const float MovementBalanceMultiplier = .9f;
+    public const float MovementBalanceMultiplier = 1f;
     public float WalkSpeed => walkSpeed * MovementBalanceMultiplier;
     public float RunSpeed => runSpeed * MovementBalanceMultiplier;
     [SerializeField] private Transform visual;

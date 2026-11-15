@@ -106,7 +106,7 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         File.AppendAllText(folder+"/"+peer+".txt","STOP_ECHO_MS "+((Time.realtimeSinceStartupAsDouble-releasedAt)*1000).ToString(System.Globalization.CultureInfo.InvariantCulture)+"\n");
         File.AppendAllText(folder+"/"+peer+".txt","ANIM walked="+walked+" posed="+posed+" renders="+actor.RenderSamples+" net="+actor.BaseState+" current="+animated.GetCurrentAnimatorStateInfo(0).fullPathHash+" walkHash="+Animator.StringToHash("Base Layer.Walk")+" enabled="+animated.enabled+" speed="+animated.speed+" cull="+animated.cullingMode+"\n");
         Check(walked&&posed,"Walking clip actually plays and moves skinned foot bones");
-        if(actor.IsMonster)Check(measuredWalk>1.1f&&measuredWalk<1.35f,"Host monster physics uses 3.6 m/s walk base at 35 percent input");
+        if(actor.IsMonster)Check(measuredWalk>1.2f&&measuredWalk<1.5f,"Host monster physics uses 4 m/s walk base at 35 percent input");
         if(!host)File.AppendAllText(folder+"/"+peer+".txt",FormattableString.Invariant($"POSE confirmed_gap_m={Vector3.Distance(actor.transform.position,actor.GetComponent<OnlinePhysicsTransform>().LatestConfirmedPosition):F3} buffered={OnlineResponseSettings.BufferedOwnedPose}\n"));
         File.AppendAllText(folder+"/"+peer+".txt","RTT "+session.Runner.GetPlayerRtt(actor.Object.InputAuthority)+"\n");
         yield return Barrier("movement");
@@ -145,7 +145,7 @@ public sealed class OnlineBlockTwoProbe : MonoBehaviour
         {
             File.AppendAllText(folder+"/"+peer+".txt","RUN_DIAGNOSTIC velocity="+actor.Velocity+" requested="+actor.RequestedMove+" base="+actor.GetComponent<MonsterMotor>().RunSpeed+"\n");
             // Post-physics velocity includes floor friction; it is not exactly the motor command.
-            Check(Mathf.Abs(actor.GetComponent<MonsterMotor>().RunSpeed-5.4f)<.001f&&Vector3.ProjectOnPlane(actor.Velocity,Vector3.up).magnitude>1.3f&&Vector3.ProjectOnPlane(actor.Velocity,Vector3.up).magnitude<1.75f,"Reduced 5.4 m/s run base and actual Host-resolved movement with floor contact");
+            Check(Mathf.Abs(actor.GetComponent<MonsterMotor>().RunSpeed-6f)<.001f&&Vector3.ProjectOnPlane(actor.Velocity,Vector3.up).magnitude>1.5f&&Vector3.ProjectOnPlane(actor.Velocity,Vector3.up).magnitude<1.95f,"Restored 6 m/s run base and actual Host-resolved movement with floor contact");
         }
         sampler.ProbeInput=Input(Vector2.zero);yield return Barrier("run");
         if(!actor.IsMonster)sampler.ProbeInput=Input(Vector2.zero,OnlineButton.Crouch);

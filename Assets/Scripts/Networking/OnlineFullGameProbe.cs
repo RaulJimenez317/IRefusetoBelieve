@@ -210,6 +210,17 @@ public sealed class OnlineFullGameProbe : MonoBehaviour
         if(OwnSurvivor)sampler.ProbeInput=new OnlineInput{Forward=Vector3.forward,AimDirection=Vector3.forward,Zone=-1};
         yield return Wait(()=>!World.IsHealing,"Releasing hold interrupts remote healing",5);Check(World.State.Has(MansionPuzzleState.Item.Healing)&&World.combat.State.HitsToday==1,"Interrupted healing preserves item and wound");
         yield return Barrier("healing-interrupted");
+        foreach(bool sprinting in new[]{false,true})
+        {
+            if(OwnSurvivor){var input=new OnlineInput{Forward=Vector3.forward,AimDirection=Vector3.forward,Zone=-1};input.Buttons.Set(OnlineButton.Hold,true);sampler.ProbeInput=input;}
+            yield return Wait(()=>World.IsHealing,"Stationary healing begins before movement",5);
+            yield return Barrier("both-observe-stationary-heal");yield return new WaitForSecondsRealtime(.2f);
+            if(OwnSurvivor){var input=sampler.ProbeInput.Value;input.Move=Vector2.up;input.Buttons.Set(OnlineButton.Sprint,sprinting);sampler.ProbeInput=input;}
+            yield return Wait(()=>!World.IsHealing,"Host cancels healing on walk/sprint intent "+sprinting,5);
+            Check(World.State.Has(MansionPuzzleState.Item.Healing)&&World.combat.State.HitsToday==1,"Movement cancellation preserves unique medicine and wound");
+            if(OwnSurvivor)sampler.ProbeInput=new OnlineInput{Forward=Vector3.forward,AimDirection=Vector3.forward,Zone=-1};
+            yield return new WaitForSecondsRealtime(.5f);yield return Barrier("movement-heal-cancel");
+        }
         if(OwnSurvivor){var input=new OnlineInput{Forward=Vector3.forward,AimOrigin=World.player.transform.position,AimDirection=Vector3.forward,Zone=-1};input.Buttons.Set(OnlineButton.Hold,true);sampler.ProbeInput=input;}
         yield return Wait(()=>World.State.HealingUsed,"Five-second hold consumes unique healing item",8);
         if(OwnSurvivor)sampler.ProbeInput=new OnlineInput{Forward=Vector3.forward,AimDirection=Vector3.forward,Zone=-1};
@@ -221,7 +232,18 @@ public sealed class OnlineFullGameProbe : MonoBehaviour
         yield return null;yield return null;OnlineSessionController.TestRoleDraw=()=>int.Parse(Arg("--survivorSeat","1"));
         session=OnlineSessionController.Open();sampler=session.GetComponent<OnlinePlayerInput>();
         if(!host)yield return Wait(()=>File.Exists(folder+"/code"),"Host room code");
-        var connection=session.Connect(host,host?"":File.ReadAllText(folder+"/code"),host?"Ana":"Bruno","sa",(GameMaps.Choice)int.Parse(Arg("--map","0")));yield return Wait(()=>connection.IsCompleted,"Photon connection");
+        if(host)
+        {
+            var lobby=session.GetComponent<OnlineLobbyView>();
+            foreach(var field in session.GetComponentsInChildren<TMP_InputField>(true))
+            {if(field.name=="Tu nombre input")field.text="Ana";if(field.name=="Región compartida input")field.text="sa";}
+            Check(!lobby.ChoosingMap&&session.Runner==null,"Opening lobby does not create room or reveal map chooser");
+            Button("CREAR SALA").onClick.Invoke();yield return null;
+            Check(lobby.ChoosingMap&&session.Runner==null,"Create shows map chooser without opening Runner");
+            Button("Map "+Arg("--map","0")).onClick.Invoke();
+            yield return Wait(()=>session.Runner!=null&&session.Runner.IsRunning&&!session.Busy,"Map click creates real Host room",80);
+        }
+        else {var connection=session.Connect(false,File.ReadAllText(folder+"/code"),"Bruno","sa");yield return Wait(()=>connection.IsCompleted,"Photon connection");}
         Check(session.Runner!=null&&session.Runner.IsRunning,"Real Photon transport");if(host)File.WriteAllText(folder+"/code",session.RoomCode);
         yield return Prepare(1,0);int originalSurvivor=session.Snapshot.survivor;
         var identity=host?session.Authority.Series:null;

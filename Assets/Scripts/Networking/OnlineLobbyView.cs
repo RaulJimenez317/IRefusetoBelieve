@@ -15,15 +15,16 @@ public sealed class OnlineLobbyView : MonoBehaviour
     private Button create, join, leave, back;
     private TMP_FontAsset font;
     private OnlineSessionController session;
-    private bool waiting;
+    private bool waiting, choosingMap;
+    public bool ChoosingMap => choosingMap;
     private GameObject mapCards;
     private GameMaps.Choice mapChoice;
     private readonly Image[] mapFrames=new Image[3];
     private static readonly Color Ivory = new Color32(232,220,193,255), Gold = new Color32(168,138,80,255);
     public bool Visible => root != null && root.activeSelf;
     public bool CancelBannerVisible => banner!=null&&banner.activeInHierarchy;
-    public void Open() { EnsureBuilt(); waiting = false; root.SetActive(true); create.Select(); }
-    public void ShowStatus() { EnsureBuilt(); bool wasVisible=Visible; waiting = true; root.SetActive(true); if(!wasVisible)leave.Select(); }
+    public void Open() { EnsureBuilt(); waiting = false; choosingMap=false; root.SetActive(true); create.Select(); }
+    public void ShowStatus() { EnsureBuilt(); bool wasVisible=Visible; waiting = true; choosingMap=false; root.SetActive(true); if(!wasVisible)leave.Select(); }
     public void Hide() { if (root != null) root.SetActive(false); }
     private void EnsureBuilt()
     {
@@ -64,15 +65,20 @@ public sealed class OnlineLobbyView : MonoBehaviour
             art.sprite=i<2?Resources.Load<Sprite>("Maps/"+(i==0?"Mansion":"Cemetery")):null;art.preserveAspect=true;art.raycastTarget=false;
             if(i==2){art.color=Color.clear;Text(rect,"?",72,new Vector2(0,15),new Vector2(220,104));}
             Text(rect,i==2?"ALEATORIO":GameMaps.Name(i).ToUpperInvariant(),20,new Vector2(0,-54),new Vector2(245,35));
-            var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=frame;button.onClick.AddListener(()=>mapChoice=(GameMaps.Choice)choice);
+            var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=frame;button.onClick.AddListener(()=>
+            {
+                if(!choosingMap || session.Busy || session.Closing || session.Runner!=null)return;
+                mapChoice=(GameMaps.Choice)choice;choosingMap=false;
+                _=session.Connect(true,"",nameField.text,regionField.text,mapChoice);
+            });
 
         }
-        create = Action(card,"CREAR SALA",new Vector2(-180,-200),()=>{ _ = session.Connect(true,"",nameField.text,regionField.text,mapChoice); });
+        create = Action(card,"CREAR SALA",new Vector2(-180,-200),BeginMapChoice);
         join = Action(card,"UNIRSE",new Vector2(180,-200),()=>{ _ = session.Connect(false,codeField.text,nameField.text,regionField.text); });
         players = Text(card,"",23,new Vector2(0,65),new Vector2(850,150));
         status = Text(card,"",17,new Vector2(0,-245),new Vector2(870,42));
-        leave = Action(card,"CANCELAR / ABANDONAR",new Vector2(-180,-290),()=>{ _ = session.Leave(); });
-        back = Action(card,"VOLVER AL MENÚ",new Vector2(180,-290),()=>{ _ = session.Leave(true); });
+        leave = Action(card,"CANCELAR / ABANDONAR",new Vector2(-180,-290),()=>{ if(choosingMap)CancelMapChoice();else _ = session.Leave(); });
+        back = Action(card,"VOLVER AL MENÚ",new Vector2(180,-290),()=>{ if(choosingMap)CancelMapChoice();else _ = session.Leave(true); });
         banner = new GameObject("Online cancel control",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
         banner.transform.SetParent(transform,false);banner.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;banner.GetComponent<Canvas>().sortingOrder=201;
         var bannerScaler=banner.GetComponent<CanvasScaler>();bannerScaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;bannerScaler.referenceResolution=new Vector2(1280,720);bannerScaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
@@ -87,14 +93,15 @@ public sealed class OnlineLobbyView : MonoBehaviour
         var snapshot = session.Snapshot;
         bool connected = session.Runner != null;
         bool showForm = !waiting && !connected && !session.Busy && !session.Closing;
-        mapCards.SetActive(showForm);for(int i=0;i<3;i++)mapFrames[i].color=i==(int)mapChoice?new Color32(116,73,53,255):new Color32(35,29,29,255);
-        form.SetActive(showForm); create.gameObject.SetActive(showForm); join.gameObject.SetActive(showForm);
+        mapCards.SetActive(showForm&&choosingMap);mapCards.GetComponent<RectTransform>().anchoredPosition=new Vector2(0,20);for(int i=0;i<3;i++)mapFrames[i].color=i==(int)mapChoice?new Color32(116,73,53,255):new Color32(35,29,29,255);
+        form.SetActive(showForm&&!choosingMap); create.gameObject.SetActive(showForm&&!choosingMap); join.gameObject.SetActive(showForm&&!choosingMap);
         players.gameObject.SetActive(!showForm);
-        leave.interactable = !session.Closing && (connected || session.Busy);
+        leave.interactable = !session.Closing && (connected || session.Busy || choosingMap);
         back.interactable = !session.Closing;
-        codeLabel.text = connected ? "SALA " + session.RoomCode + " · " + (session.IsHost ? "HOST" : "CLIENT") : "DOS JUGADORES · EL HOST ELIGE EL MAPA";
-        title.text = snapshot?.stage == OnlinePreparationState.Stage.Prepared ? "PREPARACIÓN COMPLETADA" : "MULTIJUGADOR · EL UMBRAL";
-        status.text = snapshot?.stage == OnlinePreparationState.Stage.Countdown
+        leave.GetComponentInChildren<TMP_Text>().text=choosingMap?"CANCELAR SELECCIÓN":"CANCELAR / ABANDONAR";
+        codeLabel.text = choosingMap?"ELIGE UNA TARJETA PARA CREAR LA SALA":connected ? "SALA " + session.RoomCode + " · " + (session.IsHost ? "HOST" : "CLIENT") : "DOS JUGADORES · EL HOST ELIGE EL MAPA";
+        title.text = choosingMap?"ELIGE EL ESCENARIO":snapshot?.stage == OnlinePreparationState.Stage.Prepared ? "PREPARACIÓN COMPLETADA" : "MULTIJUGADOR · EL UMBRAL";
+        status.text = choosingMap?"La sala se creará después de elegir el mapa.":snapshot?.stage == OnlinePreparationState.Stage.Countdown
             ? "Ambos listos · transición en " + Math.Max(0,Math.Ceiling(snapshot.startsAt-session.NetworkTime))
             : snapshot?.stage == OnlinePreparationState.Stage.Prepared
                 ? "Ambos jugadores preparados.\nCargando "+GameMaps.Name(session.Map)+"…"
@@ -112,7 +119,16 @@ public sealed class OnlineLobbyView : MonoBehaviour
             players.text = GameMaps.Name(snapshot.map)+ (snapshot.mapChoice==2?" · Sorteado una sola vez":"")+"\n\n"+Slot(1)+"\n"+Slot(2);
         }
         else players.text = session.Busy ? "Conectando…\nPuedes cancelar sin abrir otra sesión." : "";
-        if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) { _ = session.Leave(true); }
+        if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) { if(choosingMap)CancelMapChoice();else _ = session.Leave(true); }
+    }
+    private void BeginMapChoice()
+    {
+        if(session.Runner!=null||session.Busy||session.Closing)return;
+        choosingMap=true;mapCards.SetActive(true);form.SetActive(false);create.gameObject.SetActive(false);join.gameObject.SetActive(false);mapFrames[0].GetComponent<Button>().Select();
+    }
+    private void CancelMapChoice()
+    {
+        choosingMap=false;mapCards.SetActive(false);form.SetActive(true);create.gameObject.SetActive(true);join.gameObject.SetActive(true);create.Select();
     }
     private TMP_InputField Field(Transform parent, string label, Vector2 position, string initial)
     {

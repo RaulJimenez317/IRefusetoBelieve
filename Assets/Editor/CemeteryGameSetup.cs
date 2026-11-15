@@ -27,6 +27,7 @@ public static class CemeteryGameSetup
     public static void FinishMechanisms()
     {
         Guard();var scene=EditorSceneManager.OpenScene(GameMaps.Path(1));var world=Object.FindAnyObjectByType<LocalSeriesSession>().RoundTemplate.GetComponentInChildren<MansionPuzzleWorld>(true);
+        if(world.GetComponentsInChildren<PuzzleKeypadPresentation>(true).Length>0)throw new InvalidOperationException("Legacy authoring positions superseded: use Map Revision tools; preserve attached mechanisms.");
         var map=Object.FindAnyObjectByType<CemeteryStructure>();
         foreach(var prototype in map.GetComponentsInChildren<Transform>(true).Where(t=>t.name.StartsWith("05 Standalone walkthrough")))prototype.gameObject.SetActive(false);
         var preview=EditorSceneManager.OpenPreviewScene(GameMaps.Path(0));

@@ -43,11 +43,14 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
         && State.Has(MansionPuzzleState.Item.Healing) && CodeTarget == null && ReplacementTarget == null
         && (OnlineAuthority || player.GetComponent<SurvivorInput>().enabled)
         && !(player.GetComponent<SurvivorAbilities>()?.Presenting ?? false);
+    private bool MovingWhileHealing => player.GetComponent<SurvivorInput>().Move.sqrMagnitude > .001f
+        || Vector3.ProjectOnPlane(player.GetComponent<Rigidbody>().linearVelocity,Vector3.up).sqrMagnitude > .0225f;
     public bool TryBeginHealing()
     {
         if(Forward("heal"))return true;
         if (IsHealing || !CanUseHealing) return false;
         if (!combat.State.NeedsHealing) { HealingNotice("No necesitas curarte"); return false; }
+        if (MovingWhileHealing) { HealingNotice("Detente para curarte"); return false; }
         IsHealing = true; healingStarted = Time.timeAsDouble;
         HealingNotice("Mantén clic izquierdo para curarte");
         if (HealingDefinition.useSound != null)
@@ -77,7 +80,7 @@ public sealed class MansionPuzzleWorld : MonoBehaviour
     private void UpdateHealing()
     {
         if (!IsHealing) return;
-        if (!CanUseHealing || !player.GetComponent<SurvivorInput>().InteractHeld || !combat.State.NeedsHealing)
+        if (!CanUseHealing || MovingWhileHealing || !player.GetComponent<SurvivorInput>().InteractHeld || !combat.State.NeedsHealing)
         { CancelHealing(); return; }
         if (Time.timeAsDouble-healingStarted < HealingDuration) return;
         // Both authorities are checked before the single inventory mutation; no parallel health counter.
